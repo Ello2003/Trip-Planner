@@ -7088,9 +7088,9 @@
           "sheet": "Bars With Views | Cocktails",
           "name": "The Dome",
           "status": "idea",
-          "date": "2026-12-04",
+          "date": null,
           "endDate": null,
-          "time": null,
+          "time": "18:00",
           "dayNumber": 1,
           "dayNumberEnd": null,
           "location": "",
@@ -7111,7 +7111,11 @@
             "cost": null
           },
           "actualNotes": "",
-          "actualRating": null
+          "actualRating": null,
+          "currency": "GBP",
+          "originalCost": null,
+          "exchangeRate": 1,
+          "homeCurrency": "GBP"
         },
         {
           "id": "plan_mwk05ua2_25_153t0",
@@ -8271,7 +8275,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1795993134362,
+      "updatedAt": 1795993188754,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10329,6 +10333,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mx2fz1jm_4_1rlqh",
+      "ts": 1795993188754,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Dome\" on Edinburgh"
+    },
+    {
       "id": "log_mx2fxvkq_3_axjfn",
       "ts": 1795993134362,
       "action": "plan-item-deleted",
@@ -11521,12 +11531,6 @@
       "ts": 1794355404550,
       "action": "research-promoted",
       "detail": "Promoted \"NOBLE Bruges\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcvifu_1u_sq8oy",
-      "ts": 1794355398426,
-      "action": "research-deleted",
-      "detail": "Removed \"The Republic\" from Brugge research"
     }
   ]
 }
