@@ -7012,96 +7012,6 @@
           "actualRating": null
         },
         {
-          "id": "plan_mwjwu1b3_1i_f8hlz",
-          "sheet": "Pubs",
-          "name": "The Abbotsford Bar & Restaurant",
-          "status": "idea",
-          "date": "2026-12-04",
-          "endDate": null,
-          "time": "20:00",
-          "dayNumber": 1,
-          "dayNumberEnd": null,
-          "location": "3-5 Rose St, Edinburgh EH2 2PR, UK",
-          "links": [
-            {
-              "id": "link_mwjwu1b3_1j_7vikt",
-              "label": "Official Website",
-              "url": "https://www.theabbotsford.com/"
-            },
-            {
-              "id": "link_mwjwu1b3_1k_qpd99",
-              "label": "Menu",
-              "url": "https://static1.squarespace.com/static/56cc81e0859fd03dbee5f119/t/69df551f9fced703f2a84db5/1776243999953/Abbotsford+A5+Food+Menu+April+2026+FINAL.pdf"
-            }
-          ],
-          "cost": null,
-          "linkedExpenseId": null,
-          "actualExpenseId": null,
-          "notes": "",
-          "visited": false,
-          "priority": null,
-          "estimateCategory": "Other",
-          "currency": "GBP",
-          "originalCost": null,
-          "exchangeRate": 1,
-          "homeCurrency": "GBP",
-          "estimateQuantity": 1,
-          "estimateOriginal": {
-            "name": "The Abbotsford Bar & Restaurant",
-            "sheet": "Pubs",
-            "category": "Other",
-            "quantity": 1,
-            "cost": null
-          },
-          "actualNotes": "",
-          "actualRating": null
-        },
-        {
-          "id": "plan_mwjwu2g9_1m_kio84",
-          "sheet": "Pubs",
-          "name": "The Guildford Arms",
-          "status": "idea",
-          "date": "2026-12-04",
-          "endDate": null,
-          "time": "20:00",
-          "dayNumber": 1,
-          "dayNumberEnd": null,
-          "location": "1 W Register St, Edinburgh EH2 2AA, UK",
-          "links": [
-            {
-              "id": "link_mwjwu2g9_1n_igp9f",
-              "label": "Official Website",
-              "url": "https://www.guildfordarms.com/"
-            },
-            {
-              "id": "link_mwjwu2g9_1o_0zeyk",
-              "label": "Menu",
-              "url": "https://static1.squarespace.com/static/5436a9a4e4b09dbd92ec776e/t/69df559d97062b26c8620fcb/1776244125862/Guildford+A5+Food+Menu+April+26+FINAL.pdf"
-            }
-          ],
-          "cost": null,
-          "linkedExpenseId": null,
-          "actualExpenseId": null,
-          "notes": "",
-          "visited": false,
-          "priority": null,
-          "estimateCategory": "Other",
-          "currency": "GBP",
-          "originalCost": null,
-          "exchangeRate": 1,
-          "homeCurrency": "GBP",
-          "estimateQuantity": 1,
-          "estimateOriginal": {
-            "name": "The Guildford Arms",
-            "sheet": "Pubs",
-            "category": "Other",
-            "quantity": 1,
-            "cost": null
-          },
-          "actualNotes": "",
-          "actualRating": null
-        },
-        {
           "id": "plan_mwjwwbob_1r_v81ku",
           "sheet": "Pubs",
           "name": "Cafe Royal",
@@ -8361,7 +8271,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1795991454557,
+      "updatedAt": 1795993134362,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10419,6 +10329,18 @@
   },
   "activityLog": [
     {
+      "id": "log_mx2fxvkq_3_axjfn",
+      "ts": 1795993134362,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"The Guildford Arms\" from Edinburgh"
+    },
+    {
+      "id": "log_mx2fxu47_2_1b7ns",
+      "ts": 1795993132471,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"The Abbotsford Bar & Restaurant\" from Edinburgh"
+    },
+    {
       "id": "log_mx2exvfh_3_f9fwn",
       "ts": 1795991454557,
       "action": "research-edited",
@@ -11605,18 +11527,6 @@
       "ts": 1794355398426,
       "action": "research-deleted",
       "detail": "Removed \"The Republic\" from Brugge research"
-    },
-    {
-      "id": "log_mwbcvd71_1t_as1gm",
-      "ts": 1794355391629,
-      "action": "research-edited",
-      "detail": "Updated \"Estaminet in 't Molenhuis🍺\" in Brugge research"
-    },
-    {
-      "id": "log_mwbcurvf_1s_2c05i",
-      "ts": 1794355363995,
-      "action": "research-edited",
-      "detail": "Updated \"The Republic\" in Brugge research"
     }
   ]
 }
