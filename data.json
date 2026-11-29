@@ -2625,7 +2625,7 @@
           "sheet": "Restaurants",
           "name": "Cambrinus",
           "status": "booked",
-          "date": null,
+          "date": "2026-12-11",
           "endDate": null,
           "time": "19:30",
           "dayNumber": 1,
@@ -3176,7 +3176,7 @@
           "sheet": "Pubs",
           "name": "Cafe Cambrinus",
           "status": "idea",
-          "date": null,
+          "date": "2026-12-11",
           "endDate": null,
           "time": null,
           "dayNumber": 1,
@@ -3200,7 +3200,16 @@
           "originalCost": null,
           "exchangeRate": 1,
           "homeCurrency": "GBP",
-          "priority": 4
+          "priority": 4,
+          "estimateOriginal": {
+            "name": "Cafe Cambrinus",
+            "sheet": "Pubs",
+            "category": "Other",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         },
         {
           "id": "plan_mwwud95r_h_od0vw",
@@ -3226,7 +3235,17 @@
           "notes": "Great Wine Selection",
           "visited": false,
           "priority": 5,
-          "estimateCategory": "Other"
+          "estimateCategory": "Other",
+          "estimateQuantity": 1,
+          "estimateOriginal": {
+            "name": "Blend Wijnbar Wijnwinkel",
+            "sheet": "Bars With Views | Cocktails",
+            "category": "Other",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         }
       ],
       "timelineMode": "days",
@@ -8290,7 +8309,7 @@
               "url": "https://static1.squarespace.com/static/56cc81e0859fd03dbee5f119/t/69df551f9fced703f2a84db5/1776243999953/Abbotsford+A5+Food+Menu+April+2026+FINAL.pdf"
             }
           ],
-          "status": "promoted",
+          "status": "dismissed",
           "linkedPlanItemId": "plan_mwjwu1b3_1i_f8hlz",
           "createdAt": 1794871890893
         },
@@ -8342,7 +8361,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1795481379524,
+      "updatedAt": 1795991449916,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10400,6 +10419,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mx2exruk_2_6ax90",
+      "ts": 1795991449916,
+      "action": "research-edited",
+      "detail": "Updated \"The Abbotsford Bar & Restaurant\" in Edinburgh research"
+    },
+    {
       "id": "log_mwwud95u_j_o0bdj",
       "ts": 1795654569378,
       "action": "research-promoted",
@@ -11592,12 +11617,6 @@
       "ts": 1794355342669,
       "action": "research-edited",
       "detail": "Updated \"Hotel Van Cleef\" in Brugge research"
-    },
-    {
-      "id": "log_mwbcu73i_1q_1r7l4",
-      "ts": 1794355337071,
-      "action": "research-edited",
-      "detail": "Updated \"Groot Vlaenderen\" in Brugge research"
     }
   ]
 }
