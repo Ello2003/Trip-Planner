@@ -8336,7 +8336,7 @@
               "url": "https://static1.squarespace.com/static/5436a9a4e4b09dbd92ec776e/t/69df559d97062b26c8620fcb/1776244125862/Guildford+A5+Food+Menu+April+26+FINAL.pdf"
             }
           ],
-          "status": "promoted",
+          "status": "dismissed",
           "linkedPlanItemId": "plan_mwjwu2g9_1m_kio84",
           "createdAt": 1794871901882
         },
@@ -8361,7 +8361,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1795991449916,
+      "updatedAt": 1795991454557,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10419,6 +10419,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mx2exvfh_3_f9fwn",
+      "ts": 1795991454557,
+      "action": "research-edited",
+      "detail": "Updated \"The Guildford Arms\" in Edinburgh research"
+    },
+    {
       "id": "log_mx2exruk_2_6ax90",
       "ts": 1795991449916,
       "action": "research-edited",
@@ -11611,12 +11617,6 @@
       "ts": 1794355363995,
       "action": "research-edited",
       "detail": "Updated \"The Republic\" in Brugge research"
-    },
-    {
-      "id": "log_mwbcubf1_1r_sdpmd",
-      "ts": 1794355342669,
-      "action": "research-edited",
-      "detail": "Updated \"Hotel Van Cleef\" in Brugge research"
     }
   ]
 }
