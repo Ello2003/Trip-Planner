@@ -1086,16 +1086,57 @@ export const App: React.FC = () => {
             settings={state.settings}
             onClose={() => setModalType(null)}
             onSave={itemData => {
+              const prev = modalPayload.item as ResearchItem;
+              const nextStatus = (itemData.status as ResearchItem['status'] | undefined) || prev.status;
+
+              let planItems = currentTrip.planItems;
+              let linkedPlanItemId = prev.linkedPlanItemId;
+              let action = 'research-edited';
+              let detail = `Updated "${itemData.name || prev.name}" in ${currentTrip.name} research`;
+
+              // If a promoted research item is dismissed, remove it from Plan too
+              if (nextStatus === 'dismissed') {
+                const planId = prev.linkedPlanItemId;
+                if (planId) {
+                  planItems = planItems.filter(p => p.id !== planId);
+                  linkedPlanItemId = null;
+                  action = 'research-dismissed-plan-removed';
+                  detail = `Dismissed "${itemData.name || prev.name}" and removed linked Plan item on ${currentTrip.name}`;
+                } else if (prev.status === 'promoted') {
+                  // Fallback when link id is missing: same name + sheet
+                  const match = planItems.find(
+                    p => p.name === prev.name && p.sheet === (itemData.sheet || prev.sheet)
+                  );
+                  if (match) {
+                    planItems = planItems.filter(p => p.id !== match.id);
+                    action = 'research-dismissed-plan-removed';
+                    detail = `Dismissed "${itemData.name || prev.name}" and removed Plan item on ${currentTrip.name}`;
+                  }
+                  linkedPlanItemId = null;
+                } else {
+                  linkedPlanItemId = null;
+                }
+              }
+
               const updatedResearch = currentTrip.research.map(r =>
-                r.id === modalPayload.item.id ? { ...r, ...itemData } : r
+                r.id === prev.id
+                  ? {
+                      ...r,
+                      ...itemData,
+                      linkedPlanItemId:
+                        nextStatus === 'dismissed' ? null : linkedPlanItemId ?? r.linkedPlanItemId
+                    }
+                  : r
               );
+
               handleUpdateTrip(
                 {
                   ...currentTrip,
                   research: updatedResearch,
+                  planItems,
                   updatedAt: Date.now()
                 },
-                { action: 'research-edited', detail: `Updated "${itemData.name}" in ${currentTrip.name} research` }
+                { action, detail }
               );
               setModalType(null);
             }}
