@@ -8291,13 +8291,35 @@
           "status": "researching",
           "linkedPlanItemId": null,
           "createdAt": 1796075601047
+        },
+        {
+          "id": "res_mx3t57uo_9_c9btg",
+          "sheet": "Shopping",
+          "name": "The Nutcracker Christmas Shop",
+          "address": "52 High St, Edinburgh EH1 1TB, UK",
+          "lat": 55.950312399999994,
+          "lng": -3.1858817999999998,
+          "priceLevel": null,
+          "priority": null,
+          "estCost": null,
+          "notes": "",
+          "links": [
+            {
+              "id": "link_mx3t56n4_8_29252",
+              "label": "Official Website",
+              "url": "http://www.nutcrackerchristmasshop.com/"
+            }
+          ],
+          "status": "researching",
+          "linkedPlanItemId": null,
+          "createdAt": 1796075778048
         }
       ],
       "packingList": [],
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796075601047,
+      "updatedAt": 1796075778048,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10355,6 +10377,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mx3t57uo_a_e3fap",
+      "ts": 1796075778048,
+      "action": "research-added",
+      "detail": "Added \"The Nutcracker Christmas Shop\" to Edinburgh research"
+    },
+    {
       "id": "log_mx3t1f9z_7_x441c",
       "ts": 1796075601047,
       "action": "research-added",
@@ -11547,12 +11575,6 @@
       "ts": 1794355407472,
       "action": "research-promoted",
       "detail": "Promoted \"ODA Rooftop Bar\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcvoi5_1y_2ly0b",
-      "ts": 1794355406285,
-      "action": "plan-item-edited",
-      "detail": "Updated \"NOBLE Bruges\" on Brugge"
     }
   ]
 }
