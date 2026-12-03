@@ -394,7 +394,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.25.11';
+export const APP_VERSION = '1.25.12';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -456,6 +456,7 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.25.12': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.',
   '1.25.11': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: CI workflows, Maintenance scripts, App shell.',
   '1.25.10': 'Maintenance updates across the app.',
   '1.25.9': 'fix: reliable map geocoding (retries, batch, persist lat/lng); fix: map geocoding retries, full queue, persist coordinates Touched: Changelog, Dependencies, Types / app version.',

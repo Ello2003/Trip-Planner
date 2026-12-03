@@ -4,6 +4,14 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.25.12] - 2026-12-03
+
+### Changed
+- Research: dismissing a promoted place also deletes it from Plan
+- Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.
+
+---
+
 ## [1.25.11] - 2026-12-03
 
 ### Changed
