@@ -6914,7 +6914,7 @@
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "",
-          "visited": false,
+          "visited": true,
           "priority": null,
           "estimateCategory": "Other",
           "currency": "GBP",
@@ -6994,7 +6994,7 @@
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "Reservation Number 5CPGS4MCP5J3",
-          "visited": false,
+          "visited": true,
           "estimateCategory": "Other",
           "estimateQuantity": 1,
           "currency": "GBP",
@@ -8319,7 +8319,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599500284,
+      "updatedAt": 1796599515490,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10377,6 +10377,18 @@
   },
   "activityLog": [
     {
+      "id": "log_mxcgyq8y_4_vlid1",
+      "ts": 1796599515490,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"The Spence\" as visited on Edinburgh"
+    },
+    {
+      "id": "log_mxcgypf9_3_xlxww",
+      "ts": 1796599514421,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"Prince Brassiere\" as visited on Edinburgh"
+    },
+    {
       "id": "log_mxcgyeik_2_5kysz",
       "ts": 1796599500284,
       "action": "plan-marked-visited",
@@ -11563,18 +11575,6 @@
       "ts": 1794355411279,
       "action": "plan-item-edited",
       "detail": "Updated \"’t Klein Venetië\" on Brugge"
-    },
-    {
-      "id": "log_mwbcvrag_25_42uvd",
-      "ts": 1794355409896,
-      "action": "research-promoted",
-      "detail": "Promoted \"’t Klein Venetië\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcvqhg_22_ngky8",
-      "ts": 1794355408852,
-      "action": "plan-item-edited",
-      "detail": "Updated \"ODA Rooftop Bar\" on Brugge"
     }
   ]
 }
