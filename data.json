@@ -7386,6 +7386,30 @@
           "exchangeRate": 1,
           "homeCurrency": "GBP",
           "priority": 5
+        },
+        {
+          "id": "plan_mxch4qav_g_asb5t",
+          "sheet": "Coffee",
+          "name": "Cowan and Sons",
+          "status": "idea",
+          "date": null,
+          "endDate": null,
+          "time": null,
+          "dayNumber": 1,
+          "dayNumberEnd": null,
+          "location": "Cowan and Sons",
+          "links": [],
+          "cost": null,
+          "linkedExpenseId": null,
+          "actualExpenseId": null,
+          "notes": "",
+          "visited": false,
+          "estimateCategory": "Other",
+          "estimateQuantity": 1,
+          "currency": "GBP",
+          "originalCost": null,
+          "exchangeRate": 1,
+          "homeCurrency": "GBP"
         }
       ],
       "timelineMode": "days",
@@ -8375,7 +8399,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599699556,
+      "updatedAt": 1796599795495,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10433,6 +10457,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch4qav_h_t159p",
+      "ts": 1796599795495,
+      "action": "plan-item-added",
+      "detail": "Added \"Cowan and Sons\" (Coffee) on Edinburgh"
+    },
+    {
       "id": "log_mxch2j22_f_s0e22",
       "ts": 1796599692794,
       "action": "plan-item-edited",
@@ -11625,12 +11655,6 @@
       "ts": 1794355490807,
       "action": "plan-item-edited",
       "detail": "Updated \"DEES Specialty Coffee | BAR & ROASTERY | BRUGGE |\" on Brugge"
-    },
-    {
-      "id": "log_mwbcxg73_2k_4wg6e",
-      "ts": 1794355488831,
-      "action": "research-promoted",
-      "detail": "Promoted \"DEES Specialty Coffee | BAR & ROASTERY | BRUGGE |\" to Plan on Brugge"
     }
   ]
 }
