@@ -7361,6 +7361,30 @@
           "visited": true,
           "priority": 3,
           "estimateCategory": "Other"
+        },
+        {
+          "id": "plan_mxch1pxo_b_b8c17",
+          "sheet": "Shopping",
+          "name": "le cruset",
+          "status": "idea",
+          "date": null,
+          "endDate": null,
+          "time": null,
+          "dayNumber": 1,
+          "dayNumberEnd": null,
+          "location": "",
+          "links": [],
+          "cost": null,
+          "linkedExpenseId": null,
+          "actualExpenseId": null,
+          "notes": "",
+          "visited": false,
+          "estimateCategory": "Shopping",
+          "estimateQuantity": 1,
+          "currency": "GBP",
+          "originalCost": null,
+          "exchangeRate": 1,
+          "homeCurrency": "GBP"
         }
       ],
       "timelineMode": "days",
@@ -8350,7 +8374,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599586497,
+      "updatedAt": 1796599655052,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10408,6 +10432,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch1pxo_c_6zjxb",
+      "ts": 1796599655052,
+      "action": "plan-item-added",
+      "detail": "Added \"le cruset\" (Shopping) on Edinburgh"
+    },
+    {
       "id": "log_mxch07j0_a_tmt8e",
       "ts": 1796599584540,
       "action": "plan-marked-visited",
@@ -11600,12 +11630,6 @@
       "ts": 1794355465463,
       "action": "plan-item-edited",
       "detail": "Updated \"Groot Vlaenderen\" on Brugge"
-    },
-    {
-      "id": "log_mwbcwwog_2c_vo792",
-      "ts": 1794355463536,
-      "action": "research-promoted",
-      "detail": "Promoted \"Groot Vlaenderen\" to Plan on Brugge"
     }
   ]
 }
