@@ -7411,6 +7411,30 @@
           "exchangeRate": 1,
           "homeCurrency": "GBP",
           "priority": 5
+        },
+        {
+          "id": "plan_mxchaysg_k_5ap2i",
+          "sheet": "Bars With Views | Cocktails",
+          "name": "indigo yard",
+          "status": "idea",
+          "date": null,
+          "endDate": null,
+          "time": null,
+          "dayNumber": 1,
+          "dayNumberEnd": null,
+          "location": "Indigo Yard, 7 Charlotte Ln, Edinburgh EH2 4QZ, UK (55.95105, -3.20946)",
+          "links": [],
+          "cost": null,
+          "linkedExpenseId": null,
+          "actualExpenseId": null,
+          "notes": "",
+          "visited": true,
+          "estimateCategory": "Other",
+          "estimateQuantity": 1,
+          "currency": "GBP",
+          "originalCost": null,
+          "exchangeRate": 1,
+          "homeCurrency": "GBP"
         }
       ],
       "timelineMode": "days",
@@ -8400,7 +8424,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599805869,
+      "updatedAt": 1796600089154,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10458,6 +10482,18 @@
   },
   "activityLog": [
     {
+      "id": "log_mxchb0w3_m_yssb6",
+      "ts": 1796600089155,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"indigo yard\" as visited on Edinburgh"
+    },
+    {
+      "id": "log_mxchaysg_l_uahv1",
+      "ts": 1796600086432,
+      "action": "plan-item-added",
+      "detail": "Added \"indigo yard\" (Bars With Views | Cocktails) on Edinburgh"
+    },
+    {
       "id": "log_mxch4yb1_j_5hebm",
       "ts": 1796599805869,
       "action": "plan-marked-visited",
@@ -11644,18 +11680,6 @@
       "ts": 1794359449131,
       "action": "research-promoted",
       "detail": "Quick-added \"Nuba Cafe Brugge\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfabk7_9_dohc4",
-      "ts": 1794359448583,
-      "action": "research-promoted",
-      "detail": "Quick-added \"AVI '38 Specialty Coffeebar Bruges\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfa23f_7_lvry9",
-      "ts": 1794359436315,
-      "action": "research-promoted",
-      "detail": "Quick-added \"Estaminet in 't Molenhuis🍺\" to Plan on Brugge"
     }
   ]
 }
