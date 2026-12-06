@@ -7088,7 +7088,7 @@
           "sheet": "Bars With Views | Cocktails",
           "name": "The Dome",
           "status": "idea",
-          "date": null,
+          "date": "2026-12-04",
           "endDate": null,
           "time": "18:00",
           "dayNumber": 1,
@@ -7133,7 +7133,7 @@
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "Near Kimpton",
-          "visited": false,
+          "visited": true,
           "priority": 5,
           "estimateCategory": "Other",
           "currency": "GBP",
@@ -8319,7 +8319,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796075778048,
+      "updatedAt": 1796599500284,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10247,15 +10247,1334 @@
     }
   ],
   "trash": {
-    "trips": [],
-    "expenses": []
+    "trips": [
+      {
+        "id": "trip_muoa6zge_4_xi9fr",
+        "name": "London (copy)",
+        "year": 2027,
+        "status": "upcoming",
+        "budget": 500,
+        "startDate": null,
+        "endDate": null,
+        "travelers": 1,
+        "notes": "",
+        "expenses": [],
+        "planItems": [],
+        "timelineMode": null,
+        "research": [],
+        "packingList": [],
+        "country": "United Kingdom",
+        "countryGuessed": true,
+        "mapEmbedUrl": "",
+        "manualEstimates": [],
+        "hiddenSheets": [],
+        "sectionMapUrls": {},
+        "createdAt": 1790783390462,
+        "updatedAt": 1790783390462,
+        "timelineManualOrder": false,
+        "deletedAt": 1790800930302
+      }
+    ],
+    "expenses": [
+      {
+        "id": "trash_muyljm8u_6_wtt74",
+        "tripId": "trip_ms9g79qh_14_mvqhc",
+        "tripName": "Brugge",
+        "expense": {
+          "id": "exp_muylikqi_4_3nzoh",
+          "description": "Train",
+          "category": "Transportation",
+          "quantity": 1,
+          "unitCost": 0,
+          "notes": "",
+          "rating": null
+        },
+        "deletedAt": 1791407117406
+      },
+      {
+        "id": "trash_muookh5c_9_paw02",
+        "tripId": "trip_mswbxsjm_8_wbnn1",
+        "tripName": "London",
+        "expense": {
+          "id": "exp_muooegfv_5_33tx8",
+          "description": "The Coach and Horses",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 0,
+          "notes": "",
+          "rating": null
+        },
+        "deletedAt": 1790807534544
+      },
+      {
+        "id": "trash_muoluzhz_2_zwcdy",
+        "tripId": "trip_mswbxsjm_8_wbnn1",
+        "tripName": "London",
+        "expense": {
+          "id": "exp_muolm802_1_g9yfg",
+          "description": "Blacklock",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 56.66,
+          "notes": "",
+          "rating": 4
+        },
+        "deletedAt": 1790802986040
+      },
+      {
+        "id": "trash_muoa1co8_d_mnro2",
+        "tripId": "trip_mswbxsjm_8_wbnn1",
+        "tripName": "London",
+        "expense": {
+          "id": "exp_munaw737_3d_vjqrb",
+          "description": "Walker Slater",
+          "category": "Shopping",
+          "quantity": 1,
+          "unitCost": 595
+        },
+        "deletedAt": 1790783127656
+      },
+      {
+        "id": "trash_muoa0ps0_b_dzh7l",
+        "tripId": "trip_mswbxsjm_8_wbnn1",
+        "tripName": "London",
+        "expense": {
+          "id": "exp_muo9wel2_1_5d22u",
+          "description": "Mimi",
+          "category": "Hotels",
+          "quantity": 2,
+          "unitCost": 128.5
+        },
+        "deletedAt": 1790783097984
+      },
+      {
+        "id": "trash_muoa0mun_9_29ata",
+        "tripId": "trip_mswbxsjm_8_wbnn1",
+        "tripName": "London",
+        "expense": {
+          "id": "exp_muo9wel2_5_zrhoo",
+          "description": "Drakes",
+          "category": "Other",
+          "quantity": 1,
+          "unitCost": 40
+        },
+        "deletedAt": 1790783094191
+      },
+      {
+        "id": "trash_muoa0c64_7_7ojxi",
+        "tripId": "trip_mswbxsjm_8_wbnn1",
+        "tripName": "London",
+        "expense": {
+          "id": "exp_muo9wel2_3_f17gd",
+          "description": "Walker Slater",
+          "category": "Other",
+          "quantity": 1,
+          "unitCost": 600
+        },
+        "deletedAt": 1790783080348
+      }
+    ]
   },
   "activityLog": [
     {
-      "id": "log_mw8bl340_2_4dcwo",
-      "ts": 1794171833856,
-      "action": "setup",
-      "detail": "Ledger initialised"
+      "id": "log_mxcgyeik_2_5kysz",
+      "ts": 1796599500284,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"Le Di-Vin\" as visited on Edinburgh"
+    },
+    {
+      "id": "log_mx3t57uo_a_e3fap",
+      "ts": 1796075778048,
+      "action": "research-added",
+      "detail": "Added \"The Nutcracker Christmas Shop\" to Edinburgh research"
+    },
+    {
+      "id": "log_mx3t1f9z_7_x441c",
+      "ts": 1796075601047,
+      "action": "research-added",
+      "detail": "Added \"Ye Olde Christmas Shoppe\" to Edinburgh research"
+    },
+    {
+      "id": "log_mx2fz1jm_4_1rlqh",
+      "ts": 1795993188754,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Dome\" on Edinburgh"
+    },
+    {
+      "id": "log_mx2fxvkq_3_axjfn",
+      "ts": 1795993134362,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"The Guildford Arms\" from Edinburgh"
+    },
+    {
+      "id": "log_mx2fxu47_2_1b7ns",
+      "ts": 1795993132471,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"The Abbotsford Bar & Restaurant\" from Edinburgh"
+    },
+    {
+      "id": "log_mx2exvfh_3_f9fwn",
+      "ts": 1795991454557,
+      "action": "research-edited",
+      "detail": "Updated \"The Guildford Arms\" in Edinburgh research"
+    },
+    {
+      "id": "log_mx2exruk_2_6ax90",
+      "ts": 1795991449916,
+      "action": "research-edited",
+      "detail": "Updated \"The Abbotsford Bar & Restaurant\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwwud95u_j_o0bdj",
+      "ts": 1795654569378,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Blend Wijnbar Wijnwinkel\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwwud75l_g_57mo7",
+      "ts": 1795654566777,
+      "action": "research-edited",
+      "detail": "Updated \"Blend Wijnbar Wijnwinkel\" in Brugge research"
+    },
+    {
+      "id": "log_mwwubr9a_f_mtvwa",
+      "ts": 1795654499518,
+      "action": "research-added",
+      "detail": "Added \"Blend Wijnbar Wijnwinkel\" to Brugge research"
+    },
+    {
+      "id": "log_mwwuad1f_c_liyo7",
+      "ts": 1795654434435,
+      "action": "research-added",
+      "detail": "Added \"Punta Est\" to Brugge research"
+    },
+    {
+      "id": "log_mwwt5dcc_9_aobh7",
+      "ts": 1795652521932,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Duvelorium Belgian Beer Bar\" from Brugge"
+    },
+    {
+      "id": "log_mwwpuv6i_8_dqzx5",
+      "ts": 1795646992986,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Cafe Cambrinus\" on Brugge"
+    },
+    {
+      "id": "log_mwwptmfj_6_s5ek4",
+      "ts": 1795646934991,
+      "action": "plan-item-added",
+      "detail": "Added \"cafe cambrinus\" (Pubs) on Brugge"
+    },
+    {
+      "id": "log_mwwpt2w3_4_zahd2",
+      "ts": 1795646909667,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Cambrinus\" on Brugge"
+    },
+    {
+      "id": "log_mwwpiei3_3_n3hoe",
+      "ts": 1795646411499,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Cambrinus\" on Brugge"
+    },
+    {
+      "id": "log_mwvg5xjp_22_ze5jh",
+      "ts": 1795570246933,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Groenerei\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg5x23_20_pi3gd",
+      "ts": 1795570246299,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Dijver\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg5sj6_1y_zuhoj",
+      "ts": 1795570240434,
+      "action": "research-added",
+      "detail": "Added \"Groenerei\" to Brugge research"
+    },
+    {
+      "id": "log_mwvg5gaw_1w_uip65",
+      "ts": 1795570224584,
+      "action": "research-added",
+      "detail": "Added \"Dijver\" to Brugge research"
+    },
+    {
+      "id": "log_mwvg3kn2_1u_o7rfx",
+      "ts": 1795570136894,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Mary's Bridge (Mariabrug)\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg3jk7_1s_o3pot",
+      "ts": 1795570135495,
+      "action": "research-edited",
+      "detail": "Updated \"Mary's Bridge (Mariabrug)\" in Brugge research"
+    },
+    {
+      "id": "log_mwvg3ei7_1r_y9wf7",
+      "ts": 1795570128943,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Sint-Salvatorskathedraal\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg3dcv_1o_o3ye6",
+      "ts": 1795570127455,
+      "action": "research-edited",
+      "detail": "Updated \"Sint-Salvatorskathedraal\" in Brugge research"
+    },
+    {
+      "id": "log_mwvg2jb8_1n_st5jo",
+      "ts": 1795570088516,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Hotel Dukes' Palace\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg2d0w_1k_vkbxc",
+      "ts": 1795570080368,
+      "action": "research-edited",
+      "detail": "Updated \"Hotel Dukes' Palace\" in Brugge research"
+    },
+    {
+      "id": "log_mwvg1zpy_1j_enoq3",
+      "ts": 1795570063126,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Minnewater\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg1hmx_1h_i41el",
+      "ts": 1795570039689,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Duvelorium Belgian Beer Bar\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg1dng_1e_t48vx",
+      "ts": 1795570034525,
+      "action": "research-deleted",
+      "detail": "Removed \"Huisbrouwerij De Halve Maan\" from Brugge research"
+    },
+    {
+      "id": "log_mwvg0pyp_1d_mql5e",
+      "ts": 1795570003825,
+      "action": "research-edited",
+      "detail": "Updated \"Boniface Bridge\" in Brugge research"
+    },
+    {
+      "id": "log_mwvg0gws_1c_7ngz5",
+      "ts": 1795569992092,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Simon Stevin\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg0dn3_19_bsuro",
+      "ts": 1795569987855,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Rosary Quay\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvg01em_16_jwvq9",
+      "ts": 1795569971999,
+      "action": "research-promoted",
+      "detail": "Quick-added \"De Burg\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvfyapw_13_qrvux",
+      "ts": 1795569890756,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Belfry of Bruges\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvfy86b_10_2m4rh",
+      "ts": 1795569887459,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Market Square\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvfkm78_y_52wvx",
+      "ts": 1795569252452,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Mozart Ribs & More\" on Brugge"
+    },
+    {
+      "id": "log_mwvfkjfj_x_irfa0",
+      "ts": 1795569248863,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Vlaminck '14\" on Brugge"
+    },
+    {
+      "id": "log_mwvfkanl_w_s0pc2",
+      "ts": 1795569237489,
+      "action": "plan-item-edited",
+      "detail": "Updated \"De Gastro\" on Brugge"
+    },
+    {
+      "id": "log_mwvfjpmv_v_jlvjc",
+      "ts": 1795569210247,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Cambrinus\" on Brugge"
+    },
+    {
+      "id": "log_mwvfiphg_u_ywtgz",
+      "ts": 1795569163396,
+      "action": "plan-item-added",
+      "detail": "Added \"Seafoodbar Belge\" (Hotels) on Brugge"
+    },
+    {
+      "id": "log_mwvfi0uh_s_omojw",
+      "ts": 1795569131465,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Mozart Ribs & More\" on Brugge"
+    },
+    {
+      "id": "log_mwvfhrs2_r_c2e27",
+      "ts": 1795569119714,
+      "action": "research-promoted",
+      "detail": "Promoted \"Mozart Ribs & More\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvfhpia_p_xrzat",
+      "ts": 1795569116770,
+      "action": "research-added",
+      "detail": "Added \"Mozart Ribs & More\" to Brugge research"
+    },
+    {
+      "id": "log_mwvfg8v9_n_h7l4p",
+      "ts": 1795569048549,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Vlaminck '14\" on Brugge"
+    },
+    {
+      "id": "log_mwvfg4hn_m_hbllj",
+      "ts": 1795569042875,
+      "action": "research-promoted",
+      "detail": "Promoted \"Vlaminck '14\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvffy5o_j_6l88c",
+      "ts": 1795569034668,
+      "action": "research-added",
+      "detail": "Added \"Vlaminck '14\" to Brugge research"
+    },
+    {
+      "id": "log_mwvff7dy_g_bub07",
+      "ts": 1795568999974,
+      "action": "plan-item-added",
+      "detail": "Added \"De Gastro\" (Restaurants) on Brugge"
+    },
+    {
+      "id": "log_mwvbrb4q_e_djlfe",
+      "ts": 1795562846234,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Cambrinus\" on Brugge"
+    },
+    {
+      "id": "log_mwvbr6fq_d_08hpo",
+      "ts": 1795562840150,
+      "action": "research-promoted",
+      "detail": "Promoted \"Cambrinus\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwvbqpam_9_2d490",
+      "ts": 1795562817934,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Cambrinus\" from Brugge"
+    },
+    {
+      "id": "log_mwvbqibi_8_6hmhk",
+      "ts": 1795562808894,
+      "action": "plan-item-added",
+      "detail": "Added \"Cambrinus\" (Pubs) on Brugge"
+    },
+    {
+      "id": "log_mwvb8zgp_6_81xzk",
+      "ts": 1795561991305,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Fritbar\" on Brugge"
+    },
+    {
+      "id": "log_mwvb8ft1_5_53fby",
+      "ts": 1795561965830,
+      "action": "plan-item-edited",
+      "detail": "Updated \"El Churrasco Argentino\" on Brugge"
+    },
+    {
+      "id": "log_mwvb3j9a_4_9jm0o",
+      "ts": 1795561737022,
+      "action": "research-added",
+      "detail": "Added \"Cambrinus\" to Brugge research"
+    },
+    {
+      "id": "log_mwv9vnwi_l_a68w2",
+      "ts": 1795559690178,
+      "action": "research-added",
+      "detail": "Added \"Mary's Bridge (Mariabrug)\" to Brugge research"
+    },
+    {
+      "id": "log_mwv9tsri_j_vsfjg",
+      "ts": 1795559603166,
+      "action": "research-promoted",
+      "detail": "Quick-added \"The Chocolate Line\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwv9tmr9_h_e3ajq",
+      "ts": 1795559595381,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Chocoholic\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwv9tm8n_e_5lq9k",
+      "ts": 1795559594711,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Otto Waffle Atelier Katelijnestraat\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwv9ti10_b_5mc4i",
+      "ts": 1795559589252,
+      "action": "research-edited",
+      "detail": "Updated \"Otto Waffle Atelier Katelijnestraat\" in Brugge research"
+    },
+    {
+      "id": "log_mwv9tctu_a_rioqg",
+      "ts": 1795559582514,
+      "action": "research-added",
+      "detail": "Added \"Chocoholic\" to Brugge research"
+    },
+    {
+      "id": "log_mwv9riva_7_rcl2y",
+      "ts": 1795559497030,
+      "action": "research-edited",
+      "detail": "Updated \"Aux Merveilleux De Fred Bruges\" in Brugge research"
+    },
+    {
+      "id": "log_mwv9npg7_4_dmfny",
+      "ts": 1795559318935,
+      "action": "research-added",
+      "detail": "Added \"Otto Waffle Atelier Katelijnestraat\" to Brugge research"
+    },
+    {
+      "id": "log_mwpnxpi9_19_fvx9u",
+      "ts": 1795220503137,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Missault\" on Brugge"
+    },
+    {
+      "id": "log_mwpnxgxo_18_51tfg",
+      "ts": 1795220492028,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Jerry's Cigar Bar\" on Brugge"
+    },
+    {
+      "id": "log_mwpntrhb_17_qvnyb",
+      "ts": 1795220319071,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Chez Albert\" from Brugge"
+    },
+    {
+      "id": "log_mwpntek0_16_bmdq6",
+      "ts": 1795220302320,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Chocolate Line\" on Brugge"
+    },
+    {
+      "id": "log_mwplh5n7_15_ixm7p",
+      "ts": 1795216371667,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Käthe Wohlfahrt\" on Brugge"
+    },
+    {
+      "id": "log_mwplgyha_14_y4lj4",
+      "ts": 1795216362382,
+      "action": "plan-item-edited",
+      "detail": "Updated \"De Witte Pelikaan\" on Brugge"
+    },
+    {
+      "id": "log_mwplgd4x_13_94q0t",
+      "ts": 1795216334721,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Missault\" on Brugge"
+    },
+    {
+      "id": "log_mwob95qs_12_t0j8q",
+      "ts": 1795138736212,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Jerry's Cigar Bar\" on Brugge"
+    },
+    {
+      "id": "log_mwob8tfs_11_yv19m",
+      "ts": 1795138720264,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Historic centre of Brugge (Bruges)\" from Brugge"
+    },
+    {
+      "id": "log_mwob7n1t_10_go6p1",
+      "ts": 1795138665329,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Missault\" on Brugge"
+    },
+    {
+      "id": "log_mwob7icq_z_xt6ug",
+      "ts": 1795138659242,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Jerry's Cigar Bar\" on Brugge"
+    },
+    {
+      "id": "log_mwob6qdw_y_bjp8y",
+      "ts": 1795138622996,
+      "action": "research-deleted",
+      "detail": "Removed \"Historic centre of Brugge (Bruges)\" from Brugge research"
+    },
+    {
+      "id": "log_mwob3sy7_x_z9msk",
+      "ts": 1795138486351,
+      "action": "research-added",
+      "detail": "Added \"Sint-Salvatorskathedraal\" to Brugge research"
+    },
+    {
+      "id": "log_mwoad0wd_u_1m4a2",
+      "ts": 1795137236941,
+      "action": "research-edited",
+      "detail": "Updated \"De Burg\" in Brugge research"
+    },
+    {
+      "id": "log_mwoabmql_s_3jmd2",
+      "ts": 1795137171933,
+      "action": "research-edited",
+      "detail": "Updated \"Huisbrouwerij De Halve Maan\" in Brugge research"
+    },
+    {
+      "id": "log_mwoabhuo_r_8ir8c",
+      "ts": 1795137165600,
+      "action": "research-edited",
+      "detail": "Updated \"De Dijver park\" in Brugge research"
+    },
+    {
+      "id": "log_mwoab137_q_0op7y",
+      "ts": 1795137143875,
+      "action": "research-edited",
+      "detail": "Updated \"Simon Stevin\" in Brugge research"
+    },
+    {
+      "id": "log_mwoaawy5_p_1dp7z",
+      "ts": 1795137138509,
+      "action": "research-edited",
+      "detail": "Updated \"Boniface Bridge\" in Brugge research"
+    },
+    {
+      "id": "log_mwoa9vvw_o_xxn6r",
+      "ts": 1795137090476,
+      "action": "research-edited",
+      "detail": "Updated \"Gunpowder Tower (Poertoren)\" in Brugge research"
+    },
+    {
+      "id": "log_mwoa8umg_n_gtqqu",
+      "ts": 1795137042184,
+      "action": "research-added",
+      "detail": "Added \"Beguinage \"Ten Wijngaerde\"\" to Brugge research"
+    },
+    {
+      "id": "log_mwo8vji5_k_lqjo2",
+      "ts": 1795134741629,
+      "action": "research-edited",
+      "detail": "Updated \"Rosary Quay\" in Brugge research"
+    },
+    {
+      "id": "log_mwo8t27l_j_c8tqr",
+      "ts": 1795134625905,
+      "action": "research-edited",
+      "detail": "Updated \"Minnewater\" in Brugge research"
+    },
+    {
+      "id": "log_mwo8qu8t_i_i6dd5",
+      "ts": 1795134522269,
+      "action": "research-edited",
+      "detail": "Updated \"Den Burg\" in Brugge research"
+    },
+    {
+      "id": "log_mwo8q9go_h_fbae8",
+      "ts": 1795134495336,
+      "action": "research-edited",
+      "detail": "Updated \"Basilica of the Holy Blood\" in Brugge research"
+    },
+    {
+      "id": "log_mwo8plfw_g_z94by",
+      "ts": 1795134464204,
+      "action": "research-edited",
+      "detail": "Updated \"Belfry of Bruges\" in Brugge research"
+    },
+    {
+      "id": "log_mwo8ph00_f_ydbu3",
+      "ts": 1795134458448,
+      "action": "research-edited",
+      "detail": "Updated \"Market Square\" in Brugge research"
+    },
+    {
+      "id": "log_mwo8p8k9_e_jf3xd",
+      "ts": 1795134447513,
+      "action": "research-edited",
+      "detail": "Updated \"Historic centre of Brugge (Bruges)\" in Brugge research"
+    },
+    {
+      "id": "log_mwo84x0f_d_koml3",
+      "ts": 1795133499423,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Royal Mile Whiskies\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwo84wf0_b_u27cl",
+      "ts": 1795133498652,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Robert Graham 1874 Whisky & Cigars\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwo84vr4_9_xamjy",
+      "ts": 1795133497792,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Castle View Cigars\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwo84v36_7_hvb1t",
+      "ts": 1795133496930,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Walker Slater\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwo84tjq_5_zm4wj",
+      "ts": 1795133494934,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Jeffrey St. Whisky & Tobacco\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwo84d4w_3_rx7av",
+      "ts": 1795133473664,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Panda & Sons\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwlc937l_3_plget",
+      "ts": 1794959014017,
+      "action": "trip-documents",
+      "detail": "Added 1 document(s) on Brugge (notes)"
+    },
+    {
+      "id": "log_mwladu5i_3_vqpu0",
+      "ts": 1794955876326,
+      "action": "trip-documents",
+      "detail": "Added document(s) on Brugge (notes)"
+    },
+    {
+      "id": "log_mwk06mh0_28_04r9n",
+      "ts": 1794878277444,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Le Di-Vin\" on Edinburgh"
+    },
+    {
+      "id": "log_mwk06iut_27_1yf6v",
+      "ts": 1794878272757,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Le Di-Vin\" on Edinburgh"
+    },
+    {
+      "id": "log_mwk05ua3_26_wq0s0",
+      "ts": 1794878240907,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Le Di-Vin\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwk05qmt_24_vvi60",
+      "ts": 1794878236181,
+      "action": "research-edited",
+      "detail": "Updated \"One20 Wine Cafe\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwk05li9_23_9ytc6",
+      "ts": 1794878229537,
+      "action": "research-edited",
+      "detail": "Updated \"Cask and Vine\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjzgiat_22_fiig4",
+      "ts": 1794877058981,
+      "action": "research-added",
+      "detail": "Added \"Downstairs at Betty’s\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwjxurlr_20_7iwlc",
+      "ts": 1794874364992,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Guildford Arms\" on Edinburgh"
+    },
+    {
+      "id": "log_mwjxn7he_1z_weeak",
+      "ts": 1794874012322,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Spence\" on Edinburgh"
+    },
+    {
+      "id": "log_mwjxmmab_1y_wnr11",
+      "ts": 1794873984851,
+      "action": "research-promoted",
+      "detail": "Quick-added \"The Dome\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwjxmdle_1w_y74fv",
+      "ts": 1794873973586,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Voodoo Rooms\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwjwwbob_1t_3ei0j",
+      "ts": 1794872758043,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Cafe Royal\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwjwuwch_1q_81ix7",
+      "ts": 1794872691521,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Abbotsford Bar & Restaurant\" on Edinburgh"
+    },
+    {
+      "id": "log_mwjwu2gb_1p_g3qv1",
+      "ts": 1794872652779,
+      "action": "research-promoted",
+      "detail": "Quick-added \"The Guildford Arms\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwjwu1b4_1l_3z9b6",
+      "ts": 1794872651296,
+      "action": "research-promoted",
+      "detail": "Quick-added \"The Abbotsford Bar & Restaurant\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwjwieqe_1h_obvq5",
+      "ts": 1794872108823,
+      "action": "research-edited",
+      "detail": "Updated \"The Abbotsford Bar & Restaurant\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjwhlfr_1f_advn6",
+      "ts": 1794872070855,
+      "action": "research-edited",
+      "detail": "Updated \"The Guildford Arms\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjwdz22_1d_pxhv6",
+      "ts": 1794871901882,
+      "action": "research-added",
+      "detail": "Added \"The Guildford Arms\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwjwdqkt_1a_ezkvl",
+      "ts": 1794871890893,
+      "action": "research-added",
+      "detail": "Added \"The Abbotsford Bar & Restaurant\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwjwcszo_17_kfon3",
+      "ts": 1794871847364,
+      "action": "research-edited",
+      "detail": "Updated \"Locanda de Gusti\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjwbv7c_16_6lnij",
+      "ts": 1794871803576,
+      "action": "research-edited",
+      "detail": "Updated \"The Piper's Rest\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjwbhw5_15_ef4zo",
+      "ts": 1794871786325,
+      "action": "research-edited",
+      "detail": "Updated \"Abacus at The Scholar\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjwaqtp_14_9u5xb",
+      "ts": 1794871751245,
+      "action": "research-edited",
+      "detail": "Updated \"Devils Advocate\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwjwamgu_13_pzkz3",
+      "ts": 1794871745598,
+      "action": "research-edited",
+      "detail": "Updated \"The Broughton\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwimhdjk_12_07w8y",
+      "ts": 1794794798288,
+      "action": "research-added",
+      "detail": "Added \"Victor Hugo Deli\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwim99rv_10_nndla",
+      "ts": 1794794420155,
+      "action": "research-added",
+      "detail": "Added \"Dough Pizza\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwim5vy8_x_6o97c",
+      "ts": 1794794262272,
+      "action": "plan-item-added",
+      "detail": "Added \"Prince Brassiere\" (Restaurants) on Edinburgh"
+    },
+    {
+      "id": "log_mwiggbs3_v_datpv",
+      "ts": 1794784671651,
+      "action": "research-added",
+      "detail": "Added \"Locanda de Gusti\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwigcl7f_s_k20tl",
+      "ts": 1794784497243,
+      "action": "research-added",
+      "detail": "Added \"The Piper's Rest\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwifi70h_p_bcwm9",
+      "ts": 1794783079169,
+      "action": "research-added",
+      "detail": "Added \"The Broughton\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwietxcz_m_6e4y4",
+      "ts": 1794781946915,
+      "action": "research-added",
+      "detail": "Added \"Polentoni\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwiepf1j_k_p275q",
+      "ts": 1794781736551,
+      "action": "research-added",
+      "detail": "Added \"Toscanino\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwieo8tp_i_bri24",
+      "ts": 1794781681837,
+      "action": "research-added",
+      "detail": "Added \"Croccante & Co\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwienpdm_f_s1p5v",
+      "ts": 1794781656634,
+      "action": "research-added",
+      "detail": "Added \"Toscano\" to Edinburgh research"
+    },
+    {
+      "id": "log_mwiegktp_c_t4n9l",
+      "ts": 1794781324141,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Grand Cafe\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwiefc9k_7_oe129",
+      "ts": 1794781266392,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Spence\" on Edinburgh"
+    },
+    {
+      "id": "log_mwief8ej_6_j70j4",
+      "ts": 1794781261387,
+      "action": "research-promoted",
+      "detail": "Promoted \"The Spence\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mwief3hh_2_8ha5j",
+      "ts": 1794781255013,
+      "action": "research-edited",
+      "detail": "Updated \"The Spence\" in Edinburgh research"
+    },
+    {
+      "id": "log_mwfteisw_7_mw8i1",
+      "ts": 1794625023920,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Historic centre of Brugge (Bruges)\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwftd2e7_5_ko5ab",
+      "ts": 1794624955999,
+      "action": "plan-item-edited",
+      "detail": "Updated \"El Churrasco Argentino\" on Brugge"
+    },
+    {
+      "id": "log_mwftcsi0_4_hrh53",
+      "ts": 1794624943176,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Fritbar\" from Brugge"
+    },
+    {
+      "id": "log_mwftbv2h_3_h0c8p",
+      "ts": 1794624899849,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Hotel Aragon\" on Brugge"
+    },
+    {
+      "id": "log_mwftbnyo_2_cj759",
+      "ts": 1794624890640,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Hotel Aragon\" from Brugge"
+    },
+    {
+      "id": "log_mwfsyl7e_q_dxtl0",
+      "ts": 1794624280538,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Seafoodbar Belge\" on Brugge"
+    },
+    {
+      "id": "log_mwfsxh7n_o_lkc7i",
+      "ts": 1794624228707,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Au Petit Grand BV\" on Brugge"
+    },
+    {
+      "id": "log_mwfsw0gd_m_ul1xy",
+      "ts": 1794624160333,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Au Petit Grand BV\" on Brugge"
+    },
+    {
+      "id": "log_mwfsvdms_l_5o7va",
+      "ts": 1794624130756,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Au Petit Grand BV\" on Brugge"
+    },
+    {
+      "id": "log_mwfstjr5_k_019vu",
+      "ts": 1794624045377,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Au Petit Grand BV\" from Brugge"
+    },
+    {
+      "id": "log_mwfstcbs_j_mc1f2",
+      "ts": 1794624035752,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Au Petit Grand BV\" from Brugge"
+    },
+    {
+      "id": "log_mwfst6yv_i_gdne0",
+      "ts": 1794624028807,
+      "action": "plan-item-deleted",
+      "detail": "Removed \"Seafoodbar Belge\" from Brugge"
+    },
+    {
+      "id": "log_mwfst3ob_h_maynq",
+      "ts": 1794624024539,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Bistro Christophe\" on Brugge"
+    },
+    {
+      "id": "log_mwfss6t1_g_d12ez",
+      "ts": 1794623981941,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Seafoodbar Belge\" on Brugge"
+    },
+    {
+      "id": "log_mwfsr9zv_f_u7d4v",
+      "ts": 1794623939419,
+      "action": "plan-item-edited",
+      "detail": "Updated \"De Gastro\" on Brugge"
+    },
+    {
+      "id": "log_mwfsosui_e_s5ova",
+      "ts": 1794623823882,
+      "action": "plan-item-edited",
+      "detail": "Updated \"De koetse\" on Brugge"
+    },
+    {
+      "id": "log_mwfsod8l_d_d1ba0",
+      "ts": 1794623803653,
+      "action": "plan-item-edited",
+      "detail": "Updated \"De koetse\" on Brugge"
+    },
+    {
+      "id": "log_mwfskie0_c_cp2jw",
+      "ts": 1794623623704,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Hotel Aragon\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwfsi3vs_9_9ret9",
+      "ts": 1794623511592,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Brasserie Rozenhoedkaai\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwfsi1kt_6_alfks",
+      "ts": 1794623508605,
+      "action": "research-edited",
+      "detail": "Updated \"Brasserie Rozenhoedkaai\" in Brugge research"
+    },
+    {
+      "id": "log_mwfshctf_5_e6mb5",
+      "ts": 1794623476515,
+      "action": "research-promoted",
+      "detail": "Quick-added \"De koetse\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwfsgza2_2_esy6a",
+      "ts": 1794623458970,
+      "action": "research-edited",
+      "detail": "Updated \"De koetse\" in Brugge research"
+    },
+    {
+      "id": "log_mwbhm112_a_nnf79",
+      "ts": 1794363354038,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Fritbar\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbhm025_8_nf74f",
+      "ts": 1794363352781,
+      "action": "research-edited",
+      "detail": "Updated \"Fritbar\" in Brugge research"
+    },
+    {
+      "id": "log_mwbhlumw_7_7uih8",
+      "ts": 1794363345752,
+      "action": "research-promoted",
+      "detail": "Promoted \"Fritbar\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbhlabs_5_abvb9",
+      "ts": 1794363319432,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Au Petit Grand BV\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbhl59c_2_c3ldk",
+      "ts": 1794363312865,
+      "action": "research-edited",
+      "detail": "Updated \"Au Petit Grand BV\" in Brugge research"
+    },
+    {
+      "id": "log_mwbh8vv9_n_njkf9",
+      "ts": 1794362740821,
+      "action": "research-edited",
+      "detail": "Updated \"Brasserie Rozenhoedkaai\" in Brugge research"
+    },
+    {
+      "id": "log_mwbh5c64_m_cghhx",
+      "ts": 1794362575324,
+      "action": "research-promoted",
+      "detail": "Quick-added \"De Gastro\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbh5aus_i_a5s3o",
+      "ts": 1794362573620,
+      "action": "research-edited",
+      "detail": "Updated \"De Gastro\" in Brugge research"
+    },
+    {
+      "id": "log_mwbh55xh_h_9vqxe",
+      "ts": 1794362567237,
+      "action": "research-edited",
+      "detail": "Updated \"De Gastro\" in Brugge research"
+    },
+    {
+      "id": "log_mwbh1hwe_f_tm8p0",
+      "ts": 1794362396126,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Au Petit Grand BV\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbh1gjx_c_gypge",
+      "ts": 1794362394381,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Seafoodbar Belge\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbh1b5y_9_004v2",
+      "ts": 1794362387398,
+      "action": "research-edited",
+      "detail": "Updated \"Pigeon House\" in Brugge research"
+    },
+    {
+      "id": "log_mwbgtxdj_8_kcpvv",
+      "ts": 1794362042935,
+      "action": "research-promoted",
+      "detail": "Quick-added \"El Churrasco Argentino\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbgtvmk_5_94v6x",
+      "ts": 1794362040668,
+      "action": "research-edited",
+      "detail": "Updated \"El Churrasco Argentino\" in Brugge research"
+    },
+    {
+      "id": "log_mwbgtrau_4_9zd98",
+      "ts": 1794362035062,
+      "action": "research-edited",
+      "detail": "Updated \"Seafoodbar Belge\" in Brugge research"
+    },
+    {
+      "id": "log_mwbgtncg_3_j2rhm",
+      "ts": 1794362029936,
+      "action": "research-edited",
+      "detail": "Updated \"Petite Aneth\" in Brugge research"
+    },
+    {
+      "id": "log_mwbgtggh_2_e1ctv",
+      "ts": 1794362021009,
+      "action": "research-edited",
+      "detail": "Updated \"Au Petit Grand BV\" in Brugge research"
+    },
+    {
+      "id": "log_mwbg6ssd_19_n1zbh",
+      "ts": 1794360963901,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Au Petit Grand BV\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbg6qbt_16_5qrui",
+      "ts": 1794360960713,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Seafoodbar Belge\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbg3qqf_13_o7ndv",
+      "ts": 1794360821271,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Bistro Christophe\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbg3mk2_z_dk3mu",
+      "ts": 1794360815858,
+      "action": "research-edited",
+      "detail": "Updated \"Bistro Christophe\" in Brugge research"
+    },
+    {
+      "id": "log_mwbftg30_y_g27o4",
+      "ts": 1794360340908,
+      "action": "research-added",
+      "detail": "Added \"Bistro Christophe\" to Brugge research"
+    },
+    {
+      "id": "log_mwbfjicd_u_6omnu",
+      "ts": 1794359877277,
+      "action": "research-added",
+      "detail": "Added \"Poules Moules\" to Brugge research"
+    },
+    {
+      "id": "log_mwbfaitw_r_id1eg",
+      "ts": 1794359458004,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Kaffee Kamiel\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfadz9_o_7uixk",
+      "ts": 1794359451717,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Les Coquettes Le Café\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfadl7_l_shyju",
+      "ts": 1794359451211,
+      "action": "research-promoted",
+      "detail": "Quick-added \"EspressoBar - I Love Coffee\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfacv9_i_3aoxb",
+      "ts": 1794359450277,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Blackbird Coffee Club\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfacfu_f_cy9ab",
+      "ts": 1794359449722,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Coffeebar Adriaan\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfabzf_c_lx1gs",
+      "ts": 1794359449131,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Nuba Cafe Brugge\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfabk7_9_dohc4",
+      "ts": 1794359448583,
+      "action": "research-promoted",
+      "detail": "Quick-added \"AVI '38 Specialty Coffeebar Bruges\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfa23f_7_lvry9",
+      "ts": 1794359436315,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Estaminet in 't Molenhuis🍺\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbfa1i6_4_rs2fn",
+      "ts": 1794359435550,
+      "action": "research-promoted",
+      "detail": "Quick-added \"Hotel Van Cleef\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbcxhpz_2l_46pzu",
+      "ts": 1794355490807,
+      "action": "plan-item-edited",
+      "detail": "Updated \"DEES Specialty Coffee | BAR & ROASTERY | BRUGGE |\" on Brugge"
+    },
+    {
+      "id": "log_mwbcxg73_2k_4wg6e",
+      "ts": 1794355488831,
+      "action": "research-promoted",
+      "detail": "Promoted \"DEES Specialty Coffee | BAR & ROASTERY | BRUGGE |\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbcx11l_2h_19i4a",
+      "ts": 1794355469193,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Republic\" on Brugge"
+    },
+    {
+      "id": "log_mwbcwzdg_2g_9ag7w",
+      "ts": 1794355467028,
+      "action": "research-promoted",
+      "detail": "Promoted \"The Republic\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbcwy5z_2d_c5xki",
+      "ts": 1794355465463,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Groot Vlaenderen\" on Brugge"
+    },
+    {
+      "id": "log_mwbcwwog_2c_vo792",
+      "ts": 1794355463536,
+      "action": "research-promoted",
+      "detail": "Promoted \"Groot Vlaenderen\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbcvuhf_2a_kf4zh",
+      "ts": 1794355414035,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Opus Latino\" on Brugge"
+    },
+    {
+      "id": "log_mwbcvtbt_29_nn208",
+      "ts": 1794355412537,
+      "action": "research-promoted",
+      "detail": "Promoted \"Opus Latino\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbcvscv_26_5yyh0",
+      "ts": 1794355411279,
+      "action": "plan-item-edited",
+      "detail": "Updated \"’t Klein Venetië\" on Brugge"
+    },
+    {
+      "id": "log_mwbcvrag_25_42uvd",
+      "ts": 1794355409896,
+      "action": "research-promoted",
+      "detail": "Promoted \"’t Klein Venetië\" to Plan on Brugge"
+    },
+    {
+      "id": "log_mwbcvqhg_22_ngky8",
+      "ts": 1794355408852,
+      "action": "plan-item-edited",
+      "detail": "Updated \"ODA Rooftop Bar\" on Brugge"
     }
   ]
 }
