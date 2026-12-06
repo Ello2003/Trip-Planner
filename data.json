@@ -7370,7 +7370,7 @@
           "date": null,
           "endDate": null,
           "time": null,
-          "dayNumber": 1,
+          "dayNumber": 3,
           "dayNumberEnd": null,
           "location": "Le Creuset - Edinburgh, 32A Castle St, Edinburgh EH2 3HT, UK (55.95216, -3.20368)",
           "links": [],
@@ -8374,7 +8374,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599686839,
+      "updatedAt": 1796599692794,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10432,6 +10432,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch2j22_f_s0e22",
+      "ts": 1796599692794,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Le Creuset\" on Edinburgh"
+    },
+    {
       "id": "log_mxch2ego_e_uh56i",
       "ts": 1796599686840,
       "action": "plan-marked-visited",
@@ -11624,12 +11630,6 @@
       "ts": 1794355488831,
       "action": "research-promoted",
       "detail": "Promoted \"DEES Specialty Coffee | BAR & ROASTERY | BRUGGE |\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcx11l_2h_19i4a",
-      "ts": 1794355469193,
-      "action": "plan-item-edited",
-      "detail": "Updated \"The Republic\" on Brugge"
     }
   ]
 }
