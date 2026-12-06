@@ -7330,6 +7330,37 @@
           },
           "actualNotes": "",
           "actualRating": null
+        },
+        {
+          "id": "plan_mxch01yr_6_vlthf",
+          "sheet": "Pubs",
+          "name": "The Abbotsford Bar & Restaurant",
+          "status": "idea",
+          "date": "2026-12-04",
+          "endDate": null,
+          "time": null,
+          "dayNumber": 1,
+          "dayNumberEnd": null,
+          "location": "3-5 Rose St, Edinburgh EH2 2PR, UK",
+          "links": [
+            {
+              "id": "link_mxch01yr_7_9pb60",
+              "label": "Official Website",
+              "url": "https://www.theabbotsford.com/"
+            },
+            {
+              "id": "link_mxch01yr_8_kptql",
+              "label": "Menu",
+              "url": "https://static1.squarespace.com/static/56cc81e0859fd03dbee5f119/t/69df551f9fced703f2a84db5/1776243999953/Abbotsford+A5+Food+Menu+April+2026+FINAL.pdf"
+            }
+          ],
+          "cost": null,
+          "linkedExpenseId": null,
+          "actualExpenseId": null,
+          "notes": "",
+          "visited": false,
+          "priority": null,
+          "estimateCategory": "Other"
         }
       ],
       "timelineMode": "days",
@@ -8223,8 +8254,8 @@
               "url": "https://static1.squarespace.com/static/56cc81e0859fd03dbee5f119/t/69df551f9fced703f2a84db5/1776243999953/Abbotsford+A5+Food+Menu+April+2026+FINAL.pdf"
             }
           ],
-          "status": "dismissed",
-          "linkedPlanItemId": "plan_mwjwu1b3_1i_f8hlz",
+          "status": "promoted",
+          "linkedPlanItemId": "plan_mxch01yr_6_vlthf",
           "createdAt": 1794871890893
         },
         {
@@ -8319,7 +8350,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599515490,
+      "updatedAt": 1796599575091,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10377,6 +10408,18 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch01yr_9_gujz1",
+      "ts": 1796599577331,
+      "action": "research-promoted",
+      "detail": "Quick-added \"The Abbotsford Bar & Restaurant\" to Plan on Edinburgh"
+    },
+    {
+      "id": "log_mxch008j_5_gdtqq",
+      "ts": 1796599575091,
+      "action": "research-edited",
+      "detail": "Updated \"The Abbotsford Bar & Restaurant\" in Edinburgh research"
+    },
+    {
       "id": "log_mxcgyq8y_4_vlid1",
       "ts": 1796599515490,
       "action": "plan-marked-visited",
@@ -11563,18 +11606,6 @@
       "ts": 1794355414035,
       "action": "plan-item-edited",
       "detail": "Updated \"Opus Latino\" on Brugge"
-    },
-    {
-      "id": "log_mwbcvtbt_29_nn208",
-      "ts": 1794355412537,
-      "action": "research-promoted",
-      "detail": "Promoted \"Opus Latino\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcvscv_26_5yyh0",
-      "ts": 1794355411279,
-      "action": "plan-item-edited",
-      "detail": "Updated \"’t Klein Venetië\" on Brugge"
     }
   ]
 }
