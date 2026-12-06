@@ -7358,8 +7358,8 @@
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "",
-          "visited": false,
-          "priority": null,
+          "visited": true,
+          "priority": 3,
           "estimateCategory": "Other"
         }
       ],
@@ -8350,7 +8350,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599575091,
+      "updatedAt": 1796599586497,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10408,6 +10408,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch07j0_a_tmt8e",
+      "ts": 1796599584540,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"The Abbotsford Bar & Restaurant\" as visited on Edinburgh"
+    },
+    {
       "id": "log_mxch01yr_9_gujz1",
       "ts": 1796599577331,
       "action": "research-promoted",
@@ -11600,12 +11606,6 @@
       "ts": 1794355463536,
       "action": "research-promoted",
       "detail": "Promoted \"Groot Vlaenderen\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcvuhf_2a_kf4zh",
-      "ts": 1794355414035,
-      "action": "plan-item-edited",
-      "detail": "Updated \"Opus Latino\" on Brugge"
     }
   ]
 }
