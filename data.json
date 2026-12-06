@@ -7365,20 +7365,20 @@
         {
           "id": "plan_mxch1pxo_b_b8c17",
           "sheet": "Shopping",
-          "name": "le cruset",
+          "name": "Le Creuset",
           "status": "idea",
           "date": null,
           "endDate": null,
           "time": null,
           "dayNumber": 1,
           "dayNumberEnd": null,
-          "location": "",
+          "location": "Le Creuset - Edinburgh, 32A Castle St, Edinburgh EH2 3HT, UK (55.95216, -3.20368)",
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "",
-          "visited": false,
+          "visited": true,
           "estimateCategory": "Shopping",
           "estimateQuantity": 1,
           "currency": "GBP",
@@ -8374,7 +8374,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599655052,
+      "updatedAt": 1796599686839,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10432,6 +10432,18 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch2ego_e_uh56i",
+      "ts": 1796599686840,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"Le Creuset\" as visited on Edinburgh"
+    },
+    {
+      "id": "log_mxch2bts_d_ybb9u",
+      "ts": 1796599683424,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Le Creuset\" on Edinburgh"
+    },
+    {
       "id": "log_mxch1pxo_c_6zjxb",
       "ts": 1796599655052,
       "action": "plan-item-added",
@@ -11618,18 +11630,6 @@
       "ts": 1794355469193,
       "action": "plan-item-edited",
       "detail": "Updated \"The Republic\" on Brugge"
-    },
-    {
-      "id": "log_mwbcwzdg_2g_9ag7w",
-      "ts": 1794355467028,
-      "action": "research-promoted",
-      "detail": "Promoted \"The Republic\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcwy5z_2d_c5xki",
-      "ts": 1794355465463,
-      "action": "plan-item-edited",
-      "detail": "Updated \"Groot Vlaenderen\" on Brugge"
     }
   ]
 }
