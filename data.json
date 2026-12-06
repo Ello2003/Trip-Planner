@@ -7397,19 +7397,20 @@
           "time": null,
           "dayNumber": 1,
           "dayNumberEnd": null,
-          "location": "Cowan and Sons",
+          "location": "Cowan and Sons, 33 Raeburn Pl, Edinburgh EH4 1HX, UK (55.95889, -3.21167)",
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "",
-          "visited": false,
+          "visited": true,
           "estimateCategory": "Other",
           "estimateQuantity": 1,
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "priority": 5
         }
       ],
       "timelineMode": "days",
@@ -8399,7 +8400,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796599795495,
+      "updatedAt": 1796599805869,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10457,6 +10458,18 @@
   },
   "activityLog": [
     {
+      "id": "log_mxch4yb1_j_5hebm",
+      "ts": 1796599805869,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"Cowan and Sons\" as visited on Edinburgh"
+    },
+    {
+      "id": "log_mxch4v76_i_9e1ko",
+      "ts": 1796599801842,
+      "action": "plan-item-edited",
+      "detail": "Updated \"Cowan and Sons\" on Edinburgh"
+    },
+    {
       "id": "log_mxch4qav_h_t159p",
       "ts": 1796599795495,
       "action": "plan-item-added",
@@ -11643,18 +11656,6 @@
       "ts": 1794359436315,
       "action": "research-promoted",
       "detail": "Quick-added \"Estaminet in 't Molenhuis🍺\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfa1i6_4_rs2fn",
-      "ts": 1794359435550,
-      "action": "research-promoted",
-      "detail": "Quick-added \"Hotel Van Cleef\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbcxhpz_2l_46pzu",
-      "ts": 1794355490807,
-      "action": "plan-item-edited",
-      "detail": "Updated \"DEES Specialty Coffee | BAR & ROASTERY | BRUGGE |\" on Brugge"
     }
   ]
 }
