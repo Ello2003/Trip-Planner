@@ -55,7 +55,7 @@
       "color": "#6a4a6e"
     },
     {
-      "key": "Bars With Views | Cocktails",
+      "key": "Bars With Views | Cocktails | Whiskey",
       "color": "#6a4a6e"
     },
     {
@@ -1575,7 +1575,7 @@
         },
         {
           "id": "plan_mwbcvn5y_1v_1a7bj",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "NOBLE Bruges",
           "status": "idea",
           "date": "2026-12-11",
@@ -1604,7 +1604,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "NOBLE Bruges",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1614,7 +1614,7 @@
         },
         {
           "id": "plan_mwbcvpf3_1z_nsfi6",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "ODA Rooftop Bar",
           "status": "idea",
           "date": "2026-12-11",
@@ -1643,7 +1643,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "ODA Rooftop Bar",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1653,7 +1653,7 @@
         },
         {
           "id": "plan_mwbcvraf_23_qd23k",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "’t Klein Venetië",
           "status": "idea",
           "date": "2026-12-11",
@@ -1682,7 +1682,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "’t Klein Venetië",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1692,7 +1692,7 @@
         },
         {
           "id": "plan_mwbcvtbs_27_r5at6",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Opus Latino",
           "status": "idea",
           "date": "2026-12-11",
@@ -1721,7 +1721,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "Opus Latino",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1731,7 +1731,7 @@
         },
         {
           "id": "plan_mwbcwwog_2b_rfk71",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Groot Vlaenderen",
           "status": "idea",
           "date": "2026-12-11",
@@ -1754,7 +1754,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "Groot Vlaenderen",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1764,7 +1764,7 @@
         },
         {
           "id": "plan_mwbcwzde_2e_c2p80",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Republic",
           "status": "idea",
           "date": "2026-12-11",
@@ -1793,7 +1793,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "The Republic",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1842,7 +1842,7 @@
         },
         {
           "id": "plan_mwbfa1i6_2_k211e",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Hotel Van Cleef",
           "status": "idea",
           "date": "2026-12-11",
@@ -1867,7 +1867,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "Hotel Van Cleef",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -1877,7 +1877,7 @@
         },
         {
           "id": "plan_mwbfa23f_5_5ycrv",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Estaminet in 't Molenhuis🍺",
           "status": "idea",
           "date": "2026-12-11",
@@ -1902,7 +1902,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "Estaminet in 't Molenhuis🍺",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -3213,7 +3213,7 @@
         },
         {
           "id": "plan_mwwud95r_h_od0vw",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Blend Wijnbar Wijnwinkel",
           "status": "idea",
           "date": "2026-12-11",
@@ -3239,7 +3239,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "Blend Wijnbar Wijnwinkel",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -4446,7 +4446,7 @@
         },
         {
           "id": "res_mw4bqqlk_22_y2vw8",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "NOBLE Bruges",
           "address": "Meestraat 4, 8000 Brugge, Belgium",
           "lat": 51.2087832,
@@ -4468,7 +4468,7 @@
         },
         {
           "id": "res_mw6ww5ml_28_3ku06",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "ODA Rooftop Bar",
           "address": "Steenstraat 96, 8000 Brugge, Belgium",
           "lat": 51.2059797,
@@ -4490,7 +4490,7 @@
         },
         {
           "id": "res_mw6xmgvd_2b_njrpe",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "’t Klein Venetië",
           "address": "Braambergstraat 1, 8000 Brugge, Belgium",
           "lat": 51.207456699999994,
@@ -4512,7 +4512,7 @@
         },
         {
           "id": "res_mw6wvt2m_25_rdcp2",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Opus Latino",
           "address": "Burg 15, 8000 Brugge, Belgium",
           "lat": 51.208221599999995,
@@ -4534,7 +4534,7 @@
         },
         {
           "id": "res_mw77o6i4_o_jschl",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Hotel Van Cleef",
           "address": "Molenmeers 11, 8000 Brugge, Belgium",
           "lat": 51.2102551,
@@ -4556,7 +4556,7 @@
         },
         {
           "id": "res_mw77muh8_l_1rebc",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Estaminet in 't Molenhuis🍺",
           "address": "Potterierei 109, 8000 Brugge, Belgium",
           "lat": 51.220402799999995,
@@ -4578,7 +4578,7 @@
         },
         {
           "id": "res_mw010p4b_e_f9m4n",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Groot Vlaenderen",
           "address": "Groot Vlaenderen, 94, Vlamingstraat, Sint-Walburgakwartier, Brugge-Centrum, Brugge, Bruges, Brugge, West Flanders, Flanders, 8000, Belgium",
           "lat": 51.2122443,
@@ -4594,7 +4594,7 @@
         },
         {
           "id": "res_mw77l1oj_i_2kdsu",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Republic",
           "address": "Sint-Jakobsstraat 36, 8000 Brugge, Belgium",
           "lat": 51.210260100000006,
@@ -5042,7 +5042,7 @@
         },
         {
           "id": "res_mwwuad1f_b_28jfu",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Punta Est",
           "address": "Predikherenrei 1, 8000 Brugge, Belgium",
           "lat": 51.209342899999996,
@@ -5064,7 +5064,7 @@
         },
         {
           "id": "res_mwwubr9a_e_4kzq2",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Blend Wijnbar Wijnwinkel",
           "address": "Kuipersstraat 6/8, 8000 Brugge, Belgium",
           "lat": 51.2099232,
@@ -7133,7 +7133,7 @@
         },
         {
           "id": "plan_mwjxmmab_1x_9qc3w",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Dome",
           "status": "idea",
           "date": "2026-12-04",
@@ -7153,7 +7153,7 @@
           "estimateQuantity": 1,
           "estimateOriginal": {
             "name": "The Dome",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Other",
             "quantity": 1,
             "cost": null
@@ -7462,7 +7462,7 @@
         },
         {
           "id": "plan_mxchaysg_k_5ap2i",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Indigo yard",
           "status": "idea",
           "date": null,
@@ -7576,7 +7576,7 @@
         },
         {
           "id": "res_msjg2wqs_25_o4dhb",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Caley Bar",
           "address": "Caledonian Hotel",
           "lat": null,
@@ -7707,7 +7707,7 @@
         },
         {
           "id": "res_mt4dy1sr_f_20wnq",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Heads & Tales Gin Bar",
           "address": "",
           "lat": null,
@@ -7723,7 +7723,7 @@
         },
         {
           "id": "res_mt4ygmlm_m_htj72",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Bar Prince",
           "address": "The Balmoral",
           "lat": null,
@@ -7907,7 +7907,7 @@
         },
         {
           "id": "res_mt7w716a_1v_it563",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Bar & Lounge",
           "address": "The Bonham",
           "lat": null,
@@ -8073,7 +8073,7 @@
         },
         {
           "id": "res_mti0zygg_t_wx8vs",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Dome",
           "address": "",
           "lat": null,
@@ -8409,7 +8409,7 @@
         },
         {
           "id": "res_mwjzgiat_21_6j47x",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Downstairs at Betty’s",
           "address": "15 Charlotte Ln, Edinburgh EH2 4QZ, UK",
           "lat": 55.95129360000001,
@@ -8861,7 +8861,7 @@
         },
         {
           "id": "plan_muaekpxm_h_y43cf",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Bluebird",
           "status": "idea",
           "date": "2026-09-28",
@@ -8881,7 +8881,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "Bluebird",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -8891,7 +8891,7 @@
         },
         {
           "id": "plan_muahnor8_v_i1e4l",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Colbert",
           "status": "idea",
           "date": "2026-09-28",
@@ -8911,7 +8911,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "Colbert",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -8921,7 +8921,7 @@
         },
         {
           "id": "plan_muaho18i_y_us1kt",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Beauchamp",
           "status": "idea",
           "date": "2026-09-28",
@@ -8941,7 +8941,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "The Beauchamp",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -9128,7 +9128,7 @@
         },
         {
           "id": "plan_mun5ck5l_2o_88loa",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Hippodrome",
           "status": "idea",
           "date": "2026-09-27",
@@ -9148,7 +9148,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "Hippodrome",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -9215,7 +9215,7 @@
         },
         {
           "id": "plan_munaj78y_2y_b9kbp",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Cafe Boheme",
           "status": "idea",
           "date": "2026-09-28",
@@ -9235,7 +9235,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "Cafe Boheme",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -9244,7 +9244,7 @@
         },
         {
           "id": "plan_munasti6_31_w01b4",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Coach and Horses",
           "status": "idea",
           "date": "2026-09-27",
@@ -9264,7 +9264,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "Coach and Horses",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -9273,7 +9273,7 @@
         },
         {
           "id": "plan_muoo1hkn_5_2y02v",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The French House",
           "status": "idea",
           "date": "2026-09-27",
@@ -9294,7 +9294,7 @@
           "estimateCategory": "Food & Drink",
           "estimateOriginal": {
             "name": "The French House",
-            "sheet": "Bars With Views | Cocktails",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
             "category": "Food & Drink",
             "quantity": 1,
             "cost": null
@@ -9561,7 +9561,7 @@
         },
         {
           "id": "res_mtw5j7gm_d_hk2ep",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Bluebird",
           "address": "Chelsea",
           "lat": null,
@@ -9577,7 +9577,7 @@
         },
         {
           "id": "res_mtw5nlsx_f_uz1ez",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Stanley's",
           "address": "Chelsea",
           "lat": null,
@@ -9593,7 +9593,7 @@
         },
         {
           "id": "res_mtw5p7gn_h_3hrjv",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Garden at Corinthia London",
           "address": "Trafalgar Sq",
           "lat": null,
@@ -9609,7 +9609,7 @@
         },
         {
           "id": "res_mtw5xym9_m_fcx8e",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Ivy Chelsea Garden",
           "address": "Chelsea",
           "lat": null,
@@ -9625,7 +9625,7 @@
         },
         {
           "id": "res_mtw66enh_o_bm52e",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Connaught",
           "address": "Mayfair",
           "lat": null,
@@ -9641,7 +9641,7 @@
         },
         {
           "id": "res_mtw66qnn_q_vuwp9",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Franco's",
           "address": "st james",
           "lat": null,
@@ -9657,7 +9657,7 @@
         },
         {
           "id": "res_mtw6bwaq_t_yhwul",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Colbert",
           "address": "Chelsea",
           "lat": null,
@@ -9673,7 +9673,7 @@
         },
         {
           "id": "res_mu0dgpk5_v_bhxlw",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Dovetail",
           "address": "Leicester square",
           "lat": null,
@@ -9695,7 +9695,7 @@
         },
         {
           "id": "res_mu0dmjjq_z_hi5ww",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Gods Rooftop",
           "address": "",
           "lat": null,
@@ -9889,7 +9889,7 @@
         },
         {
           "id": "res_mu1v5gdp_27_4dhe7",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Beauchamp",
           "address": "Knightsbridge",
           "lat": null,
@@ -9905,7 +9905,7 @@
         },
         {
           "id": "res_mu3apcng_29_ffy8v",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Flute",
           "address": "Soho",
           "lat": null,
@@ -10001,7 +10001,7 @@
         },
         {
           "id": "res_mubx9i2e_1a_1enmh",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "28°-50° Wine Workshop & Kitchen",
           "address": "Marylebone",
           "lat": null,
@@ -10065,7 +10065,7 @@
         },
         {
           "id": "res_mug51x2s_1x_wjhdl",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The Marlborough Head",
           "address": "Covent Garden",
           "lat": null,
@@ -10081,7 +10081,7 @@
         },
         {
           "id": "res_mug7p94w_20_dhe9c",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Dovetail",
           "address": "Leicester square",
           "lat": null,
@@ -10103,7 +10103,7 @@
         },
         {
           "id": "res_muoo19rz_3_f5p74",
-          "sheet": "Bars With Views | Cocktails",
+          "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "The French House",
           "address": "",
           "lat": null,
@@ -10249,7 +10249,7 @@
         "Shopping": "https://www.google.com/maps/d/u/0/embed?mid=1OfW-BTzHmlazTWW50UhG-lmpt1GVl4s&ehbc=2E312F",
         "Restaurants": "https://www.google.com/maps/d/u/0/embed?mid=1g_ZKFxA4a5NyxwHKImbOP1LdUOI1ts4&ehbc=2E312F",
         "Cigars": "https://www.google.com/maps/d/u/0/embed?mid=1E4IugDGMc2J8zc1n8-U5LVj1TGhoj4k&ehbc=2E312F",
-        "Bars With Views | Cocktails": "https://www.google.com/maps/d/u/0/embed?mid=17JtustSph_DQVK3QNVy0FSrZ39Jqys4&ehbc=2E312F"
+        "Bars With Views | Cocktails | Whiskey": "https://www.google.com/maps/d/u/0/embed?mid=17JtustSph_DQVK3QNVy0FSrZ39Jqys4&ehbc=2E312F"
       },
       "timelineManualOrder": true,
       "isArchived": true,
