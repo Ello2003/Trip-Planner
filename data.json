@@ -6808,6 +6808,22 @@
           "quantity": 1,
           "unitCost": 0,
           "mirror": false
+        },
+        {
+          "id": "exp_mxdex7fx_q_rjs98",
+          "description": "The Spence",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 0,
+          "mirror": false
+        },
+        {
+          "id": "exp_mxdex8dn_r_f869h",
+          "description": "Prince Brassiere",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 0,
+          "mirror": false
         }
       ],
       "planItems": [
@@ -6936,11 +6952,11 @@
           ],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdex7fx_q_rjs98",
           "notes": "",
           "visited": true,
           "priority": null,
-          "estimateCategory": "Other",
+          "estimateCategory": "Food & Drink",
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
@@ -7016,10 +7032,10 @@
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdex8dn_r_f869h",
           "notes": "Reservation Number 5CPGS4MCP5J3",
           "visited": true,
-          "estimateCategory": "Other",
+          "estimateCategory": "Food & Drink",
           "estimateQuantity": 1,
           "currency": "GBP",
           "originalCost": null,
@@ -8448,7 +8464,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656547181,
+      "updatedAt": 1796656552619,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
