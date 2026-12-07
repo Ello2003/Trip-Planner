@@ -7487,7 +7487,7 @@
         {
           "id": "plan_mxdezc17_t_nyhtz",
           "sheet": "Restaurants",
-          "name": "The",
+          "name": "The Scott",
           "status": "idea",
           "date": null,
           "endDate": null,
@@ -8496,7 +8496,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656656681,
+      "updatedAt": 1796656661509,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10554,6 +10554,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxdezked_w_ycwk9",
+      "ts": 1796656661509,
+      "action": "plan-item-edited",
+      "detail": "Updated \"The Scott\" on Edinburgh"
+    },
+    {
       "id": "log_mxdezgo9_v_v9mqj",
       "ts": 1796656656681,
       "action": "plan-item-edited",
@@ -11746,12 +11752,6 @@
       "ts": 1794359451211,
       "action": "research-promoted",
       "detail": "Quick-added \"EspressoBar - I Love Coffee\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfacv9_i_3aoxb",
-      "ts": 1794359450277,
-      "action": "research-promoted",
-      "detail": "Quick-added \"Blackbird Coffee Club\" to Plan on Brugge"
     }
   ]
 }
