@@ -7500,7 +7500,7 @@
           "linkedExpenseId": null,
           "actualExpenseId": null,
           "notes": "",
-          "visited": false,
+          "visited": true,
           "estimateCategory": "Other",
           "estimateQuantity": 1,
           "currency": "GBP",
@@ -8496,7 +8496,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656661509,
+      "updatedAt": 1796656672158,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10554,6 +10554,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxdezsm6_x_lwus1",
+      "ts": 1796656672158,
+      "action": "plan-marked-visited",
+      "detail": "Marked \"The Scott\" as visited on Edinburgh"
+    },
+    {
       "id": "log_mxdezked_w_ycwk9",
       "ts": 1796656661509,
       "action": "plan-item-edited",
@@ -11746,12 +11752,6 @@
       "ts": 1794359451717,
       "action": "research-promoted",
       "detail": "Quick-added \"Les Coquettes Le Café\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfadl7_l_shyju",
-      "ts": 1794359451211,
-      "action": "research-promoted",
-      "detail": "Quick-added \"EspressoBar - I Love Coffee\" to Plan on Brugge"
     }
   ]
 }
