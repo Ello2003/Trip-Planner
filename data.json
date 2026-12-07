@@ -6788,7 +6788,7 @@
         {
           "id": "exp_mxdew8og_n_cmqtr",
           "description": "Indigo yard",
-          "category": "Other",
+          "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
           "mirror": false
@@ -6820,6 +6820,14 @@
         {
           "id": "exp_mxdex8dn_r_f869h",
           "description": "Prince Brassiere",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 0,
+          "mirror": false
+        },
+        {
+          "id": "exp_mxdexhk6_s_6rn4w",
+          "description": "The Abbotsford Bar & Restaurant",
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
@@ -7396,11 +7404,11 @@
           ],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdexhk6_s_6rn4w",
           "notes": "",
           "visited": true,
           "priority": 3,
-          "estimateCategory": "Other"
+          "estimateCategory": "Food & Drink"
         },
         {
           "id": "plan_mxch1pxo_b_b8c17",
@@ -7469,7 +7477,7 @@
           "actualExpenseId": "exp_mxdew8og_n_cmqtr",
           "notes": "",
           "visited": true,
-          "estimateCategory": "Other",
+          "estimateCategory": "Food & Drink",
           "estimateQuantity": 1,
           "currency": "GBP",
           "originalCost": null,
@@ -8464,7 +8472,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656552619,
+      "updatedAt": 1796656564518,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
