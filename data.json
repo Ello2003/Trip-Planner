@@ -6784,6 +6784,14 @@
           "unitCost": null,
           "notes": "",
           "rating": null
+        },
+        {
+          "id": "exp_mxdew8og_n_cmqtr",
+          "description": "Indigo yard",
+          "category": "Other",
+          "quantity": 1,
+          "unitCost": 0,
+          "mirror": false
         }
       ],
       "planItems": [
@@ -7415,7 +7423,7 @@
         {
           "id": "plan_mxchaysg_k_5ap2i",
           "sheet": "Bars With Views | Cocktails",
-          "name": "indigo yard",
+          "name": "Indigo yard",
           "status": "idea",
           "date": null,
           "endDate": null,
@@ -7426,7 +7434,7 @@
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdew8og_n_cmqtr",
           "notes": "",
           "visited": true,
           "estimateCategory": "Other",
@@ -8424,7 +8432,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796600089154,
+      "updatedAt": 1796656506727,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
