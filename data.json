@@ -6769,7 +6769,7 @@
       "id": "trip_msizzid0_1p_eq7is",
       "name": "Edinburgh",
       "year": 2026,
-      "status": "upcoming",
+      "status": "archived",
       "budget": 0,
       "startDate": "2026-12-04",
       "endDate": "2026-12-06",
@@ -8584,7 +8584,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796683278134,
+      "updatedAt": 1796683321114,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -8606,7 +8606,7 @@
         "Wine Bars": "https://www.google.com/maps/d/embed?mid=1Wa9qzlro10vsTMlHaTCkZ0R4WTI2XYI&hl=en&ehbc=2E312F"
       },
       "timelineManualOrder": true,
-      "isArchived": false,
+      "isArchived": true,
       "luggageBags": [],
       "outfits": [],
       "hauls": [],
@@ -10642,6 +10642,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxduuz2y_5_pqtg4",
+      "ts": 1796683321115,
+      "action": "trip-archived",
+      "detail": "Archived \"Edinburgh\""
+    },
+    {
       "id": "log_mxduu1x2_4_ibbc6",
       "ts": 1796683278134,
       "action": "expense-added",
@@ -11834,12 +11840,6 @@
       "ts": 1794359877277,
       "action": "research-added",
       "detail": "Added \"Poules Moules\" to Brugge research"
-    },
-    {
-      "id": "log_mwbfaitw_r_id1eg",
-      "ts": 1794359458004,
-      "action": "research-promoted",
-      "detail": "Quick-added \"Kaffee Kamiel\" to Plan on Brugge"
     }
   ]
 }
