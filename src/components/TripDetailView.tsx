@@ -104,7 +104,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
       const willVisit = !p.visited;
       const updated = { ...p, visited: willVisit };
       if (willVisit) {
-        ensureActualExpense(copyTrip, updated, categories);
+        ensureActualExpense(copyTrip, updated, categories, true);
       }
       return updated;
     });

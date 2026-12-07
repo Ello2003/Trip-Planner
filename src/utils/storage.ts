@@ -168,10 +168,11 @@ export function ensureActualExpense(t: Trip, item: PlanItem, categories: Categor
       id: uid('exp'),
       description: item.name,
       category,
-      quantity,
-      unitCost: Math.max(0, Number(item.cost) || 0)
+      quantity: quantity > 0 ? quantity : 1,
+      unitCost: item.cost != null ? Math.max(0, Number(item.cost) || 0) : (allowZeroCost ? null : 0),
+      mirror: false
     };
-    t.expenses.push(expense);
+    t.expenses = [...t.expenses, expense];
     item.actualExpenseId = expense.id;
   } else if (expense.unitCost == null && item.cost != null) {
     expense.category = category;
