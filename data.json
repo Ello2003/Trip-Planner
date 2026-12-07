@@ -6863,6 +6863,17 @@
           "quantity": 1,
           "unitCost": 25,
           "mirror": false
+        },
+        {
+          "id": "exp_mxduu1x2_3_7sus6",
+          "description": "Tree Decoration",
+          "category": "Shopping",
+          "quantity": 1,
+          "unitCost": 10,
+          "currency": "GBP",
+          "originalCost": null,
+          "exchangeRate": 1,
+          "homeCurrency": "GBP"
         }
       ],
       "planItems": [
@@ -8573,7 +8584,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796683233970,
+      "updatedAt": 1796683278134,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10631,6 +10642,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxduu1x2_4_ibbc6",
+      "ts": 1796683278134,
+      "action": "expense-added",
+      "detail": "Added \"Tree Decoration\" (£10.00) to Edinburgh"
+    },
+    {
       "id": "log_mxdezsm6_x_lwus1",
       "ts": 1796656672158,
       "action": "plan-marked-visited",
@@ -11823,12 +11840,6 @@
       "ts": 1794359458004,
       "action": "research-promoted",
       "detail": "Quick-added \"Kaffee Kamiel\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfadz9_o_7uixk",
-      "ts": 1794359451717,
-      "action": "research-promoted",
-      "detail": "Quick-added \"Les Coquettes Le Café\" to Plan on Brugge"
     }
   ]
 }
