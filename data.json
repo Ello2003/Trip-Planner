@@ -6820,7 +6820,7 @@
           "description": "The Spence",
           "category": "Food & Drink",
           "quantity": 1,
-          "unitCost": 0,
+          "unitCost": 510,
           "mirror": false,
           "notes": "",
           "rating": null
@@ -8564,7 +8564,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796682882000,
+      "updatedAt": 1796682889633,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
