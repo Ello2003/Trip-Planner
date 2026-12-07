@@ -6800,6 +6800,14 @@
           "quantity": 1,
           "unitCost": 0,
           "mirror": false
+        },
+        {
+          "id": "exp_mxdex46l_p_uo76d",
+          "description": "Le Di-Vin",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 0,
+          "mirror": false
         }
       ],
       "planItems": [
@@ -7147,11 +7155,11 @@
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdex46l_p_uo76d",
           "notes": "Near Kimpton",
           "visited": true,
           "priority": 5,
-          "estimateCategory": "Other",
+          "estimateCategory": "Food & Drink",
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
@@ -8440,7 +8448,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656543027,
+      "updatedAt": 1796656547181,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
