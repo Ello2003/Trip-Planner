@@ -6791,7 +6791,9 @@
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
-          "mirror": false
+          "mirror": false,
+          "notes": "",
+          "rating": null
         },
         {
           "id": "exp_mxdex0z7_o_1fujg",
@@ -6799,7 +6801,9 @@
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
-          "mirror": false
+          "mirror": false,
+          "notes": "",
+          "rating": null
         },
         {
           "id": "exp_mxdex46l_p_uo76d",
@@ -6807,7 +6811,9 @@
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
-          "mirror": false
+          "mirror": false,
+          "notes": "",
+          "rating": null
         },
         {
           "id": "exp_mxdex7fx_q_rjs98",
@@ -6815,7 +6821,9 @@
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
-          "mirror": false
+          "mirror": false,
+          "notes": "",
+          "rating": null
         },
         {
           "id": "exp_mxdex8dn_r_f869h",
@@ -6823,15 +6831,19 @@
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
-          "mirror": false
+          "mirror": false,
+          "notes": "",
+          "rating": null
         },
         {
           "id": "exp_mxdexhk6_s_6rn4w",
           "description": "The Abbotsford Bar & Restaurant",
           "category": "Food & Drink",
           "quantity": 1,
-          "unitCost": 0,
-          "mirror": false
+          "unitCost": 37.5,
+          "mirror": false,
+          "notes": "",
+          "rating": null
         },
         {
           "id": "exp_mxdf02y2_y_30db1",
@@ -6839,7 +6851,9 @@
           "category": "Food & Drink",
           "quantity": 1,
           "unitCost": 0,
-          "mirror": false
+          "mirror": false,
+          "notes": "",
+          "rating": null
         }
       ],
       "planItems": [
@@ -7416,14 +7430,24 @@
           "notes": "",
           "visited": true,
           "priority": 3,
-          "estimateCategory": "Food & Drink"
+          "estimateCategory": "Food & Drink",
+          "estimateQuantity": 1,
+          "estimateOriginal": {
+            "name": "The Abbotsford Bar & Restaurant",
+            "sheet": "Pubs",
+            "category": "Food & Drink",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         },
         {
           "id": "plan_mxch1pxo_b_b8c17",
           "sheet": "Shopping",
           "name": "Le Creuset",
           "status": "idea",
-          "date": null,
+          "date": "2026-12-06",
           "endDate": null,
           "time": null,
           "dayNumber": 3,
@@ -7441,14 +7465,23 @@
           "originalCost": null,
           "exchangeRate": 1,
           "homeCurrency": "GBP",
-          "priority": 5
+          "priority": 5,
+          "estimateOriginal": {
+            "name": "Le Creuset",
+            "sheet": "Shopping",
+            "category": "Shopping",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         },
         {
           "id": "plan_mxch4qav_g_asb5t",
           "sheet": "Coffee",
           "name": "Cowan and Sons",
           "status": "idea",
-          "date": null,
+          "date": "2026-12-04",
           "endDate": null,
           "time": null,
           "dayNumber": 1,
@@ -7466,14 +7499,23 @@
           "originalCost": null,
           "exchangeRate": 1,
           "homeCurrency": "GBP",
-          "priority": 5
+          "priority": 5,
+          "estimateOriginal": {
+            "name": "Cowan and Sons",
+            "sheet": "Coffee",
+            "category": "Food & Drink",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         },
         {
           "id": "plan_mxchaysg_k_5ap2i",
           "sheet": "Bars With Views | Cocktails | Whiskey",
           "name": "Indigo yard",
           "status": "idea",
-          "date": null,
+          "date": "2026-12-04",
           "endDate": null,
           "time": null,
           "dayNumber": 1,
@@ -7490,14 +7532,23 @@
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "estimateOriginal": {
+            "name": "Indigo yard",
+            "sheet": "Bars With Views | Cocktails | Whiskey",
+            "category": "Food & Drink",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         },
         {
           "id": "plan_mxdezc17_t_nyhtz",
           "sheet": "Restaurants",
           "name": "The Scott",
           "status": "idea",
-          "date": null,
+          "date": "2026-12-04",
           "endDate": null,
           "time": null,
           "dayNumber": 1,
@@ -7514,7 +7565,16 @@
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "estimateOriginal": {
+            "name": "The Scott",
+            "sheet": "Restaurants",
+            "category": "Food & Drink",
+            "quantity": 1,
+            "cost": null
+          },
+          "actualNotes": "",
+          "actualRating": null
         }
       ],
       "timelineMode": "days",
@@ -8504,7 +8564,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656685547,
+      "updatedAt": 1796682871441,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
