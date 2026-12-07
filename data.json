@@ -6850,7 +6850,7 @@
           "description": "The Scott",
           "category": "Food & Drink",
           "quantity": 1,
-          "unitCost": 0,
+          "unitCost": 117,
           "mirror": false,
           "notes": "",
           "rating": null
@@ -8564,7 +8564,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796683137888,
+      "updatedAt": 1796683142245,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
