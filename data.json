@@ -6800,7 +6800,7 @@
           "description": "Cowan and Sons",
           "category": "Food & Drink",
           "quantity": 1,
-          "unitCost": 0,
+          "unitCost": 30,
           "mirror": false,
           "notes": "",
           "rating": null
@@ -6854,6 +6854,14 @@
           "mirror": false,
           "notes": "",
           "rating": null
+        },
+        {
+          "id": "exp_mxdurh57_2_4gu99",
+          "description": "Le Creuset",
+          "category": "Shopping",
+          "quantity": 1,
+          "unitCost": 25,
+          "mirror": false
         }
       ],
       "planItems": [
@@ -7456,7 +7464,7 @@
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdurh57_2_4gu99",
           "notes": "",
           "visited": true,
           "estimateCategory": "Shopping",
@@ -8564,7 +8572,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796683142245,
+      "updatedAt": 1796683158132,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
