@@ -6832,6 +6832,14 @@
           "quantity": 1,
           "unitCost": 0,
           "mirror": false
+        },
+        {
+          "id": "exp_mxdf02y2_y_30db1",
+          "description": "The Scott",
+          "category": "Food & Drink",
+          "quantity": 1,
+          "unitCost": 0,
+          "mirror": false
         }
       ],
       "planItems": [
@@ -7498,10 +7506,10 @@
           "links": [],
           "cost": null,
           "linkedExpenseId": null,
-          "actualExpenseId": null,
+          "actualExpenseId": "exp_mxdf02y2_y_30db1",
           "notes": "",
           "visited": true,
-          "estimateCategory": "Other",
+          "estimateCategory": "Food & Drink",
           "estimateQuantity": 1,
           "currency": "GBP",
           "originalCost": null,
@@ -8496,7 +8504,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656672158,
+      "updatedAt": 1796656685547,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
