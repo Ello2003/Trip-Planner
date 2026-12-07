@@ -7483,6 +7483,30 @@
           "originalCost": null,
           "exchangeRate": 1,
           "homeCurrency": "GBP"
+        },
+        {
+          "id": "plan_mxdezc17_t_nyhtz",
+          "sheet": "Restaurants",
+          "name": "The",
+          "status": "idea",
+          "date": null,
+          "endDate": null,
+          "time": null,
+          "dayNumber": 1,
+          "dayNumberEnd": null,
+          "location": "The Scott",
+          "links": [],
+          "cost": null,
+          "linkedExpenseId": null,
+          "actualExpenseId": null,
+          "notes": "",
+          "visited": false,
+          "estimateCategory": "Other",
+          "estimateQuantity": 1,
+          "currency": "GBP",
+          "originalCost": null,
+          "exchangeRate": 1,
+          "homeCurrency": "GBP"
         }
       ],
       "timelineMode": "days",
@@ -8472,7 +8496,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796656564518,
+      "updatedAt": 1796656650668,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
@@ -10530,6 +10554,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxdezc18_u_xq5n7",
+      "ts": 1796656650668,
+      "action": "plan-item-added",
+      "detail": "Added \"The\" (Restaurants) on Edinburgh"
+    },
+    {
       "id": "log_mxchb0w3_m_yssb6",
       "ts": 1796600089155,
       "action": "plan-marked-visited",
@@ -11722,12 +11752,6 @@
       "ts": 1794359449722,
       "action": "research-promoted",
       "detail": "Quick-added \"Coffeebar Adriaan\" to Plan on Brugge"
-    },
-    {
-      "id": "log_mwbfabzf_c_lx1gs",
-      "ts": 1794359449131,
-      "action": "research-promoted",
-      "detail": "Quick-added \"Nuba Cafe Brugge\" to Plan on Brugge"
     }
   ]
 }
