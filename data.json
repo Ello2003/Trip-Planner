@@ -6781,7 +6781,7 @@
           "description": "Petrol",
           "category": "Transportation",
           "quantity": 1,
-          "unitCost": 6,
+          "unitCost": 60,
           "notes": "",
           "rating": null,
           "mirror": false
@@ -8573,7 +8573,7 @@
       "country": "United Kingdom",
       "countryGuessed": false,
       "createdAt": 1786110350004,
-      "updatedAt": 1796683195058,
+      "updatedAt": 1796683205342,
       "mapEmbedUrl": "https://www.google.com/maps/d/u/0/embed?mid=11LfUXb5kKkPuZQaevNFVaQ820krDU14&ehbc=2E312F",
       "manualEstimates": [],
       "hiddenSheets": [
