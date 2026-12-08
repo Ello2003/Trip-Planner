@@ -25,7 +25,6 @@ import {
   githubFetchRemote
 } from './utils/githubSync';
 import { Header } from './components/Header';
-import { KPIBoard } from './components/KPIBoard';
 import { DashboardView } from './components/DashboardView';
 import { TripDetailView } from './components/TripDetailView';
 import { PrintArea } from './components/PrintArea';
@@ -55,6 +54,12 @@ import { getGoogleMapsApiKey } from './utils/mapsHelper';
 
 const MAX_UNDO = 40;
 
+function mergeActivityLogs(...logs: AppState['activityLog'][]): AppState['activityLog'] {
+  const byId = new Map<string, AppState['activityLog'][number]>();
+  logs.flat().forEach(entry => byId.set(entry.id, entry));
+  return [...byId.values()].sort((a, b) => b.ts - a.ts).slice(0, 200);
+}
+
 export const App: React.FC = () => {
   const {
     user,
@@ -62,23 +67,12 @@ export const App: React.FC = () => {
     signInWithGoogle,
     signOutUser,
     syncTripToCloud,
-    deleteTripFromCloud,
-    syncMetaToCloud
   } = useFirebase();
 
   const [state, setState] = useState<AppState>(defaultSeedState);
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [activeTripTab, setActiveTripTab] = useState<string>('budget');
   const [activeDashTab, setActiveDashTab] = useState<'trips' | 'charts'>('trips');
-
-  const hasSyncedInitialCloudRef = useRef(false);
-  useEffect(() => {
-    if (user && state.trips.length > 0 && !hasSyncedInitialCloudRef.current) {
-      hasSyncedInitialCloudRef.current = true;
-      state.trips.forEach(t => syncTripToCloud(t));
-      syncMetaToCloud(state.settings, state.categories, state.sheets);
-    }
-  }, [user, state.trips, state.settings, state.categories, state.sheets, syncTripToCloud, syncMetaToCloud]);
 
   // Undo / Redo
   const [undoStack, setUndoStack] = useState<string[]>([]);
@@ -402,15 +396,28 @@ export const App: React.FC = () => {
               if (remote.exists && remote.json) {
                 if (
                   window.confirm(
-                    `Pull ${remote.json.trips?.length || 0} trip(s) from GitHub? Current data will be moved to Trash first.`
+                    `Replace your ${state.trips.length} active trip(s) with ${remote.json.trips?.length || 0} GitHub trip(s)? Your current trips will be moved to Trash first.`
                   )
                 ) {
-                  updateState(prev => ({
-                    ...prev,
-                    trips: remote.json.trips || prev.trips,
-                    categories: remote.json.categories || prev.categories,
-                    sheets: remote.json.sheets || prev.sheets
-                  }));
+                  updateState(prev => {
+                    const displaced = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
+                    return {
+                      ...prev,
+                      trips: remote.json.trips || prev.trips,
+                      categories: remote.json.categories || prev.categories,
+                      sheets: remote.json.sheets || prev.sheets,
+                      trash: {
+                        trips: [...prev.trash.trips, ...(remote.json.trash?.trips || []), ...displaced],
+                        expenses: [...prev.trash.expenses, ...(remote.json.trash?.expenses || [])]
+                      },
+                      activityLog: mergeActivityLogs(prev.activityLog, remote.json.activityLog || []),
+                      settings: {
+                        ...prev.settings,
+                        githubSha: remote.sha,
+                        githubLastSyncAt: Date.now()
+                      }
+                    };
+                  });
                   showToast('Pulled from GitHub');
                 }
               }
@@ -445,17 +452,19 @@ export const App: React.FC = () => {
             sheets: parsed.sheets || prev.sheets,
             trash: {
               ...prev.trash,
-              trips: [...prev.trash.trips, ...trashTrips]
+              trips: [...prev.trash.trips, ...(parsed.trash?.trips || []), ...trashTrips],
+              expenses: [...prev.trash.expenses, ...(parsed.trash?.expenses || [])]
             },
-            activityLog: [
-              {
+            activityLog: mergeActivityLogs(
+              [{
                 id: uid('log'),
                 ts: Date.now(),
                 action: 'backup-imported',
                 detail: `Imported ${parsed.trips.length} trip(s) from backup`
-              },
-              ...prev.activityLog
-            ]
+              }],
+              prev.activityLog,
+              parsed.activityLog || []
+            )
           };
         });
         showToast('Backup imported');
@@ -503,7 +512,7 @@ export const App: React.FC = () => {
         ...prev.activityLog
       ]
     }));
-    deleteTripFromCloud(trip.id);
+    // Keep the cloud copy as a recoverable record; local delete remains a soft delete.
     setActiveTripId(null);
     showToast('Trip moved to trash');
   };
@@ -643,7 +652,6 @@ export const App: React.FC = () => {
 
         {!currentTrip ? (
           <>
-            <KPIBoard trips={state.trips} />
             <DashboardView
               trips={state.trips}
               categories={state.categories}
@@ -1132,6 +1140,10 @@ export const App: React.FC = () => {
               const tripToRestore = state.trash.trips[idx];
               const cleanTrip = { ...tripToRestore };
               delete (cleanTrip as any).deletedAt;
+              if (state.trips.some(t => t.id === cleanTrip.id)) {
+                showToast('A trip with this ID is already active');
+                return;
+              }
               updateState(prev => ({
                 ...prev,
                 trips: [...prev.trips, cleanTrip],
@@ -1153,6 +1165,10 @@ export const App: React.FC = () => {
                 alert('The original trip no longer exists, so this expense cannot be restored.');
                 return;
               }
+              if (trip.expenses.some(e => e.id === item.expense.id)) {
+                showToast('That expense is already active');
+                return;
+              }
               const updatedExpenses = [...trip.expenses, item.expense];
               handleUpdateTrip(
                 {
@@ -1172,6 +1188,8 @@ export const App: React.FC = () => {
               showToast('Expense restored');
             }}
             onEmptyTrash={() => {
+              const itemCount = state.trash.trips.length + state.trash.expenses.length;
+              if (!window.confirm(`Permanently remove ${itemCount} trashed record(s)? This cannot be undone.`)) return;
               updateState(prev => ({
                 ...prev,
                 trash: { trips: [], expenses: [] },
@@ -1222,22 +1240,24 @@ export const App: React.FC = () => {
             }}
             onRestoreSingleTrip={tripToRestore => {
               updateState(prev => {
-                const exists = prev.trips.some(t => t.id === tripToRestore.id);
+                const displaced = prev.trips.find(t => t.id === tripToRestore.id);
+                const exists = !!displaced;
                 const updatedTrips = exists
                   ? prev.trips.map(t => (t.id === tripToRestore.id ? tripToRestore : t))
                   : [...prev.trips, tripToRestore];
                 return {
                   ...prev,
                   trips: updatedTrips,
-                  activityLog: [
-                    {
+                  trash: displaced ? {
+                    ...prev.trash,
+                    trips: [...prev.trash.trips, { ...displaced, deletedAt: Date.now() }]
+                  } : prev.trash,
+                  activityLog: mergeActivityLogs([{
                       id: uid('log'),
                       ts: Date.now(),
                       action: 'trip-restored',
                       detail: `Restored trip "${tripToRestore.name}" from backup snapshot`
-                    },
-                    ...prev.activityLog
-                  ]
+                    }], prev.activityLog)
                 };
               });
               showToast(`Restored "${tripToRestore.name}"`);
@@ -1287,9 +1307,10 @@ export const App: React.FC = () => {
                     categories: remote.json.categories || prev.categories,
                     sheets: remote.json.sheets || prev.sheets,
                     trash: {
-                      ...prev.trash,
-                      trips: [...prev.trash.trips, ...currentAsTrash]
+                      trips: [...prev.trash.trips, ...(remote.json.trash?.trips || []), ...currentAsTrash],
+                      expenses: [...prev.trash.expenses, ...(remote.json.trash?.expenses || [])]
                     },
+                    activityLog: mergeActivityLogs(prev.activityLog, remote.json.activityLog || []),
                     settings: {
                       ...prev.settings,
                       githubSha: remote.sha,

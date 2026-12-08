@@ -11,6 +11,7 @@ import {
   addDaysToDateKey
 } from '../utils/helpers';
 import { DashboardCharts } from './DashboardCharts';
+import { KPIBoard } from './KPIBoard';
 
 interface DashboardViewProps {
   trips: Trip[];
@@ -103,6 +104,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }
   const upNextList = upcomingPlanItems.slice(0, 5);
 
+  const commandTrips = trips.filter(t => t.status === 'upcoming' && !t.isArchived);
+  const nextTrip = [...commandTrips].sort((a, b) => {
+    if (!a.startDate && !b.startDate) return 0;
+    if (!a.startDate) return 1;
+    if (!b.startDate) return -1;
+    return a.startDate.localeCompare(b.startDate);
+  })[0];
+  const overBudgetTrips = trips.filter(t =>
+    t.status !== 'cancelled' && t.status !== 'archived' && !t.isArchived &&
+    Number(t.budget || 0) > 0 && budgetCountedTotal(t) > Number(t.budget)
+  );
+  const planningGapTrips = commandTrips.filter(t => !t.startDate || !t.planItems?.some(i => i.status !== 'cancelled'));
+  const shortlistCount = commandTrips.reduce((sum, t) =>
+    sum + (t.research || []).filter(item => item.status === 'shortlisted').length, 0
+  );
+
   const getSheetColor = (key: string) => {
     const s = sheets.find(sh => sh.key === key);
     return s ? s.color : '#5b6672';
@@ -121,14 +138,86 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <main>
-      <div className="tab-bar">
+      <section className="command-hero" aria-labelledby="command-title">
+        <div className="command-copy">
+          <p className="command-eyebrow">TRIP PLANNER · TRAVEL COMMAND CENTRE</p>
+          <h1 id="command-title">Every journey, in view.</h1>
+          <p className="command-lede">Plan the details, watch the budget, and keep each trip moving from first idea to return home.</p>
+          <div className="command-actions">
+            <button className="btn-primary" onClick={onNewTrip}>Create a trip <span aria-hidden="true">↗</span></button>
+            <button className="command-link" onClick={() => setActiveDashTab('charts')}>View travel overview</button>
+          </div>
+        </div>
         <button
+          type="button"
+          className="next-trip-card"
+          onClick={() => nextTrip && onOpenTrip(nextTrip.id, 'plan')}
+          disabled={!nextTrip}
+          aria-label={nextTrip ? `Open next trip ${nextTrip.name}` : 'No upcoming trips yet'}
+        >
+          <span className="next-trip-label">NEXT TRIP</span>
+          {nextTrip ? <>
+            <strong>{nextTrip.name}</strong>
+            <span>{nextTrip.startDate ? shortDate(nextTrip.startDate) : 'Dates to be set'}{nextTrip.country ? ` · ${nextTrip.country}` : ''}</span>
+            <span className="next-trip-open">Open trip <span aria-hidden="true">→</span></span>
+          </> : <>
+            <strong>Your next trip starts here</strong>
+            <span>Add a trip to bring plans and progress into view.</span>
+          </>}
+        </button>
+      </section>
+
+      <KPIBoard trips={trips} />
+
+      <section className="planning-signals" aria-labelledby="signals-title">
+        <div className="section-heading-row">
+          <div>
+            <p className="section-eyebrow">A clear view of what needs attention</p>
+            <h2 id="signals-title">Planning signals</h2>
+          </div>
+          <span className="signals-note">Based on your saved trip details</span>
+        </div>
+        <div className="signals-grid">
+          <button className={`signal-card ${overBudgetTrips.length ? 'signal-alert' : ''}`} onClick={() => overBudgetTrips[0] && onOpenTrip(overBudgetTrips[0].id, 'budget')} disabled={!overBudgetTrips.length}>
+            <span className="signal-index">01 · BUDGET</span>
+            <strong>{overBudgetTrips.length ? `${overBudgetTrips.length} trip${overBudgetTrips.length === 1 ? '' : 's'} over budget` : 'Budgets in view'}</strong>
+            <span>{overBudgetTrips.length ? `Review ${overBudgetTrips[0].name} and its actual expenses.` : 'No saved upcoming or completed trip currently exceeds its budget.'}</span>
+            {overBudgetTrips.length > 0 && <span className="signal-action">Review budget <span aria-hidden="true">→</span></span>}
+          </button>
+          <button className={`signal-card ${planningGapTrips.length ? 'signal-warn' : ''}`} onClick={() => planningGapTrips[0] && onOpenTrip(planningGapTrips[0].id, 'plan')} disabled={!planningGapTrips.length}>
+            <span className="signal-index">02 · ITINERARY</span>
+            <strong>{planningGapTrips.length ? `${planningGapTrips.length} upcoming trip${planningGapTrips.length === 1 ? '' : 's'} to shape` : 'Itineraries underway'}</strong>
+            <span>{planningGapTrips.length ? `${planningGapTrips[0].name} needs ${planningGapTrips[0].startDate ? 'a first plan item' : 'travel dates or a first plan item'}.` : 'Upcoming trips have dates and at least one saved plan item.'}</span>
+            {planningGapTrips.length > 0 && <span className="signal-action">Open itinerary <span aria-hidden="true">→</span></span>}
+          </button>
+          <button className={`signal-card ${shortlistCount ? 'signal-info' : ''}`} onClick={() => {
+            const trip = commandTrips.find(t => (t.research || []).some(item => item.status === 'shortlisted'));
+            if (trip) onOpenTrip(trip.id, 'research');
+          }} disabled={!shortlistCount}>
+            <span className="signal-index">03 · RESEARCH</span>
+            <strong>{shortlistCount ? `${shortlistCount} place${shortlistCount === 1 ? '' : 's'} shortlisted` : 'Keep good finds close'}</strong>
+            <span>{shortlistCount ? 'Move a shortlisted place into a trip plan when you are ready.' : 'Shortlist researched places to see them here.'}</span>
+            {shortlistCount > 0 && <span className="signal-action">Review research <span aria-hidden="true">→</span></span>}
+          </button>
+        </div>
+      </section>
+
+      <div className="tab-bar" role="tablist" aria-label="Dashboard views">
+        <button
+          role="tab"
+          id="dashboard-tab-trips"
+          aria-controls="dashboard-panel"
+          aria-selected={activeDashTab === 'trips'}
           className={`tab-btn ${activeDashTab === 'trips' ? 'active' : ''}`}
           onClick={() => setActiveDashTab('trips')}
         >
           Trips
         </button>
         <button
+          role="tab"
+          id="dashboard-tab-charts"
+          aria-controls="dashboard-panel"
+          aria-selected={activeDashTab === 'charts'}
           className={`tab-btn ${activeDashTab === 'charts' ? 'active' : ''}`}
           onClick={() => setActiveDashTab('charts')}
         >
@@ -136,6 +225,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </button>
       </div>
 
+      <div
+        role="tabpanel"
+        id="dashboard-panel"
+        aria-labelledby={`dashboard-tab-${activeDashTab}`}
+        tabIndex={0}
+      >
       {activeDashTab === 'trips' ? (
         <div>
           {upNextList.length > 0 && (
@@ -226,6 +321,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="filter-bar">
             <input
               type="text"
+              aria-label="Search trips"
               placeholder="Search trips…"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -411,6 +507,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       ) : (
         <DashboardCharts trips={trips} categories={categories} />
       )}
+      </div>
     </main>
   );
 };

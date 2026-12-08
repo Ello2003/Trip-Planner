@@ -1,5 +1,5 @@
 import { AppState, Category, Sheet, Settings, Trip, PlanItem, ManualEstimate, Expense, HistoryEntry, SHEET_TO_CAT } from '../types';
-import { uid, guessCountryFromName, daysBetweenDateKeys, addDaysToDateKey, emptyTripNotes } from './helpers';
+import { uid, guessCountryFromName, emptyTripNotes } from './helpers';
 
 export const STORAGE_KEY = 'trips-data';
 export const HISTORY_KEY = 'trips-data-history';
@@ -181,6 +181,10 @@ export function ensureActualExpense(t: Trip, item: PlanItem, categories: Categor
 }
 
 export function migrateState(state: any): AppState {
+  // Never normalize the caller's parsed/imported object in place. Unknown and legacy
+  // fields travel through the clone so a failed load cannot partially mutate a source.
+  state = JSON.parse(JSON.stringify(state || {}));
+  if (!Array.isArray(state.trips)) state.trips = [];
   if (!state.categories || !state.categories.length) state.categories = defaultCategories();
   ['Food & Drink', 'Shopping'].forEach(name => {
     if (!state.categories.some((c: Category) => c.name === name)) {
@@ -221,10 +225,10 @@ export function migrateState(state: any): AppState {
     if (t.startDate === undefined) t.startDate = null;
     if (t.endDate === undefined) t.endDate = null;
     if (t.notes === undefined) t.notes = '';
+    if (!Array.isArray(t.expenses)) t.expenses = [];
     if (!Array.isArray(t.planItems)) t.planItems = [];
     if (t.timelineMode === undefined || t.timelineMode === null) t.timelineMode = 'days';
-    t.timelineMode = 'days';
-    t.timelineManualOrder = true;
+    if (t.timelineManualOrder === undefined) t.timelineManualOrder = true;
     if (!Array.isArray(t.research)) t.research = [];
     if (!Array.isArray(t.packingList)) t.packingList = [];
     if (!Array.isArray(t.luggageBags)) t.luggageBags = [];
@@ -250,135 +254,15 @@ export function migrateState(state: any): AppState {
       tn.legacyMigrated = true;
     }
 
-    // Seed default sample attire and haul records for London 2026 trip if not present
-    if (t.name.toLowerCase().includes('london') && t.year === 2026) {
-      if (t.luggageBags.length === 0) {
-        t.luggageBags = [
-          {
-            id: uid('bag'),
-            name: 'Rimowa Essential Cabin (Matte Black)',
-            type: 'carry_on',
-            colorTag: '#b8874f',
-            maxWeightKg: 10,
-            currentWeightKg: 8.4,
-            notes: 'Overhead cabin compliant, TSA combination lock'
-          },
-          {
-            id: uid('bag'),
-            name: 'Bennett Winch Leather Weekender',
-            type: 'checked',
-            colorTag: '#35597a',
-            maxWeightKg: 15,
-            currentWeightKg: 11.2,
-            notes: 'Tuscan leather holdall with garment compartment'
-          }
-        ];
-      }
-      if (t.outfits.length === 0) {
-        t.outfits = [
-          {
-            id: uid('outfit'),
-            dayNumber: 1,
-            timeOfDay: 'evening',
-            occasion: 'Dinner at Bancone & Soho Lounges',
-            footwear: 'Edward Green Dark Oak Oxfords',
-            weatherNote: 'Mild evening 18°C',
-            wornStatus: 'worn',
-            notes: 'Formal smart attire',
-            pieces: [
-              { id: uid('pc'), name: 'Suit Supply Navy Wool Blazer', type: 'jacket' },
-              { id: uid('pc'), name: 'Cavour Linen Trousers', type: 'trousers' },
-              { id: uid('pc'), name: 'Thomas Mason White Poplin Shirt', type: 'top' },
-              { id: uid('pc'), name: 'Cartier Gold Ring', type: 'accessory' }
-            ]
-          },
-          {
-            id: uid('outfit'),
-            dayNumber: 2,
-            timeOfDay: 'day',
-            occasion: 'Savile Row, Burlington Arcade & St. James Visit',
-            footwear: 'Baudoin & Lange Suede Loafers',
-            weatherNote: 'Daytime 21°C',
-            wornStatus: 'planned',
-            notes: 'Tailoring fittings and cigar sampling',
-            pieces: [
-              { id: uid('pc'), name: 'Knitted Merino Polo Shirt', type: 'top' },
-              { id: uid('pc'), name: 'Tailored Beige Chinos', type: 'trousers' },
-              { id: uid('pc'), name: 'Shoe Horn in day bag', type: 'accessory' }
-            ]
-          }
-        ];
-      }
-      if (t.hauls.length === 0) {
-        t.hauls = [
-          {
-            id: uid('haul'),
-            name: 'Davidoff Signature No. 2 Tubos (Pack of 4)',
-            category: 'cigars',
-            merchant: 'Davidoff of London - St. James',
-            formatOrSpec: 'Panetela 6 x 38',
-            quantity: 4,
-            unitPrice: 27.75,
-            currency: '£',
-            dutyFreeCategory: 'tobacco',
-            notes: 'Smooth Dominican blend, cedar and floral notes',
-            dateAcquired: '2026-08-04'
-          },
-          {
-            id: uid('haul'),
-            name: 'Suit Supply Havana Navy Wool Blazer',
-            category: 'tailoring',
-            merchant: 'Suit Supply Vigo Street',
-            formatOrSpec: 'Size 40R / Italian Wool',
-            quantity: 1,
-            unitPrice: 379.00,
-            currency: '£',
-            dutyFreeCategory: 'goods',
-            notes: 'Unstructured shoulder, patch pockets',
-            dateAcquired: '2026-08-04'
-          }
-        ];
-      }
-      if (t.loungeVisits.length === 0) {
-        t.loungeVisits = [
-          {
-            id: uid('lng'),
-            venueName: 'Davidoff of London Sampling Lounge',
-            city: 'St. James, London',
-            date: '2026-08-04',
-            rating: 5,
-            pairingOrSelection: 'Davidoff Signature No. 2 with Double Espresso',
-            atmosphereNotes: 'Masterfully curated humidor room. Warm hospitality from Eddie Sahakian.',
-            isPrivateOrMembersClub: false
-          },
-          {
-            id: uid('lng'),
-            venueName: 'The Churchill Bar & Terrace',
-            city: 'Portman Square, London',
-            date: '2026-08-04',
-            rating: 5,
-            pairingOrSelection: 'Winston Churchill Late Hour + Smoked Old Fashioned',
-            atmosphereNotes: 'Refined heated terrace with bespoke cigar service.',
-            isPrivateOrMembersClub: true
-          }
-        ];
-      }
-    }
     if (t.country === undefined) t.country = '';
     if (t.countryGuessed === undefined) t.countryGuessed = false;
-    if (t.mapEmbedUrl === undefined) {
-      t.mapEmbedUrl = /london/i.test(t.name)
-        ? 'https://www.google.com/maps/d/embed?mid=1agtFV4DvC-eE9MuhqqB5i3a2XWuJ0e4&hl=en&ehbc=2E312F'
-        : '';
-    }
+    if (t.mapEmbedUrl === undefined) t.mapEmbedUrl = '';
     if (!Array.isArray(t.manualEstimates)) t.manualEstimates = [];
     t.manualEstimates.forEach((m: any) => {
       if (m.description === undefined) {
         m.description = m.name || 'Estimate';
         m.quantity = 1;
         m.unitCost = m.cost != null ? m.cost : 0;
-        delete m.name;
-        delete m.cost;
       }
     });
     if (!Array.isArray(t.hiddenSheets)) t.hiddenSheets = [];
@@ -391,38 +275,14 @@ export function migrateState(state: any): AppState {
       }
     }
     t.planItems.forEach((i: any) => {
-      if (t.startDate) {
-        if (i.dayNumber == null && i.date) {
-          const diff = daysBetweenDateKeys(i.date, t.startDate);
-          if (Number.isFinite(diff) && diff >= 0) i.dayNumber = diff + 1;
-        }
-        if (i.dayNumber != null && Number.isFinite(Number(i.dayNumber))) {
-          i.date = addDaysToDateKey(t.startDate, Number(i.dayNumber) - 1) || i.date;
-        }
-        if (i.dayNumberEnd != null && Number.isFinite(Number(i.dayNumberEnd))) {
-          i.endDate = addDaysToDateKey(t.startDate, Number(i.dayNumberEnd) - 1) || i.endDate;
-        }
-        if (i.time && i.dayNumber == null && !i.date) {
-          i.dayNumber = 1;
-          i.date = t.startDate;
-        }
-        if (i.dayNumberEnd != null && !i.endDate) {
-          i.endDate = addDaysToDateKey(t.startDate, Number(i.dayNumberEnd) - 1) || i.endDate;
-        }
-        if (i.endDate && i.dayNumberEnd == null) {
-          const diff = daysBetweenDateKeys(i.endDate, t.startDate);
-          if (Number.isFinite(diff) && diff >= 0) i.dayNumberEnd = diff + 1;
-        }
-      }
       if (i.estimateQuantity === undefined) i.estimateQuantity = 1;
-      if (i.sheet === 'Activities / Sights') i.sheet = 'Activities';
+      // Keep legacy sheet names intact; the UI can present aliases without rewriting data.
       if (!i.estimateCategory) i.estimateCategory = resolveExpenseCategory(SHEET_TO_CAT[i.sheet] || 'Other', state.categories);
       if (!i.estimateOriginal) {
         i.estimateOriginal = { name: i.name, sheet: i.sheet, category: i.estimateCategory, quantity: i.estimateQuantity, cost: i.cost };
       }
       if (!Array.isArray(i.links)) {
         i.links = i.link ? [{ id: uid('link'), label: '', url: i.link }] : [];
-        delete i.link;
       }
       if (i.visited === undefined) i.visited = false;
       if (i.actualExpenseId === undefined) i.actualExpenseId = null;
@@ -433,27 +293,14 @@ export function migrateState(state: any): AppState {
     t.expenses.forEach(e => {
       if (e.notes === undefined) e.notes = '';
       if (e.rating === undefined) e.rating = null;
-      const item = t.planItems.find(p => p.actualExpenseId === e.id || p.linkedExpenseId === e.id);
-      if (item) {
-        if (e.notes === '' && item.actualNotes) e.notes = item.actualNotes;
-        if (e.rating == null && item.actualRating != null) e.rating = item.actualRating;
-      }
     });
 
-    syncActualRows(t, state.categories);
-
     t.research.forEach((i: any) => {
-      if (i.sheet === 'Activities / Sights') i.sheet = 'Activities';
       if (!Array.isArray(i.links)) {
         i.links = i.link ? [{ id: uid('link'), label: '', url: i.link }] : [];
-        delete i.link;
       }
     });
   });
-
-  const trashCutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
-  state.trash.trips = state.trash.trips.filter((x: any) => !x.deletedAt || x.deletedAt >= trashCutoff);
-  state.trash.expenses = state.trash.expenses.filter((x: any) => !x.deletedAt || x.deletedAt >= trashCutoff);
 
   return state as AppState;
 }
@@ -494,11 +341,9 @@ export async function loadInitialState(): Promise<AppState> {
           activityLog: json.activityLog || [{ id: uid('log'), ts: Date.now(), action: 'setup', detail: 'Loaded initial data from data.json' }],
           settings: json.settings || defaultSettings()
         };
-        const migrated = migrateState(state);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-        } catch (_) {}
-        return migrated;
+        // Loading the repository seed is a read operation. The first explicit user
+        // edit will persist it through the normal save path.
+        return migrateState(state);
       }
     }
   } catch (err) {
