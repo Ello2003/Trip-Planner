@@ -119,6 +119,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const shortlistCount = commandTrips.reduce((sum, t) =>
     sum + (t.research || []).filter(item => item.status === 'shortlisted').length, 0
   );
+  const readinessTrips = [...commandTrips]
+    .map(trip => {
+      const checks = [
+        { label: 'Travel dates', ready: !!trip.startDate && !!trip.endDate, tab: 'plan' },
+        { label: 'Budget', ready: Number(trip.budget || 0) > 0, tab: 'budget' },
+        { label: 'Itinerary', ready: (trip.planItems || []).some(item => item.status !== 'cancelled'), tab: 'plan' }
+      ];
+      const readyCount = checks.filter(check => check.ready).length;
+      const nextStep = checks.find(check => !check.ready);
+      return { trip, checks, readyCount, nextStep, percent: Math.round((readyCount / checks.length) * 100) };
+    })
+    .sort((a, b) => {
+      if (a.trip.startDate && b.trip.startDate) return a.trip.startDate.localeCompare(b.trip.startDate);
+      if (a.trip.startDate) return -1;
+      if (b.trip.startDate) return 1;
+      return a.percent - b.percent;
+    })
+    .slice(0, 4);
 
   const getSheetColor = (key: string) => {
     const s = sheets.find(sh => sh.key === key);
@@ -202,6 +220,57 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
+      <section className="readiness-section" aria-labelledby="readiness-title">
+        <div className="section-heading-row">
+          <div>
+            <p className="section-eyebrow">A simple checklist from your saved plans</p>
+            <h2 id="readiness-title">Trip readiness</h2>
+          </div>
+          <span className="signals-note">Dates · budget · itinerary</span>
+        </div>
+        {readinessTrips.length ? (
+          <div className="readiness-grid">
+            {readinessTrips.map(({ trip, checks, readyCount, nextStep, percent }) => (
+              <article className="readiness-card" key={trip.id}>
+                <div className="readiness-card-head">
+                  <div className="readiness-trip-copy">
+                    <strong>{trip.name}</strong>
+                    <span>{trip.startDate ? shortDate(trip.startDate) : 'Dates to be set'}{trip.country ? ` · ${trip.country}` : ''}</span>
+                  </div>
+                  <span className="readiness-percent">{percent}%</span>
+                </div>
+                <div
+                  className="readiness-track"
+                  role="progressbar"
+                  aria-label={`${trip.name} readiness`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                >
+                  <span style={{ width: `${percent}%` }} />
+                </div>
+                <ul className="readiness-checks">
+                  {checks.map(check => (
+                    <li key={check.label} className={check.ready ? 'complete' : ''}>
+                      <span aria-hidden="true">{check.ready ? '✓' : '○'}</span> {check.label}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  className="readiness-next"
+                  type="button"
+                  onClick={() => onOpenTrip(trip.id, nextStep?.tab || 'plan')}
+                >
+                  {nextStep ? `Add ${nextStep.label.toLowerCase()}` : 'Open trip overview'} <span aria-hidden="true">→</span>
+                </button>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="readiness-empty">Create an upcoming trip to see its dates, budget and itinerary checklist here.</div>
+        )}
+      </section>
+
       <div className="tab-bar" role="tablist" aria-label="Dashboard views">
         <button
           role="tab"
@@ -244,10 +313,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   (item.time ? ' · ' + item.time : '');
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     className="upnext-row"
                     key={`${trip.id}-${item.id}`}
                     onClick={() => onOpenTrip(trip.id, 'plan')}
+                    aria-label={`Open ${trip.name} itinerary: ${item.name}, ${dateLabel}`}
                   >
                     <span className="upnext-dot" style={{ background: getSheetColor(item.sheet) }} />
                     <div className="upnext-main">
@@ -257,7 +328,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
                     <div className="countdown-chip">{when}</div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

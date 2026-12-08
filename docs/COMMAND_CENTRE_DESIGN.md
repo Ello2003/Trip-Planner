@@ -8,7 +8,7 @@ Transform Trip Planner into a clear, information-rich travel workspace while ret
 
 - Keep React, TypeScript, Vite, Firebase, the current trip model, and all existing modules. Improve the app in place instead of replacing it.
 - Establish a deep navy shell, warm ivory work surfaces, and restrained brass accents. Use the existing data-rich cards and tables, but improve hierarchy, responsive behavior, and action feedback.
-- Make the dashboard an operational overview: trip portfolio, next itinerary moments, budget pressure, planning gaps, and direct actions into the existing trip modules.
+- Make the dashboard an operational overview: trip portfolio, next itinerary moments, budget pressure, planning gaps, a derived trip-readiness checklist, and direct actions into the existing trip modules.
 - Keep all existing trip features reachable. Reorganize entry points; do not delete hidden tabs or user data.
 - Make cloud connection explicit and non-destructive. Never overwrite a remote trip set merely because a user signs in. Require a deliberate action to push, pull, or reconcile.
 - Preserve existing schemas and identifiers. Keep seed data, browser storage, cloud snapshots, GitHub JSON, trash, and local history compatible. Make startup normalization non-destructive and remove sample-data insertion and silent trash expiry.
@@ -22,7 +22,7 @@ Keep the existing app shell and business logic, introduce a compact design-token
 
 1. Preservation safeguards: make migration behavior non-destructive; stop sample insertion and automatic trash pruning; remove sign-in overwrite; make every pull/restore path preview and preserve the displaced state.
 2. Command-centre design system: navy shell, ivory surfaces, responsive layouts, consistent controls and focus treatment.
-3. Dashboard: clear portfolio heading, trip status and budget signals, next itinerary, planning gaps, and actionable insight cards.
+3. Dashboard: clear portfolio heading, trip status and budget signals, next itinerary, planning gaps, trip-readiness checklist, and actionable insight cards.
 4. Trip workspace: consistent top-level trip identity, lifecycle actions, navigation, tab labels/counts, and mobile access across all existing feature modules.
 5. Quality and delivery: static analysis/build, manual desktop/mobile review, preservation checklist against copies, branch review, and draft PR. No deployment.
 

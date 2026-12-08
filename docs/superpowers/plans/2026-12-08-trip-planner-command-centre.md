@@ -50,6 +50,7 @@
 **Files:** `src/components/DashboardView.tsx`, `src/components/KPIBoard.tsx`, `src/components/DashboardCharts.tsx`, new dashboard selector/component modules as needed.
 
 - Add a clear portfolio overview with next itinerary moments, budgets requiring attention, research/planning gaps, and trip readiness.
+- Derive a compact readiness checklist from dates, budget, and itinerary data without adding a new stored schema.
 - Make each insight navigate into the relevant existing trip tab.
 - Keep search, status/archive filters, charts, and create-trip actions.
 
