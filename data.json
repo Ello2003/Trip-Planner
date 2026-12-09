@@ -7510,7 +7510,7 @@
       "notes": "",
       "manualEstimates": [],
       "status": "upcoming",
-      "updatedAt": 1796781389944,
+      "updatedAt": 1796781395261,
       "id": "trip_msizzid0_1p_eq7is",
       "tripNotes": {
         "practical": {
@@ -7590,7 +7590,7 @@
         },
         {
           "notes": "",
-          "unitCost": 0,
+          "unitCost": 37.5,
           "id": "exp_mxdexhk6_s_6rn4w",
           "description": "The Abbotsford Bar & Restaurant",
           "mirror": false,
