@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { Trip, Category, Sheet, Settings, PlanItem, ResearchItem } from '../types';
 import {
   fmt,
@@ -15,6 +16,8 @@ import { VisitedTab } from './VisitedTab';
 import { PackingTab } from './PackingTab';
 import { AttireTab } from './AttireTab';
 import { HaulsTab } from './HaulsTab';
+import { NotesTab } from './NotesTab';
+import { MobileBottomTabs } from './MobileBottomTabs';
 import { TripMap } from './TripMap';
 import { ensureActualExpense } from '../utils/storage';
 
@@ -24,6 +27,7 @@ interface TripDetailViewProps {
   sheets: Sheet[];
   onRenameSheet?: (from: string, to: string) => string | null;
   onRecolorSheet?: (key: string, color: string) => void;
+  onReorderSheets?: (sheets: Sheet[]) => void;
   settings: Settings;
   activeTripTab: string;
   setActiveTripTab: (tab: string) => void;
@@ -56,6 +60,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
   sheets,
   onRenameSheet,
   onRecolorSheet,
+  onReorderSheets,
   settings,
   activeTripTab,
   setActiveTripTab,
@@ -81,8 +86,16 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
   onShowToast,
   onOpenCurrencyConverter
 }) => {
-  const [showMapBanner, setShowMapBanner] = React.useState<boolean>(false);
-  const [planViewMode, setPlanViewMode] = React.useState<'both' | 'timeline' | 'map'>('both');
+  const _prefs = loadTripUi(trip.id);
+  const [showMapBanner, setShowMapBanner] = React.useState<boolean>(() => !!_prefs.showMapBanner);
+  const [planViewMode, setPlanViewMode] = React.useState<'both' | 'timeline' | 'map'>(() => _prefs.planViewMode || 'both');
+
+  useEffect(() => {
+    const pref = loadTripUi(trip.id);
+    setShowMapBanner(!!pref.showMapBanner);
+    setPlanViewMode(pref.planViewMode || 'both');
+  }, [trip.id]);
+
 
   const handleToggleVisited = (item: PlanItem) => {
     const copyTrip = { ...trip };
@@ -91,7 +104,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
       const willVisit = !p.visited;
       const updated = { ...p, visited: willVisit };
       if (willVisit) {
-        ensureActualExpense(copyTrip, updated, categories);
+        ensureActualExpense(copyTrip, updated, categories, true);
       }
       return updated;
     });
@@ -136,8 +149,12 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
     ? ` (${trip.packingList.filter(p => p.packed).length}/${trip.packingList.length})`
     : '';
 
+  const KNOWN_TABS = new Set(['budget', 'charts', 'plan', 'research', 'notes', 'posttrip', 'packing', 'attire', 'hauls']);
   const disabledTabsSet = new Set(settings.disabledTabs || ['attire', 'hauls']);
-  const visibleTabs = (settings.tripTabOrder || []).filter(k => !disabledTabsSet.has(k));
+  // Only real modules, enabled, unique — drops orphans / duplicates left in saved order
+  const visibleTabs = Array.from(
+    new Set((settings.tripTabOrder || []).filter(k => KNOWN_TABS.has(k) && !disabledTabsSet.has(k)))
+  );
 
   React.useEffect(() => {
     if (disabledTabsSet.has(activeTripTab)) {
@@ -172,6 +189,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
       label = 'Research';
       if (trip.research.length) count = ` (${trip.research.length})`;
     }
+    if (key === 'notes') {
+      label = 'Notes';
+    }
     if (key === 'posttrip') {
       label = 'Visited';
       const visitedCount = trip.planItems.filter(p => p.visited).length;
@@ -181,6 +201,10 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
     return (
       <button
         key={key}
+        role="tab"
+        aria-selected={activeTripTab === key}
+        aria-controls={`trip-panel-${key}`}
+        id={`trip-tab-${key}`}
         className={`tab-btn ${activeTripTab === key ? 'active' : ''}`}
         onClick={() => setActiveTripTab(key)}
       >
@@ -232,9 +256,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         </div>
       )}
 
-      <div className="detail-header">
+      <div className="detail-header" aria-labelledby="trip-title">
         <div>
-          <div className="detail-title">
+          <div className="detail-title" id="trip-title">
             {flag && (
               <span
                 className={`pass-flag ${trip.countryGuessed ? 'pass-flag-guessed' : ''}`}
@@ -297,7 +321,11 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         {settings.showItineraryMap !== false && (
           <button
             className={`btn-ghost ${showMapBanner ? 'active' : ''}`}
-            onClick={() => setShowMapBanner(!showMapBanner)}
+            onClick={() => {
+              const next = !showMapBanner;
+              setShowMapBanner(next);
+              saveTripUi(trip.id, { showMapBanner: next });
+            }}
             style={{ borderColor: showMapBanner ? 'var(--brass)' : undefined }}
           >
             🗺️ {showMapBanner ? 'Hide Map Banner' : 'Itinerary Map'}
@@ -360,7 +388,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
       )}
 
       <div className="tab-bar">
-        {visibleTabs.map(renderTabButton)}
+        <div className="trip-tab-list" role="tablist" aria-label={`${trip.name} sections`}>
+          {visibleTabs.map(renderTabButton)}
+        </div>
         <button
           className="btn-ghost btn-sm"
           onClick={onOpenReorderTabs}
@@ -379,6 +409,12 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         </button>
       </div>
 
+      <div
+        role="tabpanel"
+        id={`trip-panel-${activeTripTab}`}
+        aria-labelledby={`trip-tab-${activeTripTab}`}
+        tabIndex={0}
+      >
       {activeTripTab === 'budget' && (
         <BudgetTab
           trip={trip}
@@ -418,7 +454,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                 <button
                   type="button"
                   className={`btn-ghost btn-sm ${planViewMode === 'both' ? 'active' : ''}`}
-                  onClick={() => setPlanViewMode('both')}
+                  onClick={() => { setPlanViewMode('both'); saveTripUi(trip.id, { planViewMode: 'both' }); }}
                   style={{
                     fontSize: '11px',
                     padding: '3px 8px',
@@ -431,7 +467,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                 <button
                   type="button"
                   className={`btn-ghost btn-sm ${planViewMode === 'timeline' ? 'active' : ''}`}
-                  onClick={() => setPlanViewMode('timeline')}
+                  onClick={() => { setPlanViewMode('timeline'); saveTripUi(trip.id, { planViewMode: 'timeline' }); }}
                   style={{
                     fontSize: '11px',
                     padding: '3px 8px',
@@ -444,7 +480,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                 <button
                   type="button"
                   className={`btn-ghost btn-sm ${planViewMode === 'map' ? 'active' : ''}`}
-                  onClick={() => setPlanViewMode('map')}
+                  onClick={() => { setPlanViewMode('map'); saveTripUi(trip.id, { planViewMode: 'map' }); }}
                   style={{
                     fontSize: '11px',
                     padding: '3px 8px',
@@ -487,6 +523,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
               categories={categories}
               onRenameSheet={onRenameSheet}
               onRecolorSheet={onRecolorSheet}
+              onReorderSheets={onReorderSheets}
               onUpdateTrip={onUpdateTrip}
               onOpenAddPlanModal={onOpenAddPlanModal}
               onOpenEditPlanModal={onOpenEditPlanModal}
@@ -516,6 +553,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           settings={settings}
           onRenameSheet={onRenameSheet}
           onRecolorSheet={onRecolorSheet}
+          onReorderSheets={onReorderSheets}
           onUpdateTrip={onUpdateTrip}
           onOpenAddResearchModal={onOpenAddResearchModal}
           onOpenEditResearchModal={onOpenEditResearchModal}
@@ -537,6 +575,10 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         />
       )}
 
+      {activeTripTab === 'notes' && (
+        <NotesTab trip={trip} onUpdateTrip={onUpdateTrip} onShowToast={onShowToast} />
+      )}
+
       {activeTripTab === 'packing' && (
         <PackingTab
           trip={trip}
@@ -545,6 +587,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           onShowToast={onShowToast}
         />
       )}
+      </div>
+
+      <MobileBottomTabs tabs={visibleTabs} active={activeTripTab} onChange={setActiveTripTab} />
     </main>
   );
 };
