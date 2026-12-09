@@ -1,0 +1,50 @@
+name: Restore Dec 7 snapshot (1.25.12)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-dec7-snapshot.yml'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore tree from faba79e (1.25.12) and keep deploy fix
+        run: |
+          set -e
+          # Snapshot before command-centre merge that regressed the app
+          TARGET=faba79e
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+
+          # Save current deploy workflow (working Pages fix)
+          cp .github/workflows/deploy-pages.yml /tmp/deploy-pages.yml.bak || true
+
+          # Reset working tree to the backup commit contents (keep .git)
+          git checkout "$TARGET" -- .
+
+          # Re-apply fixed deploy workflow so the site keeps loading
+          mkdir -p .github/workflows
+          if [ -f /tmp/deploy-pages.yml.bak ]; then
+            cp /tmp/deploy-pages.yml.bak .github/workflows/deploy-pages.yml
+          fi
+
+          # Mark restore in changelog note if APP_VERSION present
+          if grep -q "APP_VERSION" src/types.ts; then
+            echo "Restored from $TARGET"
+            grep APP_VERSION src/types.ts | head -1
+          fi
+
+          git add -A
+          git status
+          git commit -m "restore: roll back to 1.25.12 snapshot (faba79e) from before Dec 8 regression" \
+            -m "Keeps the fixed GitHub Pages deploy workflow so the site continues to load." || {
+              echo "Nothing to commit?"
+              exit 0
+            }
+          git push origin HEAD:main
