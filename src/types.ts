@@ -394,7 +394,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.24.0';
+export const APP_VERSION = '1.24.1';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -456,6 +456,7 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.24.1': 'chore: in-app CHANGELOG 1.24.0 entry; Document owner-controlled preservation exports; Keep trip workspace capabilities on updated PR branch; Implement TP01 preservation roadmap foundations; Restore original TripDetailView formatting (detail-header, tab-bar, figs) Touched: Dependencies, App shell, DashboardView.tsx, Header.tsx, Modals.tsx, Trip detail / tabs, TripMap.tsx, Cloud / Firebase context.',
   '1.25.12': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.',
   '1.25.11': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: CI workflows, Maintenance scripts, App shell.',
   '1.25.10': 'Maintenance updates across the app.',

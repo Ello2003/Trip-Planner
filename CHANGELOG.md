@@ -4,6 +4,17 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.24.1] - 2026-12-09
+
+### Changed
+- chore: in-app CHANGELOG 1.24.0 entry
+- Document owner-controlled preservation exports
+- Keep trip workspace capabilities on updated PR branch
+- Implement TP01 preservation roadmap foundations
+- Restore original TripDetailView formatting (detail-header, tab-bar, figs) Touched: Dependencies, App shell, DashboardView.tsx, Header.tsx, Modals.tsx, Trip detail / tabs, TripMap.tsx, Cloud / Firebase context.
+
+---
+
 ## [1.25.12] - 2026-12-03
 
 ### Changed
