@@ -35,6 +35,16 @@ Both files had zero duplicate ID occurrences, zero missing IDs, and zero cross-t
 - **Firestore:** unavailable without the owner's authenticated access. Repository rules restrict user trip and backup reads to the owning signed-in account; no sign-in was performed.
 - **Configured GitHub backup:** unavailable because owner/repository/path/branch settings are held in browser state that was not read. The public repository seed is not assumed to be that configured backup.
 
+## Owner-controlled export steps
+
+Keep exports in a private local folder outside the repository. Do not paste their contents into chat.
+
+1. **Browser localStorage:** If the Trip Planner is already open in the browser, use that tab's DevTools Application/Storage panel to read the existing `trips-data` value without reloading or running the app. Save it locally as a private JSON export and compute its SHA-256 locally. If the app is not already open, do not launch it for this baseline; capture the browser profile using an approved offline procedure instead, because startup normalization can write localStorage.
+2. **GitHub backup:** From owner-controlled Trip Planner settings, note the configured repository, branch, and path locally. Use the GitHub web UI to download that exact file read-only. Keep token values private; they are not needed to report counts or hash the downloaded file.
+3. **Firestore:** In the authorized Firebase/GCP project, use the owner's approved Firestore backup/export process for the account's trip and backup collections. Export to an owner-controlled private destination; do not run an app restore or sync. Compute hashes locally for the resulting export artifacts.
+4. **Seed comparison:** Preserve the checked-in `data.json` and `public/data.json` as separate artifacts. Compare byte hashes and count records locally; do not replace one with the other during the audit.
+5. **Report back:** Share only aggregate record counts, duplicate/missing ID counts, dangling-reference counts, and SHA-256 hashes. Do not share record names, notes, expenses, IDs, credentials, or export files in chat.
+
 ## Canonical-source gate
 
 The current repository evidence establishes that the two seed files have diverged, not which one is canonical. Source-of-truth and backup-set approval remains with the owner. No production source was selected or changed.
