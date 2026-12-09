@@ -3,9 +3,9 @@ import { APP_VERSION } from '../types';
 import {
   Cloud,
   LogOut,
-  ShieldCheck,
   Settings as SettingsIcon,
   Coins,
+  Plane,
   Undo2,
   Redo2,
   ChevronDown
@@ -69,15 +69,15 @@ export const Header: React.FC<HeaderProps> = ({
   const syncInfo = (() => {
     switch (cloudSyncStatus) {
       case 'synced':
-        return { text: 'Cloud Protected', color: 'var(--green)', pulse: false };
+        return { text: 'Cloud Connected', color: '#b9d7ca', pulse: false };
       case 'syncing':
-        return { text: 'Syncing Cloud…', color: 'var(--brass)', pulse: true };
+        return { text: 'Saving Trip…', color: 'var(--brass)', pulse: true };
       case 'offline':
-        return { text: 'Offline Mode', color: 'var(--slate)', pulse: false };
+        return { text: 'Cloud Offline', color: '#bdc8d5', pulse: false };
       case 'error':
-        return { text: 'Sync Error', color: 'var(--red)', pulse: false };
+        return { text: 'Cloud Error', color: '#f09a90', pulse: false };
       default:
-        return { text: 'Local Cache Active', color: 'var(--ochre)', pulse: false };
+        return { text: 'Local Only', color: '#d4bd8e', pulse: false };
     }
   })();
 
@@ -94,8 +94,8 @@ export const Header: React.FC<HeaderProps> = ({
         tabIndex={0}
         title="Return to Trip Planner Dashboard"
       >
-        <div className="wordmark-title">✈ Trip Planner</div>
-        <small>Heritage Itinerary, Budget &amp; Travel Ledger</small>
+        <div className="wordmark-title"><Plane size={19} strokeWidth={1.8} /> Trip Planner</div>
+        <small>Travel Command Centre</small>
       </div>
 
       <div className="hdr-deck">
@@ -122,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="hdr-menu-name">{user.displayName || 'Travel Explorer'}</div>
                   <div className="hdr-menu-email">{user.email}</div>
                   <div className="hdr-menu-status" style={{ color: syncInfo.color }}>
-                    <ShieldCheck size={14} />
+                    <Cloud size={14} />
                     <span>{syncInfo.text}</span>
                   </div>
                   <button
@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               className="hdr-btn primary"
               onClick={onSignInGoogle}
-              title="Sign in with Google for automatic cloud backup and multi-device sync"
+              title="Connect Google. Sign-in alone will not overwrite cloud trips."
             >
               <Cloud size={14} className="ico-brass" />
               <span>Cloud Login</span>

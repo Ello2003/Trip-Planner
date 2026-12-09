@@ -26,7 +26,7 @@ interface PlottedItem {
   item: PlanItem;
   lat: number;
   lng: number;
-  source: 'research' | 'parsed' | 'places' | 'city_fallback';
+  source: 'exact' | 'research' | 'parsed' | 'places' | 'city_fallback';
   sheetColor: string;
   dayLabel: string;
 }

@@ -19,6 +19,7 @@ import {
   resolveExpenseCategory
 } from './utils/storage'
 import { loadGlobalUi, saveGlobalUi } from './utils/uiPrefs';
+import { buildReplacementPreview, replaceLedgerSnapshot, type LedgerSnapshot } from './utils/preservation';
 import { uid, singleLine, fmt, renameSheetsInState, renameExpenseCategoriesInState } from './utils/helpers';
 import {
   githubConfigured,
@@ -26,7 +27,6 @@ import {
   githubFetchRemote
 } from './utils/githubSync';
 import { Header } from './components/Header';
-import { KPIBoard } from './components/KPIBoard';
 import { DashboardView } from './components/DashboardView';
 import { TripDetailView } from './components/TripDetailView';
 import { PrintArea } from './components/PrintArea';
@@ -56,6 +56,12 @@ import { getGoogleMapsApiKey } from './utils/mapsHelper';
 
 const MAX_UNDO = 40;
 
+function mergeActivityLogs(...logs: AppState['activityLog'][]): AppState['activityLog'] {
+  const byId = new Map<string, AppState['activityLog'][number]>();
+  logs.flat().forEach(entry => byId.set(entry.id, entry));
+  return [...byId.values()].sort((a, b) => b.ts - a.ts).slice(0, 200);
+}
+
 export const App: React.FC = () => {
   const {
     user,
@@ -63,8 +69,6 @@ export const App: React.FC = () => {
     signInWithGoogle,
     signOutUser,
     syncTripToCloud,
-    deleteTripFromCloud,
-    syncMetaToCloud
   } = useFirebase();
 
   const [state, setState] = useState<AppState>(defaultSeedState);
@@ -76,15 +80,6 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveGlobalUi({ activeTripId, activeTripTab, activeDashTab });
   }, [activeTripId, activeTripTab, activeDashTab]);
-
-  const hasSyncedInitialCloudRef = useRef(false);
-  useEffect(() => {
-    if (user && state.trips.length > 0 && !hasSyncedInitialCloudRef.current) {
-      hasSyncedInitialCloudRef.current = true;
-      state.trips.forEach(t => syncTripToCloud(t));
-      syncMetaToCloud(state.settings, state.categories, state.sheets);
-    }
-  }, [user, state.trips, state.settings, state.categories, state.sheets, syncTripToCloud, syncMetaToCloud]);
 
   // Undo / Redo
   const [undoStack, setUndoStack] = useState<string[]>([]);
@@ -255,6 +250,7 @@ export const App: React.FC = () => {
   // Update specific trip
   const handleUpdateTrip = useCallback(
     (updatedTrip: Trip, logAction?: { action: string; detail: string }) => {
+      const previousTrip = state.trips.find(trip => trip.id === updatedTrip.id);
       updateState(prev => {
         const nextTrips = prev.trips.map(t => (t.id === updatedTrip.id ? updatedTrip : t));
         let nextLog = prev.activityLog;
@@ -268,9 +264,11 @@ export const App: React.FC = () => {
           activityLog: nextLog
         };
       });
-      syncTripToCloud(updatedTrip);
+      syncTripToCloud(updatedTrip, previousTrip?.updatedAt ?? null).then(saved => {
+        if (!saved && user) showToast('Cloud copy differs or is missing. Local edits were kept; no cloud data was replaced.');
+      });
     },
-    [updateState, syncTripToCloud]
+    [state.trips, updateState, syncTripToCloud, user, showToast]
   );
 
   // Undo / Redo
@@ -408,28 +406,38 @@ export const App: React.FC = () => {
             }
   };
 
+  const pullGithubRemote = async (): Promise<boolean> => {
+    const remote = await githubFetchRemote(state.settings);
+    if (!remote.exists || !remote.json || !Array.isArray(remote.json.trips)) {
+      throw new Error('github-no-valid-backup');
+    }
+    const incoming = remote.json as LedgerSnapshot;
+    if (!window.confirm(buildReplacementPreview(state, incoming, 'GitHub backup'))) return false;
+
+    updateState(prev => {
+      const now = Date.now();
+      const replaced = replaceLedgerSnapshot(prev, incoming, now);
+      return {
+        ...replaced,
+        activityLog: mergeActivityLogs([{
+          id: uid('log'), ts: now, action: 'github-pulled', detail: 'Replaced active trips from the configured GitHub backup'
+        }], replaced.activityLog),
+        settings: { ...prev.settings, githubSha: remote.sha, githubLastSyncAt: now }
+      };
+    });
+    showToast('Pulled from GitHub');
+    return true;
+  };
+
   const handleGithubPull = async () => {
-            try {
-              setSyncStatus({ kind: 'syncing', text: '☁ pulling…' });
-              const remote = await githubFetchRemote(state.settings);
-              if (remote.exists && remote.json) {
-                if (
-                  window.confirm(
-                    `Pull ${remote.json.trips?.length || 0} trip(s) from GitHub? Current data will be moved to Trash first.`
-                  )
-                ) {
-                  updateState(prev => ({
-                    ...prev,
-                    trips: remote.json.trips || prev.trips,
-                    categories: remote.json.categories || prev.categories,
-                    sheets: remote.json.sheets || prev.sheets
-                  }));
-                  showToast('Pulled from GitHub');
-                }
-              }
-            } catch (_) {
-              showToast('Pull failed');
-            }
+    try {
+      setSyncStatus({ kind: 'syncing', text: '☁ pulling…' });
+      const pulled = await pullGithubRemote();
+      if (pulled) setSyncStatus({ kind: '', text: '☁ pulled successfully' });
+    } catch (_) {
+      setSyncStatus({ kind: 'error', text: '☁ pull failed' });
+      showToast('Pull failed');
+    }
   };
 
   const handleImportBackup = (file: File) => {
@@ -441,34 +449,25 @@ export const App: React.FC = () => {
           alert('Could not read that file — is it a Travel Ledger backup?');
           return;
         }
-        if (
-          !window.confirm(
-            `Import ${parsed.trips.length} trip(s)? Your current trips will be moved to Trash so you can recover them if needed.`
-          )
-        ) {
+        const incoming = parsed as LedgerSnapshot;
+        if (!window.confirm(buildReplacementPreview(state, incoming, 'JSON backup import'))) {
           return;
         }
 
         updateState(prev => {
-          const trashTrips = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
+          const now = Date.now();
+          const replaced = replaceLedgerSnapshot(prev, incoming, now);
           return {
-            ...prev,
-            trips: parsed.trips,
-            categories: parsed.categories || prev.categories,
-            sheets: parsed.sheets || prev.sheets,
-            trash: {
-              ...prev.trash,
-              trips: [...prev.trash.trips, ...trashTrips]
-            },
-            activityLog: [
-              {
+            ...replaced,
+            activityLog: mergeActivityLogs(
+              [{
                 id: uid('log'),
-                ts: Date.now(),
+                ts: now,
                 action: 'backup-imported',
                 detail: `Imported ${parsed.trips.length} trip(s) from backup`
-              },
-              ...prev.activityLog
-            ]
+              }],
+              replaced.activityLog
+            )
           };
         });
         showToast('Backup imported');
@@ -499,7 +498,9 @@ export const App: React.FC = () => {
       ]
     }));
     setActiveTripId(copy.id);
-    syncTripToCloud(copy);
+    syncTripToCloud(copy, null).then(saved => {
+      if (!saved && user) showToast('Cloud copy already exists or could not be checked. Local trip was kept; no cloud data was replaced.');
+    });
     showToast('Trip duplicated');
   };
 
@@ -516,7 +517,7 @@ export const App: React.FC = () => {
         ...prev.activityLog
       ]
     }));
-    deleteTripFromCloud(trip.id);
+    // Keep the cloud copy as a recoverable record; local delete remains a soft delete.
     setActiveTripId(null);
     showToast('Trip moved to trash');
   };
@@ -694,7 +695,6 @@ export const App: React.FC = () => {
 
         {!currentTrip ? (
           <>
-            <KPIBoard trips={state.trips} />
             <DashboardView
               trips={state.trips}
               categories={state.categories}
@@ -822,7 +822,9 @@ export const App: React.FC = () => {
                   ...prev.activityLog
                 ]
               }));
-              syncTripToCloud(newT);
+              syncTripToCloud(newT, null).then(saved => {
+                if (!saved && user) showToast('Cloud copy already exists or could not be checked. Local trip was kept; no cloud data was replaced.');
+              });
               setActiveTripId(newT.id);
               setModalType(null);
             }}
@@ -1227,6 +1229,10 @@ export const App: React.FC = () => {
               const tripToRestore = state.trash.trips[idx];
               const cleanTrip = { ...tripToRestore };
               delete (cleanTrip as any).deletedAt;
+              if (state.trips.some(t => t.id === cleanTrip.id)) {
+                showToast('A trip with this ID is already active');
+                return;
+              }
               updateState(prev => ({
                 ...prev,
                 trips: [...prev.trips, cleanTrip],
@@ -1248,6 +1254,10 @@ export const App: React.FC = () => {
                 alert('The original trip no longer exists, so this expense cannot be restored.');
                 return;
               }
+              if (trip.expenses.some(e => e.id === item.expense.id)) {
+                showToast('That expense is already active');
+                return;
+              }
               const updatedExpenses = [...trip.expenses, item.expense];
               handleUpdateTrip(
                 {
@@ -1267,6 +1277,8 @@ export const App: React.FC = () => {
               showToast('Expense restored');
             }}
             onEmptyTrash={() => {
+              const itemCount = state.trash.trips.length + state.trash.expenses.length;
+              if (!window.confirm(`Permanently remove ${itemCount} trashed record(s)? This cannot be undone.`)) return;
               updateState(prev => ({
                 ...prev,
                 trash: { trips: [], expenses: [] },
@@ -1294,22 +1306,13 @@ export const App: React.FC = () => {
             onClose={() => setModalType(null)}
             onRestoreState={(restoredState, note) => {
               updateState(prev => {
-                const currentAsTrash = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
+                const now = Date.now();
+                const replaced = replaceLedgerSnapshot(prev, restoredState, now);
                 return {
-                  ...restoredState,
-                  trash: {
-                    ...restoredState.trash,
-                    trips: [...(restoredState.trash?.trips || []), ...currentAsTrash]
-                  },
-                  activityLog: [
-                    {
-                      id: uid('log'),
-                      ts: Date.now(),
-                      action: 'history-restored',
-                      detail: `Full ledger restored: ${note}`
-                    },
-                    ...(restoredState.activityLog || prev.activityLog)
-                  ]
+                  ...replaced,
+                  activityLog: mergeActivityLogs([
+                    { id: uid('log'), ts: now, action: 'history-restored', detail: `Full ledger restored: ${note}` }
+                  ], replaced.activityLog)
                 };
               });
               setModalType(null);
@@ -1317,22 +1320,24 @@ export const App: React.FC = () => {
             }}
             onRestoreSingleTrip={tripToRestore => {
               updateState(prev => {
-                const exists = prev.trips.some(t => t.id === tripToRestore.id);
+                const displaced = prev.trips.find(t => t.id === tripToRestore.id);
+                const exists = !!displaced;
                 const updatedTrips = exists
                   ? prev.trips.map(t => (t.id === tripToRestore.id ? tripToRestore : t))
                   : [...prev.trips, tripToRestore];
                 return {
                   ...prev,
                   trips: updatedTrips,
-                  activityLog: [
-                    {
+                  trash: displaced ? {
+                    ...prev.trash,
+                    trips: [...prev.trash.trips, { ...displaced, deletedAt: Date.now() }]
+                  } : prev.trash,
+                  activityLog: mergeActivityLogs([{
                       id: uid('log'),
                       ts: Date.now(),
                       action: 'trip-restored',
                       detail: `Restored trip "${tripToRestore.name}" from backup snapshot`
-                    },
-                    ...prev.activityLog
-                  ]
+                    }], prev.activityLog)
                 };
               });
               showToast(`Restored "${tripToRestore.name}"`);
@@ -1365,35 +1370,7 @@ export const App: React.FC = () => {
               showToast('Pushed to GitHub');
             }}
             onPullNow={async () => {
-              const remote = await githubFetchRemote(state.settings);
-              if (!remote.exists || !remote.json) {
-                throw new Error('github-no-remote');
-              }
-              if (
-                window.confirm(
-                  `Pull ${remote.json.trips?.length || 0} trip(s) from GitHub? Current data will be moved to Trash first.`
-                )
-              ) {
-                updateState(prev => {
-                  const currentAsTrash = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
-                  return {
-                    ...prev,
-                    trips: remote.json.trips || prev.trips,
-                    categories: remote.json.categories || prev.categories,
-                    sheets: remote.json.sheets || prev.sheets,
-                    trash: {
-                      ...prev.trash,
-                      trips: [...prev.trash.trips, ...currentAsTrash]
-                    },
-                    settings: {
-                      ...prev.settings,
-                      githubSha: remote.sha,
-                      githubLastSyncAt: Date.now()
-                    }
-                  };
-                });
-                showToast('Pulled from GitHub');
-              }
+              return pullGithubRemote();
             }}
           />
         )}

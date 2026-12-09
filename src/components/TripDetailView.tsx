@@ -201,6 +201,10 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
     return (
       <button
         key={key}
+        role="tab"
+        aria-selected={activeTripTab === key}
+        aria-controls={`trip-panel-${key}`}
+        id={`trip-tab-${key}`}
         className={`tab-btn ${activeTripTab === key ? 'active' : ''}`}
         onClick={() => setActiveTripTab(key)}
       >
@@ -252,9 +256,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         </div>
       )}
 
-      <div className="detail-header">
+      <div className="detail-header" aria-labelledby="trip-title">
         <div>
-          <div className="detail-title">
+          <div className="detail-title" id="trip-title">
             {flag && (
               <span
                 className={`pass-flag ${trip.countryGuessed ? 'pass-flag-guessed' : ''}`}
@@ -384,7 +388,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
       )}
 
       <div className="tab-bar">
-        {visibleTabs.map(renderTabButton)}
+        <div className="trip-tab-list" role="tablist" aria-label={`${trip.name} sections`}>
+          {visibleTabs.map(renderTabButton)}
+        </div>
         <button
           className="btn-ghost btn-sm"
           onClick={onOpenReorderTabs}
@@ -403,6 +409,12 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         </button>
       </div>
 
+      <div
+        role="tabpanel"
+        id={`trip-panel-${activeTripTab}`}
+        aria-labelledby={`trip-tab-${activeTripTab}`}
+        tabIndex={0}
+      >
       {activeTripTab === 'budget' && (
         <BudgetTab
           trip={trip}
@@ -575,6 +587,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           onShowToast={onShowToast}
         />
       )}
+      </div>
 
       <MobileBottomTabs tabs={visibleTabs} active={activeTripTab} onChange={setActiveTripTab} />
     </main>

@@ -2438,7 +2438,7 @@ export const GithubSyncModal: React.FC<{
   onClose: () => void;
   onSaveSettings: (settings: Settings) => void;
   onPushNow: () => Promise<void>;
-  onPullNow: () => Promise<void>;
+  onPullNow: () => Promise<void | boolean>;
 }> = ({ settings, onClose, onSaveSettings, onPushNow, onPullNow }) => {
   const [enabled, setEnabled] = useState(settings.githubEnabled);
   const [token, setToken] = useState(settings.githubToken);
@@ -2519,8 +2519,8 @@ export const GithubSyncModal: React.FC<{
   const handlePull = async () => {
     setStatusMsg('Pulling latest copy…');
     try {
-      await onPullNow();
-      setStatusMsg('Pulled successfully just now.');
+      const pulled = await onPullNow();
+      setStatusMsg(pulled === false ? 'Pull cancelled; nothing changed.' : 'Pulled successfully just now.');
     } catch (err: any) {
       setStatusMsg(githubUserError('pull', err));
     }
