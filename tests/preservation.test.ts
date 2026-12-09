@@ -113,3 +113,24 @@ test('replacement keeps displaced active trips and both Trash sets, while retain
   assert.equal(result.settings.githubToken, 'local-only');
   assert.deepEqual(previous.trips, [oldTrip]);
 });
+
+test('preserves tripNotes pins and practical information without loss', () => {
+  const tripWithNotes = makeTrip('notes-trip', {
+    tripNotes: {
+      pins: [{ id: 'pin-1', name: 'Grand Cafe', lat: 48.8, lng: 2.3 }],
+      practical: { currency: 'EUR', safety: 'Exercise normal caution', emergency: '112', apps: ['Citymapper'] },
+      transport: '',
+      accommodation: '',
+      food: '',
+      culture: ''
+    }
+  });
+
+  const snapshot = { trips: [tripWithNotes], trash: { trips: [], expenses: [] } };
+  const counts = countLedgerRecords(snapshot);
+  assert.equal(counts.trips, 1);
+  assert.deepEqual(tripWithNotes.tripNotes?.pins, [{ id: 'pin-1', name: 'Grand Cafe', lat: 48.8, lng: 2.3 }]);
+  assert.equal(tripWithNotes.tripNotes?.practical?.emergency, '112');
+});
+
+

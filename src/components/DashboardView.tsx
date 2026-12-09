@@ -451,6 +451,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         {t.name}
                       </div>
                       {datesLine && <div className="pass-dates">{datesLine}</div>}
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '4px 0 6px' }}>
+                        {settings.showLuggageBadges && t.luggageBags && t.luggageBags.length > 0 && (
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.luggageBags.length} luggage bag(s)`}>🧳 {t.luggageBags.length} bag{t.luggageBags.length === 1 ? '' : 's'}</span>
+                        )}
+                        {settings.showAttireBadges && t.outfits && t.outfits.length > 0 && (
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.outfits.length} outfit(s)`}>👔 {t.outfits.length} outfit{t.outfits.length === 1 ? '' : 's'}</span>
+                        )}
+                        {settings.showHaulBadges && t.hauls && t.hauls.length > 0 && (
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.hauls.length} haul item(s)`}>🛍️ {t.hauls.length} haul{t.hauls.length === 1 ? '' : 's'}</span>
+                        )}
+                      </div>
                       <div className="pass-figures">
                         <span>Budget {fmt(budget)}</span>
                         <span className={diff < 0 ? 'diff-neg' : 'diff-pos'}>{diff < 0 ? '-' : ''}{fmt(Math.abs(diff))}</span>

@@ -21,6 +21,7 @@ import {
 import { loadGlobalUi, saveGlobalUi } from './utils/uiPrefs';
 import { buildReplacementPreview, replaceLedgerSnapshot, type LedgerSnapshot } from './utils/preservation';
 import { uid, singleLine, fmt, renameSheetsInState, renameExpenseCategoriesInState } from './utils/helpers';
+import { deleteDocBlobsForTrip } from './utils/docStore';
 import {
   githubConfigured,
   githubPushRemote,
@@ -852,6 +853,7 @@ export const App: React.FC = () => {
 
         {modalType === 'addExpense' && currentTrip && (
           <ExpenseModal
+            trip={currentTrip}
             categories={state.categories}
             onClose={() => setModalType(null)}
             onAddNewCategory={(name, color) => {
@@ -887,6 +889,7 @@ export const App: React.FC = () => {
 
         {modalType === 'addEstimate' && currentTrip && (
           <AddEstimateModal
+            trip={currentTrip}
             categories={state.categories}
             onClose={() => setModalType(null)}
             onSave={estData => {
@@ -1279,6 +1282,7 @@ export const App: React.FC = () => {
             onEmptyTrash={() => {
               const itemCount = state.trash.trips.length + state.trash.expenses.length;
               if (!window.confirm(`Permanently remove ${itemCount} trashed record(s)? This cannot be undone.`)) return;
+              state.trash.trips.forEach(t => deleteDocBlobsForTrip(t.id));
               updateState(prev => ({
                 ...prev,
                 trash: { trips: [], expenses: [] },

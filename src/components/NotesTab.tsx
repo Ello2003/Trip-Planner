@@ -472,38 +472,6 @@ export const NotesTab: React.FC<NotesTabProps> = ({ trip, onUpdateTrip, onShowTo
     setHidden(p.notesHiddenSections || []);
   }, [trip.id]);
 
-  // Strip geo-pins and practicality from live data whenever Notes is shown
-  useEffect(() => {
-    const tn = trip.tripNotes;
-    if (!tn) return;
-    const hasPins = Array.isArray((tn as any).pins) && (tn as any).pins.length > 0;
-    const hasPractical =
-      tn.practical &&
-      (tn.practical.currency ||
-        tn.practical.emergency ||
-        tn.practical.safety ||
-        (tn.practical.apps && tn.practical.apps.length));
-    if (!hasPins && !hasPractical && (!Array.isArray((tn as any).pins) || (tn as any).pins.length === 0)) {
-      // still clear empty arrays if present so storage stays clean
-      if ('pins' in (tn as object) || (tn.practical && Object.keys(tn.practical).some(k => (tn.practical as any)[k]))) {
-        const cleaned = { ...tn, pins: [], practical: { currency: '', safety: '' as const, emergency: '', apps: [] } };
-        // only write if pins had content or practical had content — avoid loop
-      }
-      return;
-    }
-    if (hasPins || hasPractical) {
-      onUpdateTrip({
-        ...trip,
-        tripNotes: {
-          ...tn,
-          pins: [],
-          practical: { currency: '', safety: '', emergency: '', apps: [] }
-        },
-        updatedAt: Date.now()
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trip.id]);
 
   const save: SaveFn = patch => {
     onUpdateTrip({ ...trip, tripNotes: { ...notes, ...patch }, updatedAt: Date.now() });
