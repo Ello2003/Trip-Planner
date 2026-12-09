@@ -19,6 +19,7 @@ import {
   resolveExpenseCategory
 } from './utils/storage'
 import { loadGlobalUi, saveGlobalUi } from './utils/uiPrefs';
+import { buildReplacementPreview, replaceLedgerSnapshot, type LedgerSnapshot } from './utils/preservation';
 import { uid, singleLine, fmt, renameSheetsInState, renameExpenseCategoriesInState } from './utils/helpers';
 import {
   githubConfigured,
@@ -249,6 +250,7 @@ export const App: React.FC = () => {
   // Update specific trip
   const handleUpdateTrip = useCallback(
     (updatedTrip: Trip, logAction?: { action: string; detail: string }) => {
+      const previousTrip = state.trips.find(trip => trip.id === updatedTrip.id);
       updateState(prev => {
         const nextTrips = prev.trips.map(t => (t.id === updatedTrip.id ? updatedTrip : t));
         let nextLog = prev.activityLog;
@@ -262,9 +264,11 @@ export const App: React.FC = () => {
           activityLog: nextLog
         };
       });
-      syncTripToCloud(updatedTrip);
+      syncTripToCloud(updatedTrip, previousTrip?.updatedAt ?? null).then(saved => {
+        if (!saved && user) showToast('Cloud copy differs or is missing. Local edits were kept; no cloud data was replaced.');
+      });
     },
-    [updateState, syncTripToCloud]
+    [state.trips, updateState, syncTripToCloud, user, showToast]
   );
 
   // Undo / Redo
@@ -402,41 +406,38 @@ export const App: React.FC = () => {
             }
   };
 
+  const pullGithubRemote = async (): Promise<boolean> => {
+    const remote = await githubFetchRemote(state.settings);
+    if (!remote.exists || !remote.json || !Array.isArray(remote.json.trips)) {
+      throw new Error('github-no-valid-backup');
+    }
+    const incoming = remote.json as LedgerSnapshot;
+    if (!window.confirm(buildReplacementPreview(state, incoming, 'GitHub backup'))) return false;
+
+    updateState(prev => {
+      const now = Date.now();
+      const replaced = replaceLedgerSnapshot(prev, incoming, now);
+      return {
+        ...replaced,
+        activityLog: mergeActivityLogs([{
+          id: uid('log'), ts: now, action: 'github-pulled', detail: 'Replaced active trips from the configured GitHub backup'
+        }], replaced.activityLog),
+        settings: { ...prev.settings, githubSha: remote.sha, githubLastSyncAt: now }
+      };
+    });
+    showToast('Pulled from GitHub');
+    return true;
+  };
+
   const handleGithubPull = async () => {
-            try {
-              setSyncStatus({ kind: 'syncing', text: '☁ pulling…' });
-              const remote = await githubFetchRemote(state.settings);
-              if (remote.exists && remote.json) {
-                if (
-                  window.confirm(
-                    `Replace your ${state.trips.length} active trip(s) with ${remote.json.trips?.length || 0} GitHub trip(s)? Your current trips will be moved to Trash first.`
-                  )
-                ) {
-                  updateState(prev => {
-                    const displaced = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
-                    return {
-                      ...prev,
-                      trips: remote.json.trips || prev.trips,
-                      categories: remote.json.categories || prev.categories,
-                      sheets: remote.json.sheets || prev.sheets,
-                      trash: {
-                        trips: [...prev.trash.trips, ...(remote.json.trash?.trips || []), ...displaced],
-                        expenses: [...prev.trash.expenses, ...(remote.json.trash?.expenses || [])]
-                      },
-                      activityLog: mergeActivityLogs(prev.activityLog, remote.json.activityLog || []),
-                      settings: {
-                        ...prev.settings,
-                        githubSha: remote.sha,
-                        githubLastSyncAt: Date.now()
-                      }
-                    };
-                  });
-                  showToast('Pulled from GitHub');
-                }
-              }
-            } catch (_) {
-              showToast('Pull failed');
-            }
+    try {
+      setSyncStatus({ kind: 'syncing', text: '☁ pulling…' });
+      const pulled = await pullGithubRemote();
+      if (pulled) setSyncStatus({ kind: '', text: '☁ pulled successfully' });
+    } catch (_) {
+      setSyncStatus({ kind: 'error', text: '☁ pull failed' });
+      showToast('Pull failed');
+    }
   };
 
   const handleImportBackup = (file: File) => {
@@ -448,35 +449,24 @@ export const App: React.FC = () => {
           alert('Could not read that file — is it a Travel Ledger backup?');
           return;
         }
-        if (
-          !window.confirm(
-            `Import ${parsed.trips.length} trip(s)? Your current trips will be moved to Trash so you can recover them if needed.`
-          )
-        ) {
+        const incoming = parsed as LedgerSnapshot;
+        if (!window.confirm(buildReplacementPreview(state, incoming, 'JSON backup import'))) {
           return;
         }
 
         updateState(prev => {
-          const trashTrips = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
+          const now = Date.now();
+          const replaced = replaceLedgerSnapshot(prev, incoming, now);
           return {
-            ...prev,
-            trips: parsed.trips,
-            categories: parsed.categories || prev.categories,
-            sheets: parsed.sheets || prev.sheets,
-            trash: {
-              ...prev.trash,
-              trips: [...prev.trash.trips, ...(parsed.trash?.trips || []), ...trashTrips],
-              expenses: [...prev.trash.expenses, ...(parsed.trash?.expenses || [])]
-            },
+            ...replaced,
             activityLog: mergeActivityLogs(
               [{
                 id: uid('log'),
-                ts: Date.now(),
+                ts: now,
                 action: 'backup-imported',
                 detail: `Imported ${parsed.trips.length} trip(s) from backup`
               }],
-              prev.activityLog,
-              parsed.activityLog || []
+              replaced.activityLog
             )
           };
         });
@@ -508,7 +498,9 @@ export const App: React.FC = () => {
       ]
     }));
     setActiveTripId(copy.id);
-    syncTripToCloud(copy);
+    syncTripToCloud(copy, null).then(saved => {
+      if (!saved && user) showToast('Cloud copy already exists or could not be checked. Local trip was kept; no cloud data was replaced.');
+    });
     showToast('Trip duplicated');
   };
 
@@ -830,7 +822,9 @@ export const App: React.FC = () => {
                   ...prev.activityLog
                 ]
               }));
-              syncTripToCloud(newT);
+              syncTripToCloud(newT, null).then(saved => {
+                if (!saved && user) showToast('Cloud copy already exists or could not be checked. Local trip was kept; no cloud data was replaced.');
+              });
               setActiveTripId(newT.id);
               setModalType(null);
             }}
@@ -1312,22 +1306,13 @@ export const App: React.FC = () => {
             onClose={() => setModalType(null)}
             onRestoreState={(restoredState, note) => {
               updateState(prev => {
-                const currentAsTrash = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
+                const now = Date.now();
+                const replaced = replaceLedgerSnapshot(prev, restoredState, now);
                 return {
-                  ...restoredState,
-                  trash: {
-                    ...restoredState.trash,
-                    trips: [...(restoredState.trash?.trips || []), ...currentAsTrash]
-                  },
-                  activityLog: [
-                    {
-                      id: uid('log'),
-                      ts: Date.now(),
-                      action: 'history-restored',
-                      detail: `Full ledger restored: ${note}`
-                    },
-                    ...(restoredState.activityLog || prev.activityLog)
-                  ]
+                  ...replaced,
+                  activityLog: mergeActivityLogs([
+                    { id: uid('log'), ts: now, action: 'history-restored', detail: `Full ledger restored: ${note}` }
+                  ], replaced.activityLog)
                 };
               });
               setModalType(null);
@@ -1385,36 +1370,7 @@ export const App: React.FC = () => {
               showToast('Pushed to GitHub');
             }}
             onPullNow={async () => {
-              const remote = await githubFetchRemote(state.settings);
-              if (!remote.exists || !remote.json) {
-                throw new Error('github-no-remote');
-              }
-              if (
-                window.confirm(
-                  `Pull ${remote.json.trips?.length || 0} trip(s) from GitHub? Current data will be moved to Trash first.`
-                )
-              ) {
-                updateState(prev => {
-                  const currentAsTrash = prev.trips.map(t => ({ ...t, deletedAt: Date.now() }));
-                  return {
-                    ...prev,
-                    trips: remote.json.trips || prev.trips,
-                    categories: remote.json.categories || prev.categories,
-                    sheets: remote.json.sheets || prev.sheets,
-                    trash: {
-                      trips: [...prev.trash.trips, ...(remote.json.trash?.trips || []), ...currentAsTrash],
-                      expenses: [...prev.trash.expenses, ...(remote.json.trash?.expenses || [])]
-                    },
-                    activityLog: mergeActivityLogs(prev.activityLog, remote.json.activityLog || []),
-                    settings: {
-                      ...prev.settings,
-                      githubSha: remote.sha,
-                      githubLastSyncAt: Date.now()
-                    }
-                  };
-                });
-                showToast('Pulled from GitHub');
-              }
+              return pullGithubRemote();
             }}
           />
         )}

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, query, orderBy, limit, runTransaction } from 'firebase/firestore';
 import { auth, db, googleProvider, testFirestoreConnection } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrors';
 import { Trip, Settings, Category, Sheet, BackupSnapshot, AppState } from '../types';
@@ -16,7 +16,7 @@ interface FirebaseContextType {
   isCloudConnected: boolean;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
-  syncTripToCloud: (trip: Trip) => Promise<boolean>;
+  syncTripToCloud: (trip: Trip, expectedRemoteUpdatedAt?: number | null) => Promise<boolean>;
   deleteTripFromCloud: (tripId: string) => Promise<boolean>;
   syncMetaToCloud: (settings: Settings, categories: Category[], sheets: Sheet[]) => Promise<boolean>;
   pullAllFromCloud: () => Promise<{ trips: Trip[]; settings?: Settings; categories?: Category[]; sheets?: Sheet[] } | null>;
@@ -117,7 +117,7 @@ export const FirebaseProvider: React.FC<{
     }
   }, []);
 
-  const syncTripToCloud = useCallback(async (trip: Trip): Promise<boolean> => {
+  const syncTripToCloud = useCallback(async (trip: Trip, expectedRemoteUpdatedAt?: number | null): Promise<boolean> => {
     if (!user) {
       // Local only when not signed in
       return true;
@@ -127,12 +127,24 @@ export const FirebaseProvider: React.FC<{
     setSyncStatus('syncing');
 
     try {
-      const tripWithMeta: Trip = {
-        ...trip,
-        ownerId: user.uid,
-        updatedAt: Date.now()
-      };
-      await setDoc(doc(db, 'users', user.uid, 'trips', trip.id), tripWithMeta);
+      const tripRef = doc(db, 'users', user.uid, 'trips', trip.id);
+      const saved = await runTransaction(db, async transaction => {
+        const remote = await transaction.get(tripRef);
+        const remoteUpdatedAt = remote.exists() ? Number(remote.data().updatedAt) || null : null;
+        if (remote.exists() && (expectedRemoteUpdatedAt == null || remoteUpdatedAt !== expectedRemoteUpdatedAt)) return false;
+        if (!remote.exists() && expectedRemoteUpdatedAt != null) return false;
+        transaction.set(tripRef, {
+          ...trip,
+          ownerId: user.uid,
+          updatedAt: trip.updatedAt || Date.now()
+        });
+        return true;
+      });
+      if (!saved) {
+        setSyncStatus('error');
+        setErrorMessage('Cloud copy changed or is missing; local edits were kept and no cloud data was replaced.');
+        return false;
+      }
       setSyncStatus('synced');
       setLastSyncTime(Date.now());
       return true;
