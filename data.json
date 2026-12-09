@@ -7510,7 +7510,7 @@
       "notes": "",
       "manualEstimates": [],
       "status": "upcoming",
-      "updatedAt": 1796656685547,
+      "updatedAt": 1796781350715,
       "id": "trip_msizzid0_1p_eq7is",
       "tripNotes": {
         "practical": {
@@ -7539,7 +7539,7 @@
           "description": "Petrol"
         },
         {
-          "unitCost": 0,
+          "unitCost": 6.95,
           "notes": "",
           "description": "Indigo yard",
           "mirror": false,
