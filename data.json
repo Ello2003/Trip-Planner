@@ -7509,8 +7509,8 @@
       "year": 2026,
       "notes": "",
       "manualEstimates": [],
-      "status": "upcoming",
-      "updatedAt": 1796781423127,
+      "status": "archived",
+      "updatedAt": 1796781457907,
       "id": "trip_msizzid0_1p_eq7is",
       "tripNotes": {
         "practical": {
@@ -8611,7 +8611,7 @@
       "travelers": 2,
       "country": "United Kingdom",
       "startDate": "2026-12-04",
-      "isArchived": false,
+      "isArchived": true,
       "loungeVisits": [],
       "countryGuessed": false,
       "createdAt": 1786110350004
@@ -38030,6 +38030,12 @@
   },
   "activityLog": [
     {
+      "id": "log_mxfhadwz_6_n03li",
+      "ts": 1796781457907,
+      "action": "trip-archived",
+      "detail": "Archived \"Edinburgh\""
+    },
+    {
       "id": "log_mxfh9n2y_5_x0axv",
       "ts": 1796781423130,
       "action": "expense-added",
@@ -39222,12 +39228,6 @@
       "ts": 1794360815858,
       "action": "research-edited",
       "detail": "Updated \"Bistro Christophe\" in Brugge research"
-    },
-    {
-      "id": "log_mwbftg30_y_g27o4",
-      "ts": 1794360340908,
-      "action": "research-added",
-      "detail": "Added \"Bistro Christophe\" to Brugge research"
     }
   ]
 }
