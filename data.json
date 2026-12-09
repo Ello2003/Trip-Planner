@@ -7510,7 +7510,7 @@
       "notes": "",
       "manualEstimates": [],
       "status": "upcoming",
-      "updatedAt": 1796781395261,
+      "updatedAt": 1796781403485,
       "id": "trip_msizzid0_1p_eq7is",
       "tripNotes": {
         "practical": {
@@ -7604,7 +7604,7 @@
           "category": "Food & Drink",
           "description": "The Scott",
           "mirror": false,
-          "unitCost": 0,
+          "unitCost": 117,
           "rating": null,
           "id": "exp_mxdf02y2_y_30db1"
         }
