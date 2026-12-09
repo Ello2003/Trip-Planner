@@ -7510,7 +7510,7 @@
       "notes": "",
       "manualEstimates": [],
       "status": "upcoming",
-      "updatedAt": 1796781350715,
+      "updatedAt": 1796781356867,
       "id": "trip_msizzid0_1p_eq7is",
       "tripNotes": {
         "practical": {
@@ -7554,7 +7554,7 @@
           "description": "Cowan and Sons",
           "notes": "",
           "id": "exp_mxdex0z7_o_1fujg",
-          "unitCost": 0,
+          "unitCost": 30,
           "mirror": false,
           "rating": null
         },
