@@ -4,6 +4,15 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.24.2] - 2026-12-09
+
+### Changed
+- chore: restore pre-regression snapshot (1.25.12) via workflow
+- fix: simplify Pages deploy (no npm cache, force gh-pages)
+- fix: deploy built dist to gh-pages so the site loads Touched: CI workflows.
+
+---
+
 ## [1.24.1] - 2026-12-09
 
 ### Changed
