@@ -1,5 +1,6 @@
 import { AppState, Category, Sheet, Settings, Trip, PlanItem, ManualEstimate, Expense, HistoryEntry, SHEET_TO_CAT } from '../types';
 import { uid, guessCountryFromName, emptyTripNotes } from './helpers';
+import { slimDocumentsForPersist } from './docStore';
 
 export const STORAGE_KEY = 'trips-data';
 export const HISTORY_KEY = 'trips-data-history';
@@ -167,10 +168,11 @@ export function ensureActualExpense(t: Trip, item: PlanItem, categories: Categor
       id: uid('exp'),
       description: item.name,
       category,
-      quantity,
-      unitCost: Math.max(0, Number(item.cost) || 0)
+      quantity: quantity > 0 ? quantity : 1,
+      unitCost: item.cost != null ? Math.max(0, Number(item.cost) || 0) : (allowZeroCost ? null : 0),
+      mirror: false
     };
-    t.expenses.push(expense);
+    t.expenses = [...t.expenses, expense];
     item.actualExpenseId = expense.id;
   } else if (expense.unitCost == null && item.cost != null) {
     expense.category = category;
@@ -214,6 +216,14 @@ export function migrateState(state: any): AppState {
   sDefaults.tripTabOrder.forEach(key => {
     if (!state.settings.tripTabOrder.includes(key)) state.settings.tripTabOrder.push(key);
   });
+  // Drop unknown keys and duplicates from older saves
+  const known = new Set(sDefaults.tripTabOrder);
+  const seen = new Set<string>();
+  state.settings.tripTabOrder = state.settings.tripTabOrder.filter(k => {
+    if (!known.has(k) || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
   if (!Array.isArray(state.settings.disabledTabs)) {
     state.settings.disabledTabs = ['attire', 'hauls'];
   }
@@ -231,6 +241,7 @@ export function migrateState(state: any): AppState {
     if (t.timelineManualOrder === undefined) t.timelineManualOrder = true;
     if (!Array.isArray(t.research)) t.research = [];
     if (!Array.isArray(t.packingList)) t.packingList = [];
+    if (!Array.isArray(t.documents)) t.documents = [];
     if (!Array.isArray(t.luggageBags)) t.luggageBags = [];
     if (!Array.isArray(t.outfits)) t.outfits = [];
     if (!Array.isArray(t.hauls)) t.hauls = [];
@@ -241,12 +252,9 @@ export function migrateState(state: any): AppState {
     const tn = t.tripNotes;
     if (!Array.isArray(tn.entries)) tn.entries = [];
     if (!Array.isArray(tn.clips)) tn.clips = [];
-    if (!Array.isArray(tn.pins)) tn.pins = [];
-    if (!tn.practical || typeof tn.practical !== 'object') tn.practical = emptyTripNotes().practical;
-    if (!Array.isArray(tn.practical.apps)) tn.practical.apps = [];
-    if (typeof tn.practical.currency !== 'string') tn.practical.currency = '';
-    if (typeof tn.practical.emergency !== 'string') tn.practical.emergency = '';
-    if (!['', 'low', 'medium', 'high'].includes(tn.practical.safety)) tn.practical.safety = '';
+    // Geo-pins and practicality removed from Notes — clear on every load
+    tn.pins = [];
+    tn.practical = { currency: '', safety: '', emergency: '', apps: [] };
     if (!tn.legacyMigrated) {
       if (typeof t.notes === 'string' && t.notes.trim() && tn.entries.length === 0) {
         tn.entries.push({ id: uid('note'), text: t.notes.trim(), kind: 'note', createdAt: t.createdAt || Date.now() });
@@ -355,7 +363,15 @@ export async function loadInitialState(): Promise<AppState> {
 
 export function saveStateToLocalStorage(state: AppState): boolean {
   try {
-    const payload = JSON.stringify(state);
+    // Strip document payloads — binaries live in IndexedDB
+    const slim: AppState = {
+      ...state,
+      trips: (state.trips || []).map(tr => ({
+        ...tr,
+        documents: slimDocumentsForPersist(tr.documents)
+      }))
+    };
+    const payload = JSON.stringify(slim);
     localStorage.setItem(STORAGE_KEY, payload);
     return localStorage.getItem(STORAGE_KEY) === payload;
   } catch (e) {

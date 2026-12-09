@@ -1,0 +1,21 @@
+name: Dismiss removes plan
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/dismiss_removes_plan.py'
+      - '.github/workflows/dismiss-removes-plan.yml'
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/dismiss_removes_plan.py
+      - run: |
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add src/App.tsx
+          git commit -m "Research: dismissing a promoted place also deletes it from Plan" || echo nochange
+          git push

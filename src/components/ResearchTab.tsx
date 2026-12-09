@@ -1,5 +1,7 @@
 import { InlineText, InlineColor, rekey } from './InlineEdit';
-import React, { useState } from 'react';
+import { SortableList, SortableRow, DragHandle } from './Sortable';
+import React, { useState, useEffect } from 'react';
+import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { Trip, Sheet, ResearchItem, Settings, Category } from '../types';
 import { fmt, extractMapEmbedUrl } from '../utils/helpers';
 import { ResearchMap } from './ResearchMap';
@@ -15,8 +17,10 @@ interface ResearchTabProps {
   onOpenAddResearchModal: (defaultSheet?: string) => void;
   onOpenEditResearchModal: (item: ResearchItem) => void;
   onPromoteToPlan: (item: ResearchItem) => void;
+  onQuickPromoteToPlan?: (item: ResearchItem) => void;
   onManageSheets: () => void;
   onOpenMapSettings: () => void;
+  onReorderSheets?: (sheets: Sheet[]) => void;
 }
 
 const PRICE_LABELS: Record<number, string> = { 1: '£', 2: '££', 3: '£££', 4: '££££' };
@@ -33,20 +37,76 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
   onOpenAddResearchModal,
   onOpenEditResearchModal,
   onPromoteToPlan,
+  onQuickPromoteToPlan,
   onManageSheets,
-  onOpenMapSettings
+  onOpenMapSettings,
+  onReorderSheets
 }) => {
-  const [researchView, setResearchView] = useState<'both' | 'list' | 'map'>('both');
-  const [collapsedSheets, setCollapsedSheets] = useState<Record<string, boolean>>({});
-  const [expandedSectionMaps, setExpandedSectionMaps] = useState<Record<string, boolean>>({});
+  const _prefs = loadTripUi(trip.id);
+  const [researchView, setResearchView] = useState<'both' | 'list' | 'map'>(() => _prefs.researchView || 'both');
+  const [collapsedSheets, setCollapsedSheets] = useState<Record<string, boolean>>(() => _prefs.researchCollapsedSheets || {});
+  const [expandedSectionMaps, setExpandedSectionMaps] = useState<Record<string, boolean>>(() => _prefs.researchExpandedMaps || {});
   const [sectionMapEditMode, setSectionMapEditMode] = useState<Record<string, boolean>>({});
   const [sectionMapInputs, setSectionMapInputs] = useState<Record<string, string>>({});
 
+  // Restore prefs when opening this trip (and after navigation back)
+  useEffect(() => {
+    const p = loadTripUi(trip.id);
+    setResearchView(p.researchView || 'both');
+    setCollapsedSheets(p.researchCollapsedSheets || {});
+    setExpandedSectionMaps(p.researchExpandedMaps || {});
+  }, [trip.id]);
+
   const toggleSheet = (key: string) => {
-    setCollapsedSheets(prev => ({ ...prev, [key]: !prev[key] }));
+    setCollapsedSheets(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      saveTripUi(trip.id, { researchCollapsedSheets: next });
+      return next;
+    });
   };
 
-  // Rename a section in place; keep all of its per-section UI state under the new name
+  const hideSheet = (key: string) => {
+    if (trip.hiddenSheets.includes(key)) return;
+    onUpdateTrip({
+      ...trip,
+      hiddenSheets: [...trip.hiddenSheets, key],
+      updatedAt: Date.now()
+    });
+  };
+
+  const showSheet = (key: string) => {
+    onUpdateTrip({
+      ...trip,
+      hiddenSheets: trip.hiddenSheets.filter(k => k !== key),
+      updatedAt: Date.now()
+    });
+  };
+
+  const collapseAllSections = () => {
+    const keys = sheets.filter(s => !trip.hiddenSheets.includes(s.key)).map(s => s.key);
+    const next: Record<string, boolean> = { ...collapsedSheets };
+    keys.forEach(k => {
+      next[k] = true;
+    });
+    setCollapsedSheets(next);
+    saveTripUi(trip.id, { researchCollapsedSheets: next });
+  };
+
+  const expandAllSections = () => {
+    const keys = sheets.filter(s => !trip.hiddenSheets.includes(s.key)).map(s => s.key);
+    const next: Record<string, boolean> = { ...collapsedSheets };
+    keys.forEach(k => {
+      next[k] = false;
+    });
+    setCollapsedSheets(next);
+    saveTripUi(trip.id, { researchCollapsedSheets: next });
+  };
+
+  const setResearchViewPersist = (v: 'both' | 'list' | 'map') => {
+    setResearchView(v);
+    saveTripUi(trip.id, { researchView: v });
+  };
+
   const handleRenameSheet = (from: string, to: string): string | null => {
     const err = onRenameSheet ? onRenameSheet(from, to) : null;
     if (!err) {
@@ -59,7 +119,11 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
   };
 
   const toggleSectionMap = (key: string) => {
-    setExpandedSectionMaps(prev => ({ ...prev, [key]: !prev[key] }));
+    setExpandedSectionMaps(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      saveTripUi(trip.id, { researchExpandedMaps: next });
+      return next;
+    });
   };
 
   const handleSaveSectionMap = (key: string) => {
@@ -67,11 +131,7 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
     const url = extractMapEmbedUrl(raw);
     const updatedUrls = { ...trip.sectionMapUrls, [key]: url };
     onUpdateTrip(
-      {
-        ...trip,
-        sectionMapUrls: updatedUrls,
-        updatedAt: Date.now()
-      },
+      { ...trip, sectionMapUrls: updatedUrls, updatedAt: Date.now() },
       { action: 'section-map-added', detail: `Added a map for ${key} on ${trip.name}` }
     );
     setSectionMapEditMode(prev => ({ ...prev, [key]: false }));
@@ -81,11 +141,7 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
     const updatedUrls = { ...trip.sectionMapUrls };
     delete updatedUrls[key];
     onUpdateTrip(
-      {
-        ...trip,
-        sectionMapUrls: updatedUrls,
-        updatedAt: Date.now()
-      },
+      { ...trip, sectionMapUrls: updatedUrls, updatedAt: Date.now() },
       { action: 'section-map-removed', detail: `Removed the ${key} map for ${trip.name}` }
     );
     setExpandedSectionMaps(prev => ({ ...prev, [key]: false }));
@@ -95,13 +151,32 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
   const handleDeleteItem = (item: ResearchItem) => {
     const updated = trip.research.filter(r => r.id !== item.id);
     onUpdateTrip(
-      {
-        ...trip,
-        research: updated,
-        updatedAt: Date.now()
-      },
+      { ...trip, research: updated, updatedAt: Date.now() },
       { action: 'research-deleted', detail: `Removed "${item.name}" from ${trip.name} research` }
     );
+  };
+
+  const handleReorderResearch = (sheetKey: string, newIds: string[]) => {
+    const inSheet = trip.research.filter(r => r.sheet === sheetKey);
+    const others = trip.research.filter(r => r.sheet !== sheetKey);
+    const reordered = newIds
+      .map(id => inSheet.find(r => r.id === id))
+      .filter(Boolean) as typeof trip.research;
+    onUpdateTrip({
+      ...trip,
+      research: [...others, ...reordered],
+      updatedAt: Date.now()
+    });
+  };
+
+  const visibleSheets = sheets.filter(s => !trip.hiddenSheets.includes(s.key));
+
+  const handleReorderSections = (_from: number, _to: number, newKeys: string[]) => {
+    if (!onReorderSheets) return;
+    const byKey = new Map(sheets.map(s => [s.key, s]));
+    const ordered = newKeys.map(k => byKey.get(k)).filter(Boolean) as Sheet[];
+    const rest = sheets.filter(s => !newKeys.includes(s.key));
+    onReorderSheets([...ordered, ...rest]);
   };
 
   return (
@@ -110,43 +185,41 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
         <button className="btn-primary" onClick={() => onOpenAddResearchModal()}>
           + Add Place
         </button>
-
         <div className="timeline-toggle" style={{ display: 'inline-flex' }}>
-          <button
-            type="button"
-            className={`btn-sm ${researchView === 'both' ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => setResearchView('both')}
-            title="Split view: Interactive Map & Places List"
-          >
-            🗺️ Split View
-          </button>
-          <button
-            type="button"
-            className={`btn-sm ${researchView === 'list' ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => setResearchView('list')}
-            title="Categorized List Only"
-          >
-            📋 List Only
-          </button>
-          <button
-            type="button"
-            className={`btn-sm ${researchView === 'map' ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => setResearchView('map')}
-            title="Interactive Map Only"
-          >
-            🗺️ Map Only
-          </button>
+          <button type="button" className={`btn-sm ${researchView === 'both' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setResearchViewPersist('both')} title="Split view">Split View</button>
+          <button type="button" className={`btn-sm ${researchView === 'list' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setResearchViewPersist('list')} title="List only">List Only</button>
+          <button type="button" className={`btn-sm ${researchView === 'map' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setResearchViewPersist('map')} title="Map only">Map Only</button>
         </div>
-
-        <button className="btn-ghost btn-sm" onClick={onManageSheets} style={{ marginLeft: 'auto' }}>
-          Manage Categories
-        </button>
-        <button className="btn-ghost btn-sm" onClick={onOpenMapSettings}>
-          ⚙️ Maps Key
-        </button>
+        <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className="btn-ghost btn-sm" onClick={collapseAllSections} title="Collapse all sections">Collapse all</button>
+          <button type="button" className="btn-ghost btn-sm" onClick={expandAllSections} title="Expand all sections">Expand all</button>
+          <button className="btn-ghost btn-sm" onClick={onManageSheets}>Manage Categories</button>
+          <button className="btn-ghost btn-sm" onClick={onOpenMapSettings}>Maps Key</button>
+        </div>
       </div>
 
-      {/* Interactive Google Maps component for Researched Places */}
+      {trip.hiddenSheets.length > 0 && (
+        <div
+          className="chart-card"
+          style={{ marginBottom: '12px', padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+        >
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--ink-soft)', fontWeight: 600 }}>
+            Hidden categories
+          </span>
+          {trip.hiddenSheets.map(key => (
+            <button
+              key={key}
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => showSheet(key)}
+              title={`Show “${key}” again`}
+            >
+              Show {key}
+            </button>
+          ))}
+        </div>
+      )}
+
       {(researchView === 'both' || researchView === 'map') && (
         <ResearchMap
           trip={trip}
@@ -162,145 +235,120 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
         />
       )}
 
-      {/* Categorized Places List */}
       {researchView !== 'map' && (
         <div>
-          {sheets
-            .filter(s => !trip.hiddenSheets.includes(s.key))
-            .map(s => {
-              const items = trip.research.filter(r => r.sheet === s.key);
-              const isCollapsed = collapsedSheets[s.key];
-              const hasMap = !!trip.sectionMapUrls[s.key];
-              const mapExpanded = expandedSectionMaps[s.key];
-              const mapEditing = sectionMapEditMode[s.key];
-
-              return (
-                <div className={`sheet-section ${items.length ? '' : 'is-empty'}`} key={s.key}>
-                  <div className="sheet-header">
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
-                      onClick={() => toggleSheet(s.key)}
-                    >
-                      <span>{isCollapsed ? '▸' : '▾'}</span>
-                      {onRecolorSheet ? (
-                        <InlineColor color={s.color} onCommit={c => onRecolorSheet(s.key, c)} />
-                      ) : (
-                        <span className="sheet-dot" style={{ background: s.color }} />
-                      )}
-                      {onRenameSheet ? (
-                        <InlineText value={s.key} onCommit={n => handleRenameSheet(s.key, n)} />
-                      ) : (
-                        s.key
-                      )}{' '}
-                      <span style={{ color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                        ({items.length})
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button
-                        className="btn-ghost btn-sm"
-                        onClick={() => toggleSectionMap(s.key)}
-                        title={hasMap ? 'Show/hide map' : 'Add a map for this section'}
-                        style={hasMap ? { borderColor: 'var(--brass)', color: 'var(--brass)' } : undefined}
-                      >
-                        🗺 Map
-                      </button>
-                      <button className="btn-ghost btn-sm" onClick={() => onOpenAddResearchModal(s.key)}>
-                        + Add
-                      </button>
-                    </div>
+          <SortableList
+            ids={visibleSheets.map(s => s.key)}
+            onReorder={handleReorderSections}
+            disabled={!onReorderSheets}
+          >
+          {visibleSheets.map(s => {
+            const items = trip.research.filter(r => r.sheet === s.key);
+            const isCollapsed = collapsedSheets[s.key];
+            const hasMap = !!trip.sectionMapUrls[s.key];
+            const mapExpanded = expandedSectionMaps[s.key];
+            const mapEditing = sectionMapEditMode[s.key];
+            return (
+              <SortableRow
+                id={s.key}
+                key={s.key}
+                className={`sheet-section ${items.length ? '' : 'is-empty'}`}
+                disabled={!onReorderSheets}
+              >
+                <div className="sheet-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }} onClick={() => toggleSheet(s.key)}>
+                    {onReorderSheets ? <DragHandle /> : null}
+                    <span>{isCollapsed ? '\u25B8' : '\u25BE'}</span>
+                    {onRecolorSheet ? (
+                      <InlineColor color={s.color} onCommit={c => onRecolorSheet(s.key, c)} />
+                    ) : (
+                      <span className="sheet-dot" style={{ background: s.color }} />
+                    )}
+                    {onRenameSheet ? (
+                      <InlineText value={s.key} onCommit={n => handleRenameSheet(s.key, n)} />
+                    ) : (
+                      s.key
+                    )}{' '}
+                    <span style={{ color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>({items.length})</span>
                   </div>
-
-                  {!isCollapsed && (
-                    <div>
-                      {mapExpanded && (
-                        <div style={{ marginBottom: '14px' }}>
-                          {hasMap && !mapEditing ? (
-                            <div>
-                              <iframe
-                                src={trip.sectionMapUrls[s.key]}
-                                width="100%"
-                                height="320"
-                                style={{ border: 0, borderRadius: '6px', display: 'block' }}
-                                loading="lazy"
-                                title={`${s.key} Map`}
-                              />
-                              <div style={{ marginTop: '6px', display: 'flex', gap: '6px' }}>
-                                <button
-                                  className="btn-ghost btn-sm"
-                                  onClick={() => {
-                                    setSectionMapInputs(prev => ({ ...prev, [s.key]: trip.sectionMapUrls[s.key] }));
-                                    setSectionMapEditMode(prev => ({ ...prev, [s.key]: true }));
-                                  }}
-                                >
-                                  Change
-                                </button>
-                                <button className="btn-ghost btn-sm" onClick={() => handleRemoveSectionMap(s.key)}>
-                                  Remove
-                                </button>
-                              </div>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={e => {
+                        e.stopPropagation();
+                        toggleSheet(s.key);
+                      }}
+                      title={isCollapsed ? 'Expand section' : 'Collapse section'}
+                    >
+                      {isCollapsed ? 'Expand' : 'Collapse'}
+                    </button>
+                    <button className="btn-ghost btn-sm" onClick={() => toggleSectionMap(s.key)} title={hasMap ? 'Show/hide map' : 'Add a map'} style={hasMap ? { borderColor: 'var(--brass)', color: 'var(--brass)' } : undefined}>Map</button>
+                    <button className="btn-ghost btn-sm" onClick={() => onOpenAddResearchModal(s.key)}>+ Add</button>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={e => {
+                        e.stopPropagation();
+                        hideSheet(s.key);
+                      }}
+                      title="Hide this category from Research (quick — no menu)"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                </div>
+                {!isCollapsed && (
+                  <div>
+                    {mapExpanded && (
+                      <div style={{ marginBottom: '14px' }}>
+                        {hasMap && !mapEditing ? (
+                          <div>
+                            <iframe src={trip.sectionMapUrls[s.key]} width="100%" height="320" style={{ border: 0, borderRadius: '6px', display: 'block' }} loading="lazy" title={`${s.key} Map`} />
+                            <div style={{ marginTop: '6px', display: 'flex', gap: '6px' }}>
+                              <button className="btn-ghost btn-sm" onClick={() => { setSectionMapInputs(prev => ({ ...prev, [s.key]: trip.sectionMapUrls[s.key] })); setSectionMapEditMode(prev => ({ ...prev, [s.key]: true })); }}>Change</button>
+                              <button className="btn-ghost btn-sm" onClick={() => handleRemoveSectionMap(s.key)}>Remove</button>
                             </div>
-                          ) : (
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-                              <textarea
-                                rows={1}
-                                placeholder="Paste a Google Maps/My Maps share or embed link"
-                                style={{ flex: 1 }}
-                                value={sectionMapInputs[s.key] || ''}
-                                onChange={e =>
-                                  setSectionMapInputs(prev => ({ ...prev, [s.key]: e.target.value }))
-                                }
-                              />
-                              <button className="btn-primary btn-sm" onClick={() => handleSaveSectionMap(s.key)}>
-                                {hasMap ? 'Save' : 'Add'}
-                              </button>
-                              {mapEditing && (
-                                <button
-                                  className="btn-ghost btn-sm"
-                                  onClick={() => setSectionMapEditMode(prev => ({ ...prev, [s.key]: false }))}
-                                >
-                                  Cancel
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {items.length > 0 ? (
-                        <div className="table-scroll">
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+                            <textarea rows={1} placeholder="Paste a Google Maps/My Maps share or embed link" style={{ flex: 1 }} value={sectionMapInputs[s.key] || ''} onChange={e => setSectionMapInputs(prev => ({ ...prev, [s.key]: e.target.value }))} />
+                            <button className="btn-primary btn-sm" onClick={() => handleSaveSectionMap(s.key)}>{hasMap ? 'Save' : 'Add'}</button>
+                            {mapEditing && (<button className="btn-ghost btn-sm" onClick={() => setSectionMapEditMode(prev => ({ ...prev, [s.key]: false }))}>Cancel</button>)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {items.length > 0 ? (
+                      <div className="table-scroll">
+                        <SortableList ids={items.map(i => i.id)} onReorder={(_f, _t, newIds) => handleReorderResearch(s.key, newIds)}>
                           <table className="exp-table research-table">
                             <thead>
                               <tr>
-                                <th style={{ width: '32%' }}>Name</th>
+                                <th style={{ width: '36px' }}></th>
+                                <th style={{ width: '36%' }}>Name</th>
                                 <th style={{ width: '10%' }}>Price</th>
                                 <th style={{ width: '12%' }}>Priority</th>
-                                <th style={{ width: '14%' }} className="num">Est. Cost</th>
+                                <th style={{ width: '12%' }} className="num">Est. Cost</th>
                                 <th style={{ width: '12%' }}>Status</th>
-                                <th style={{ width: '20%' }}></th>
+                                <th style={{ width: '16%' }}></th>
                               </tr>
                             </thead>
                             <tbody>
                               {items.map(r => (
-                                <tr key={r.id}>
-                                  <td>
+                                <SortableRow as="tr" key={r.id} id={r.id} className={r.status === 'dismissed' ? 'row-dismissed' : ''} >
+                                  <td className="drag-cell"><DragHandle /></td>
+                                  <td style={{ minWidth: '180px' }}>
                                     <strong>{r.name}</strong>
                                     {r.address && (
-                                      <div style={{ color: 'var(--ink-soft)', fontSize: '11px' }}>
-                                        {r.address}
-                                      </div>
+                                      <div style={{ color: 'var(--ink-soft)', fontSize: '11px' }}>{r.address}</div>
                                     )}
                                     {r.links && r.links.length > 0 && (
                                       <div style={{ fontSize: '11px', marginTop: '2px' }}>
                                         {r.links.map((link, idx) => (
                                           <span key={link.id || idx}>
                                             {idx > 0 && ' · '}
-                                            <a
-                                              href={link.url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              style={{ color: 'var(--blue)' }}
-                                            >
+                                            <a href={link.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue)' }} onClick={e => e.stopPropagation()}>
                                               {link.label || 'link'}
                                             </a>
                                           </span>
@@ -308,66 +356,56 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
                                       </div>
                                     )}
                                     {r.notes && (
-                                      <div style={{ color: 'var(--ink-soft)', fontSize: '11px', fontStyle: 'italic' }}>
-                                        {r.notes}
-                                      </div>
+                                      <div style={{ color: 'var(--ink-soft)', fontSize: '11px', fontStyle: 'italic', marginTop: '2px' }}>{r.notes}</div>
                                     )}
                                   </td>
                                   <td>{r.priceLevel ? PRICE_LABELS[r.priceLevel] : '—'}</td>
                                   <td>{r.priority ? PRIORITY_LABELS[r.priority] : '—'}</td>
                                   <td className="num">{r.estCost != null ? fmt(r.estCost) : '—'}</td>
                                   <td>
-                                    <span
-                                      className={`status-chip status-${
-                                        r.status === 'promoted'
-                                          ? 'completed'
-                                          : r.status === 'dismissed'
-                                          ? 'cancelled'
-                                          : 'upcoming'
-                                      }`}
-                                    >
-                                      {r.status}
-                                    </span>
+                                    <span className={`status-chip status-${r.status === 'promoted' ? 'completed' : r.status === 'dismissed' ? 'cancelled' : 'upcoming'}`}>{r.status}</span>
                                   </td>
                                   <td style={{ whiteSpace: 'nowrap' }}>
                                     {r.status !== 'promoted' && (
-                                      <button
-                                        className="btn-ghost btn-sm"
-                                        onClick={() => onPromoteToPlan(r)}
-                                        title="Promote to Plan"
-                                        style={{ marginRight: '6px' }}
-                                      >
-                                        → Plan
-                                      </button>
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="btn-ghost btn-sm"
+                                          onClick={() => (onQuickPromoteToPlan ? onQuickPromoteToPlan(r) : onPromoteToPlan(r))}
+                                          title="Quick add to Plan (no form)"
+                                          style={{ marginRight: '4px', minWidth: '32px', fontWeight: 700 }}
+                                        >
+                                          +
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="btn-ghost btn-sm"
+                                          onClick={() => onPromoteToPlan(r)}
+                                          title="Promote to Plan (edit details)"
+                                          style={{ marginRight: '6px' }}
+                                        >
+                                          ↩ Plan
+                                        </button>
+                                      </>
                                     )}
-                                    <button
-                                      className="exp-del"
-                                      onClick={() => onOpenEditResearchModal(r)}
-                                      title="Edit"
-                                    >
-                                      ✎
-                                    </button>
-                                    <button
-                                      className="exp-del"
-                                      onClick={() => handleDeleteItem(r)}
-                                      title="Delete"
-                                    >
-                                      ✕
-                                    </button>
+                                    <button className="exp-del" onClick={() => onOpenEditResearchModal(r)} title="Edit">{'\u270E'}</button>
+                                    <button className="exp-del" onClick={() => handleDeleteItem(r)} title="Delete">{'\u2715'}</button>
                                   </td>
-                                </tr>
+                                </SortableRow>
                               ))}
                             </tbody>
                           </table>
-                        </div>
-                      ) : (
-                        <div className="empty-state">Nothing here yet.</div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                        </SortableList>
+                      </div>
+                    ) : (
+                      <div className="empty-state">Nothing here yet.</div>
+                    )}
+                  </div>
+                )}
+              </SortableRow>
+            );
+          })}
+          </SortableList>
         </div>
       )}
     </div>

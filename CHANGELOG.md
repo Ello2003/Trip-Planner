@@ -4,6 +4,149 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.25.12] - 2026-12-03
+
+### Changed
+- Research: dismissing a promoted place also deletes it from Plan
+- Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.
+
+---
+
+## [1.25.11] - 2026-12-03
+
+### Changed
+- Research: dismissing a promoted place also deletes it from Plan
+- Dismiss research item also removes linked Plan entry Touched: CI workflows, Maintenance scripts, App shell.
+
+---
+
+## [1.25.10] - 2026-11-26
+
+### Changed
+- Maintenance updates across the app.
+
+---
+
+## [1.25.9] - 2026-11-24
+
+### Changed
+- fix: reliable map geocoding (retries, batch, persist lat/lng)
+- fix: map geocoding retries, full queue, persist coordinates Touched: Changelog, Dependencies, Types / app version.
+
+---
+
+## [1.25.8] - 2026-11-24
+
+### Changed
+- fix: reliable map geocoding (retries, batch, persist lat/lng)
+- fix: map geocoding retries, full queue, persist coordinates
+- Plan: drag category sections + quick hide/collapse like Research Touched: CI workflows, Maintenance scripts, ResearchMap.tsx, TripMap.tsx, Types / app version, geocodePlace.ts.
+
+---
+
+## [1.25.7] - 2026-11-17
+
+### Changed
+- Finished applying the corrected **1.25.x** release history (documents / IndexedDB, Notes cleanup, PDF viewer, version tooling).
+
+---
+
+
+## [1.25.6] - 2026-11-17
+
+### Changed
+- Auto version bumps now write **detailed notes** from recent commits and the areas of the app that changed.
+- In-app and markdown changelog entries for **1.25.0–1.25.5** filled in with real feature descriptions (no more “Auto bump after …” placeholders).
+
+---
+
+
+## [1.25.5] - 2026-11-17
+
+### Added
+- **IndexedDB document store** for Budget and Notes uploads (about 40 MB per file).
+- Automatic **migration** of older base64 uploads into IndexedDB.
+
+### Changed
+- Trip JSON / localStorage keeps **file metadata only** (name, size, type) so saves stay small.
+- Open and Download load the binary from IndexedDB (or legacy data / cloud URL when present).
+
+---
+
+
+## [1.25.4] - 2026-11-17
+
+### Changed
+- Notes collapse/remove preferences and related styling follow-up after the Notes redesign.
+
+---
+
+
+## [1.25.3] - 2026-11-17
+
+### Changed
+- Notes typography cleaned up; emoji / icon-only actions replaced with text controls.
+- Journal, Links, and Documents sections can be **collapsed** or **removed** (and restored) per trip.
+
+### Removed
+- **Geo-pins** and **practicality** blocks from Notes for existing and new trips.
+
+---
+
+
+## [1.25.2] - 2026-11-17
+
+### Changed
+- **Open** on PDF uploads uses the browser PDF viewer in a new tab (blob URL).
+- Images and text open in-browser; **Download** remains available for every file.
+
+---
+
+
+## [1.25.1] - 2026-11-17
+
+### Added
+- Shared **bump_version** script and CI workflow so each main change can ship with a version and changelog entry.
+
+---
+
+
+## [1.25.0] - 2026-11-17
+
+### Added
+- **Document uploads** on Budget and Notes (PDF, images, office files; stored with the trip).
+- **Drag-and-drop** for Research category sections.
+- **By time / Manual** timeline sort control on Plan (persisted).
+- **Inline star ratings** on Plan items when Research has no priority.
+- **Persistent UI state**: collapsed sections, research/plan views, open trip and tab.
+
+### Changed
+- Hour-by-hour timeline only lists items that have a **time** set (no default clock time).
+- Tab bar filters unknown/disabled tabs; Notes tab fully wired; mobile bottom nav matches desktop visibility.
+
+### Fixed
+- Timeline sort was forced to Manual on every load.
+- Orphan / duplicate tab keys from older saves.
+
+---
+
+## [1.24.0] - 2026-11-11
+
+### Added
+- **Mobile bottom tab navigation** for an app-like trip experience without changing desktop layout.
+- **Drag-and-drop reordering** (Plan timeline, Research tables, Packing) via @dnd-kit, replacing up/down buttons.
+- **Single-click inline title editing** for sheet/section names.
+- **Quick promote from Research**: `+` adds to Plan with existing data and no modal; stays on Research.
+- **↩ Plan** control on Research (same arrow icon as Plan’s Move to Research) opens the full Plan edit form.
+- **Star priority on Plan items**: Research priority (★–★★★★★) is copied on promote and shown under the name in the Plan table and timeline; retained when moving back to Research.
+
+### Fixed
+- Plan timeline titles no longer clip on narrow mobile widths.
+- Promoting to Plan no longer switches away from the Research tab.
+- Research rows again show links and notes under name/address.
+
+---
+
 ## [1.15.0] - 2026-10-25
 
 ### Added

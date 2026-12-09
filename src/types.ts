@@ -89,6 +89,9 @@ export interface PlanItem {
   dayNumber: number | null;
   dayNumberEnd: number | null;
   location: string;
+  /** Resolved map coordinates (Places / manual) */
+  lat?: number | null;
+  lng?: number | null;
   links: LinkItem[];
   cost: number | null;
   currency?: string;
@@ -99,6 +102,8 @@ export interface PlanItem {
   actualExpenseId: string | null;
   notes: string;
   visited: boolean;
+  /** Star priority 1-5 carried from Research when promoted */
+  priority?: number | null;
 
   actualNotes?: string;
   actualRating?: number | null;
@@ -242,6 +247,24 @@ export interface TripNotesData {
   legacyMigrated?: boolean;
 }
 
+/** Uploaded file attached to Budget or Notes for a trip */
+export interface TripDoc {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  section: 'budget' | 'notes';
+  /** IndexedDB key for the binary (usually same as id) */
+  blobId?: string;
+  /** @deprecated Legacy inline base64 — migrated to IndexedDB then stripped */
+  dataUrl?: string;
+  /** Optional Firebase Storage (or other) download URL for cross-device access */
+  cloudUrl?: string;
+  /** Internal: trip id used when migrating legacy blobs */
+  tripIdHint?: string;
+  createdAt: number;
+}
+
 export interface Trip {
   id: string;
   name: string;
@@ -254,6 +277,7 @@ export interface Trip {
   travelers: number;
   notes: string;
   tripNotes?: TripNotesData;
+  documents?: TripDoc[];
   expenses: Expense[];
   planItems: PlanItem[];
   timelineMode: 'dates' | 'days';
@@ -370,7 +394,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.22.0';
+export const APP_VERSION = '1.25.12';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -432,6 +456,20 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.25.12': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.',
+  '1.25.11': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: CI workflows, Maintenance scripts, App shell.',
+  '1.25.10': 'Maintenance updates across the app.',
+  '1.25.9': 'fix: reliable map geocoding (retries, batch, persist lat/lng); fix: map geocoding retries, full queue, persist coordinates Touched: Changelog, Dependencies, Types / app version.',
+  '1.25.8': 'fix: reliable map geocoding (retries, batch, persist lat/lng); fix: map geocoding retries, full queue, persist coordinates; Plan: drag category sections + quick hide/collapse like Research Touched: CI workflows, Maintenance scripts, ResearchMap.tsx, TripMap.tsx, Types / app version, geocodePlace.ts.',
+  '1.25.7': 'Changelog history correction applied for 1.25.x (IndexedDB docs, Notes redesign, in-browser PDFs, versioning tooling).',
+  '1.25.6': 'Version notes now summarise real commits and touched areas instead of generic Auto bump lines; 1.25.0–1.25.5 history rewritten with feature detail.',
+  '1.25.5': 'Trip documents stored in IndexedDB (up to ~40 MB each) instead of base64 in localStorage; legacy uploads migrate automatically; trip saves keep metadata only; optional cloudUrl field for future cross-device files.',
+  '1.25.4': 'Notes section polish follow-up: collapse/remove persistence wiring and stylesheet refinements for the cleaned Notes tab.',
+  '1.25.3': 'Notes tab redesign: calmer typography, text actions instead of emoji icons, collapsible and removable sections; geo-pins and practicality removed for all trips going forward.',
+  '1.25.2': 'PDFs (and other viewable uploads) open in a new browser tab via blob URLs; separate Download control retained.',
+  '1.25.1': 'Versioning tooling: APP_VERSION / package.json / CHANGELOG kept in sync, with automated patch bumps on main.',
+  '1.25.0': 'Document uploads on Budget and Notes; Research category sections drag-reorder; Plan timeline By time or Manual; hour-by-hour only shows timed items; inline star priority on Plan; dismissed rows strikethrough; collapsed sections and views persist; tab bar shows only known enabled tabs including Notes.',
+  '1.24.0': 'Improved mobile usability with a bottom tab bar and responsive Plan timeline so titles are no longer clipped on small screens. Replaced up/down reorder controls with drag-and-drop across Plan, Research and Packing lists. Added single-click inline editing for section titles. Research now offers a quick-add (+) that promotes a place to Plan without opening the form, and a Plan button that opens the edit form while staying on Research. Star priority from Research is copied onto Plan items and shown under the name in the Plan table and timeline. Moved Plan items back to Research keep their priority.',
   '1.22.0': 'Added a Notes tab to every trip with four sections: My Raw Context and Audio Logs for first-person journal notes with optional voice dictation, Web Clips and References saved as Site - Title links with a one-line reason and copy-as-Markdown, Saved Geo-Pins for coordinates or Google Maps links with one-tap Open in Maps and a use-my-location button, and a Practical Dashboard for currency, safety level, emergency number and essential apps. Added automatic migration of any existing single-line trip note into the new journal, and notes are included in trip duplicates, backups, cloud sync and GitHub sync. Improved the Reorder Tabs list so the new Notes tab can be moved or hidden like any other tab.',
   '1.21.0': 'Added a Data & Sync tab to Settings that groups Export, Import, the Backup & Recovery Vault, GitHub Push, Pull and set-up, Trash and the Activity Log into clearly labelled sections. Improved the header by moving Settings to the top-right corner beside the single version button, and moved GitHub Push and Pull out of the header into Settings with a clear connected or not-configured status. Removed the footer, as every link it held now lives in the header or in Settings, so Version History and Settings each appear only once.',
   '1.20.0': 'Added inline editing of section headers on the Plan, Research and Visited tabs: click the pencil or double-click a name to rename it, or click the colour dot to recolour it, with Enter to save, Esc to cancel and duplicate-name protection. Added automatic carry-over when a category or section is renamed, so plan and research items, per-trip map links, hidden sections, budget categories, manual estimates and trashed trips all follow the new name. Added a safeguard so a renamed section keeps its default budget category instead of dropping to Other. Fixed deleting an expense category so its expenses are moved to Other, as the confirmation promised. Fixed category name fields losing focus after every keystroke and swallowing spaces, and allowed the field to be cleared while retyping. Fixed the Version History and Backup & Recovery dialogs, which were unstyled because they relied on Tailwind classes, and rebuilt them to match the Settings dialog. Improved the header toolbar with a single consistent button row, grouped Undo/Redo and Git controls, an account menu that closes on outside click and a responsive status line. Improved the Official Website auto-fill from address lookup so it always adds a new link, never replaces existing ones and skips near-duplicate URLs.',

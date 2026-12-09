@@ -1,3 +1,5 @@
+@import './dismissed-rows.css';
+
 :root {
   --navy-950: #101a29;
   --navy-900: #152337;
@@ -1292,8 +1294,24 @@ body {
   border-bottom: none;
 }
 
-#travel-ledger-root .tl-row.is-cancelled {
-  opacity: .45;
+/* Full-row strikethrough when Research dismissed / Plan cancelled */
+#travel-ledger-root .tl-row.is-cancelled,
+#travel-ledger-root tr.row-dismissed,
+#travel-ledger-root tr.is-cancelled {
+  opacity: 0.55;
+}
+#travel-ledger-root .tl-row.is-cancelled .tl-time,
+#travel-ledger-root .tl-row.is-cancelled .tl-name,
+#travel-ledger-root .tl-row.is-cancelled .tl-notes,
+#travel-ledger-root .tl-row.is-cancelled .tl-sheet-tag,
+#travel-ledger-root tr.row-dismissed td,
+#travel-ledger-root tr.is-cancelled td {
+  text-decoration: line-through;
+}
+#travel-ledger-root .tl-row.is-cancelled .tl-reorder-cell,
+#travel-ledger-root tr.row-dismissed td:last-child,
+#travel-ledger-root tr.is-cancelled td:last-child {
+  text-decoration: none;
 }
 
 #travel-ledger-root .tl-time-cell {
@@ -2125,9 +2143,12 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-display);
-  font-size: 16px;
-  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight: 600;
 }
 
 #travel-ledger-root .notes-count {
@@ -2147,7 +2168,7 @@ body {
   width: 100%;
   min-width: 0;
   padding: 9px 11px;
-  font-family: inherit;
+  font-family: var(--font-body);
   font-size: 13px;
   color: var(--ink);
   background: #fff;
@@ -2182,7 +2203,7 @@ body {
 
 #travel-ledger-root .notes-bullet { flex: 0 0 auto; width: 18px; text-align: center; color: var(--brass); line-height: 1.5; }
 #travel-ledger-root .notes-body { flex: 1; min-width: 0; }
-#travel-ledger-root .notes-text { font-size: 13.5px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+#travel-ledger-root .notes-text { font-family: var(--font-body); font-size: 13px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 #travel-ledger-root .notes-why { margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
 
 #travel-ledger-root .notes-meta {
@@ -2282,6 +2303,96 @@ body {
 #travel-ledger-root .notes-chip button { border: none; background: transparent; padding: 0 4px; font-size: 11px; color: var(--ink-soft); }
 #travel-ledger-root .notes-chip button:hover { color: var(--red); }
 
+
+/* Notes tab — typography & section chrome */
+#travel-ledger-root .notes-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+#travel-ledger-root .notes-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+#travel-ledger-root .notes-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+  min-width: 0;
+}
+#travel-ledger-root .notes-collapse-btn h3 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+#travel-ledger-root .notes-chevron {
+  font-size: 11px;
+  color: var(--ink-soft);
+  width: 12px;
+  text-align: center;
+}
+#travel-ledger-root .notes-count {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+#travel-ledger-root .notes-head-actions { display: flex; gap: 6px; flex-shrink: 0; }
+#travel-ledger-root .notes-text-btn {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+#travel-ledger-root .notes-text-btn.danger { color: var(--red); }
+#travel-ledger-root .notes-card.is-collapsed .notes-card-head { margin-bottom: 0; }
+#travel-ledger-root .notes-restore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px;
+}
+#travel-ledger-root .notes-text {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+#travel-ledger-root .notes-why {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+#travel-ledger-root .notes-input {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#travel-ledger-root .notes-docs-wrap .chart-card {
+  margin-top: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#travel-ledger-root .notes-docs-wrap .chart-card h3 { display: none; }
+
 @media (max-width: 720px) {
   #travel-ledger-root .notes-card { padding: 14px 12px; }
   #travel-ledger-root .notes-input { font-size: 16px; } /* stops iOS zooming on focus */
@@ -2309,4 +2420,22 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* Unified section headings (Budget style) */
+#travel-ledger-root .sheet-header,
+#travel-ledger-root .sheet-header .inline-text,
+#travel-ledger-root .sheet-header span:not(.sheet-dot) {
+  font-family: var(--font-body);
+}
+#travel-ledger-root .notes-tab,
+#travel-ledger-root .notes-tab button:not(.btn-primary):not(.btn-ghost),
+#travel-ledger-root .notes-tab input,
+#travel-ledger-root .notes-tab textarea {
+  font-family: var(--font-body);
+}
+#travel-ledger-root .notes-meta,
+#travel-ledger-root .notes-hint,
+#travel-ledger-root .notes-count {
+  font-family: var(--font-mono);
 }

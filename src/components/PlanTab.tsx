@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { InlineText, InlineColor, rekey } from './InlineEdit';
+import { SortableList, SortableRow, DragHandle } from './Sortable';
 import { Trip, Sheet, PlanItem, Category } from '../types';
 import {
   fmt,
@@ -23,9 +25,63 @@ interface PlanTabProps {
   onOpenEditPlanModal: (item: PlanItem) => void;
   onMoveToResearch: (item: PlanItem) => void;
   onManageSheets: () => void;
+  onReorderSheets?: (sheets: Sheet[]) => void;
   onExportPDF: () => void;
   onOpenCurrencyConverter?: () => void;
 }
+
+const PRIORITY_LABELS: Record<number, string> = { 1: '★', 2: '★★', 3: '★★★', 4: '★★★★', 5: '★★★★★' };
+
+/** Prefer plan item priority; fall back to linked Research row */
+const planPriority = (item: { id: string; priority?: number | null }, research: { linkedPlanItemId?: string | null; priority?: number | null }[]): number | null => {
+  const raw = item.priority != null ? Number(item.priority) : NaN;
+  if (Number.isFinite(raw) && raw >= 1 && raw <= 5) return raw;
+  const linked = research.find(r => r.linkedPlanItemId === item.id);
+  if (linked?.priority != null) {
+    const n = Number(linked.priority);
+    if (Number.isFinite(n) && n >= 1 && n <= 5) return n;
+  }
+  return null;
+};
+
+/** Inline 1-5 star control; click same star again to clear */
+const PriorityStars: React.FC<{
+  value: number | null;
+  onChange: (n: number | null) => void;
+  size?: number;
+}> = ({ value, onChange, size = 14 }) => {
+  const v = value != null && value >= 1 && value <= 5 ? value : 0;
+  return (
+    <span
+      role="group"
+      aria-label="Priority rating"
+      style={{ display: 'inline-flex', gap: '1px', alignItems: 'center', cursor: 'pointer', userSelect: 'none' }}
+      onClick={e => e.stopPropagation()}
+    >
+      {[1, 2, 3, 4, 5].map(n => (
+        <button
+          key={n}
+          type="button"
+          title={n === v ? `Clear priority (${n}/5)` : `Set priority ${n}/5`}
+          onClick={() => onChange(n === v ? null : n)}
+          style={{
+            border: 'none',
+            background: 'transparent',
+            padding: '0 1px',
+            margin: 0,
+            cursor: 'pointer',
+            fontSize: size,
+            lineHeight: 1,
+            color: n <= v ? 'var(--ochre, var(--brass))' : 'var(--paper-edge)',
+            fontWeight: n <= v ? 700 : 400
+          }}
+        >
+          ★
+        </button>
+      ))}
+    </span>
+  );
+};
 
 export const PlanTab: React.FC<PlanTabProps> = ({
   onRenameSheet,
@@ -38,14 +94,73 @@ export const PlanTab: React.FC<PlanTabProps> = ({
   onOpenEditPlanModal,
   onMoveToResearch,
   onManageSheets,
+  onReorderSheets,
   onExportPDF,
   onOpenCurrencyConverter
 }) => {
-  const [timelineCollapsed, setTimelineCollapsed] = useState(false);
-  const [collapsedSheets, setCollapsedSheets] = useState<Record<string, boolean>>({});
+  const _prefs = loadTripUi(trip.id);
+  const [timelineCollapsed, setTimelineCollapsed] = useState(() => !!_prefs.timelineCollapsed);
+  const [collapsedSheets, setCollapsedSheets] = useState<Record<string, boolean>>(() => _prefs.planCollapsedSheets || {});
+
+  useEffect(() => {
+    const pref = loadTripUi(trip.id);
+    setTimelineCollapsed(!!pref.timelineCollapsed);
+    setCollapsedSheets(pref.planCollapsedSheets || {});
+  }, [trip.id]);
 
   const toggleSheet = (key: string) => {
-    setCollapsedSheets(prev => ({ ...prev, [key]: !prev[key] }));
+    setCollapsedSheets(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      saveTripUi(trip.id, { planCollapsedSheets: next });
+      return next;
+    });
+  };
+
+  const hideSheet = (key: string) => {
+    if (trip.hiddenSheets.includes(key)) return;
+    onUpdateTrip({
+      ...trip,
+      hiddenSheets: [...trip.hiddenSheets, key],
+      updatedAt: Date.now()
+    });
+  };
+
+  const showSheet = (key: string) => {
+    onUpdateTrip({
+      ...trip,
+      hiddenSheets: trip.hiddenSheets.filter(k => k !== key),
+      updatedAt: Date.now()
+    });
+  };
+
+  const collapseAllSections = () => {
+    const keys = sheets.filter(s => !trip.hiddenSheets.includes(s.key)).map(s => s.key);
+    const next: Record<string, boolean> = { ...collapsedSheets };
+    keys.forEach(k => {
+      next[k] = true;
+    });
+    setCollapsedSheets(next);
+    saveTripUi(trip.id, { planCollapsedSheets: next });
+  };
+
+  const expandAllSections = () => {
+    const keys = sheets.filter(s => !trip.hiddenSheets.includes(s.key)).map(s => s.key);
+    const next: Record<string, boolean> = { ...collapsedSheets };
+    keys.forEach(k => {
+      next[k] = false;
+    });
+    setCollapsedSheets(next);
+    saveTripUi(trip.id, { planCollapsedSheets: next });
+  };
+
+  const visibleSheets = sheets.filter(s => !trip.hiddenSheets.includes(s.key));
+
+  const handleReorderSections = (_from: number, _to: number, newKeys: string[]) => {
+    if (!onReorderSheets) return;
+    const byKey = new Map(sheets.map(s => [s.key, s]));
+    const ordered = newKeys.map(k => byKey.get(k)).filter(Boolean) as Sheet[];
+    const rest = sheets.filter(s => !newKeys.includes(s.key));
+    onReorderSheets([...ordered, ...rest]);
   };
 
   // Rename a section in place; keep its collapsed/expanded state under the new name
@@ -80,6 +195,10 @@ export const PlanTab: React.FC<PlanTabProps> = ({
   const groupOrder: string[] = [];
 
   trip.planItems.forEach(item => {
+    // Hour-by-hour only includes items with an explicit time (no default clock time)
+    const hasTime = item.time != null && String(item.time).trim() !== '';
+    if (!hasTime) return;
+
     let key: string, label: string;
     if (mode === 'dates') {
       let itemDate = item.date || null;
@@ -117,7 +236,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({
       const willVisit = !p.visited;
       const updated = { ...p, visited: willVisit };
       if (willVisit) {
-        ensureActualExpense(copyTrip, updated, categories);
+        ensureActualExpense(copyTrip, updated, categories, true);
       }
       return updated;
     });
@@ -153,6 +272,17 @@ export const PlanTab: React.FC<PlanTabProps> = ({
     );
   };
 
+  const handleSetPriority = (item: PlanItem, priority: number | null) => {
+    const updatedPlan = trip.planItems.map(p =>
+      p.id === item.id ? { ...p, priority } : p
+    );
+    onUpdateTrip({
+      ...trip,
+      planItems: updatedPlan,
+      updatedAt: Date.now()
+    });
+  };
+
   const handleTimelineItemChange = (item: PlanItem, field: 'time' | 'name' | 'notes', val: string) => {
     const updatedPlan = trip.planItems.map(p => {
       if (p.id !== item.id) return p;
@@ -165,23 +295,15 @@ export const PlanTab: React.FC<PlanTabProps> = ({
     });
   };
 
-  const handleMoveTimelineItem = (item: PlanItem, direction: number, groupKey: string) => {
-    const groupItems = groups[groupKey]?.items || [];
-    const index = groupItems.findIndex(x => x.id === item.id);
-    const targetIdx = index + direction;
-    if (targetIdx < 0 || targetIdx >= groupItems.length) return;
-
-    const reordered = [...groupItems];
-    const [moved] = reordered.splice(index, 1);
-    reordered.splice(targetIdx, 0, moved);
-
-    // Update timelineOrder on items
-    reordered.forEach((p, idx) => {
-      p.timelineOrder = idx;
+  const handleReorderTimelineGroup = (groupKey: string, newIds: string[]) => {
+    const orderMap = new Map(newIds.map((id, idx) => [id, idx]));
+    const updatedPlan = trip.planItems.map(p => {
+      if (!orderMap.has(p.id)) return p;
+      return { ...p, timelineOrder: orderMap.get(p.id)! };
     });
-
     onUpdateTrip({
       ...trip,
+      planItems: updatedPlan,
       timelineManualOrder: true,
       updatedAt: Date.now()
     });
@@ -207,17 +329,25 @@ export const PlanTab: React.FC<PlanTabProps> = ({
             Day numbers
           </button>
         </div>
-        <button className="btn-ghost" onClick={onManageSheets} style={{ marginLeft: 'auto' }}>
-          Manage Categories
-        </button>
-        {onOpenCurrencyConverter && (
-          <button className="btn-ghost" onClick={onOpenCurrencyConverter} title="Open Currency Converter">
-            💱 Currency
+        <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className="btn-ghost btn-sm" onClick={collapseAllSections} title="Collapse all sections">
+            Collapse all
           </button>
-        )}
-        <button className="btn-ghost" onClick={onExportPDF}>
-          Export PDF
-        </button>
+          <button type="button" className="btn-ghost btn-sm" onClick={expandAllSections} title="Expand all sections">
+            Expand all
+          </button>
+          <button className="btn-ghost" onClick={onManageSheets}>
+            Manage Categories
+          </button>
+          {onOpenCurrencyConverter && (
+            <button className="btn-ghost" onClick={onOpenCurrencyConverter} title="Open Currency Converter">
+              💱 Currency
+            </button>
+          )}
+          <button className="btn-ghost" onClick={onExportPDF}>
+            Export PDF
+          </button>
+        </div>
       </div>
 
       {/* Hour by Hour Timeline Card */}
@@ -225,21 +355,41 @@ export const PlanTab: React.FC<PlanTabProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Hour by Hour</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div className="timeline-toggle" style={{ display: 'inline-flex' }} title="Order stops within each day">
+              <button
+                type="button"
+                className={`btn-sm ${!trip.timelineManualOrder ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() =>
+                  onUpdateTrip({
+                    ...trip,
+                    timelineManualOrder: false,
+                    updatedAt: Date.now()
+                  })
+                }
+              >
+                By time
+              </button>
+              <button
+                type="button"
+                className={`btn-sm ${trip.timelineManualOrder ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() =>
+                  onUpdateTrip({
+                    ...trip,
+                    timelineManualOrder: true,
+                    updatedAt: Date.now()
+                  })
+                }
+              >
+                Manual
+              </button>
+            </div>
             <button
               className="btn-ghost btn-sm"
-              onClick={() =>
-                onUpdateTrip({
-                  ...trip,
-                  timelineManualOrder: !trip.timelineManualOrder,
-                  updatedAt: Date.now()
-                })
-              }
-            >
-              {trip.timelineManualOrder ? 'Manual order' : 'Arrange manually'}
-            </button>
-            <button
-              className="btn-ghost btn-sm"
-              onClick={() => setTimelineCollapsed(!timelineCollapsed)}
+              onClick={() => {
+                const next = !timelineCollapsed;
+                setTimelineCollapsed(next);
+                saveTripUi(trip.id, { timelineCollapsed: next });
+              }}
             >
               {timelineCollapsed ? 'Show' : 'Hide'}
             </button>
@@ -249,7 +399,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({
         {!timelineCollapsed && (
           <div style={{ marginTop: '12px' }}>
             {groupOrder.length === 0 ? (
-              <div className="empty-state">Add items with a date/day to build the hour-by-hour view.</div>
+              <div className="empty-state">Add a time to plan items to place them on the hour-by-hour timeline.</div>
             ) : (
               groupOrder.map(key => {
                 const g = groups[key];
@@ -268,10 +418,15 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                       <span className="rule" />
                     </div>
                     <div className="day-card">
+                      <SortableList
+                        ids={sortedItems.map(i => i.id)}
+                        onReorder={(_from, _to, newIds) => handleReorderTimelineGroup(key, newIds)}
+                      >
                       {sortedItems.map(item => (
-                        <div
-                          className={`tl-row ${item.status === 'cancelled' ? 'is-cancelled' : ''}`}
+                        <SortableRow
+                          id={item.id}
                           key={item.id}
+                          className={`tl-row ${item.status === 'cancelled' ? 'is-cancelled' : ''}`}
                         >
                           <div className="tl-time-cell">
                             <input
@@ -292,6 +447,13 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                               placeholder="What's happening"
                               onChange={e => handleTimelineItemChange(item, 'name', e.target.value)}
                             />
+                            <div style={{ marginTop: '4px' }}>
+                              <PriorityStars
+                                value={planPriority(item, trip.research || [])}
+                                onChange={n => handleSetPriority(item, n)}
+                                size={13}
+                              />
+                            </div>
                             <textarea
                               className="tl-notes"
                               rows={1}
@@ -301,20 +463,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                             />
                           </div>
                           <div className="tl-reorder-cell">
-                            <button
-                              className="tl-move"
-                              onClick={() => handleMoveTimelineItem(item, -1, key)}
-                              title="Move up"
-                            >
-                              ↑
-                            </button>
-                            <button
-                              className="tl-move"
-                              onClick={() => handleMoveTimelineItem(item, 1, key)}
-                              title="Move down"
-                            >
-                              ↓
-                            </button>
+                            <DragHandle />
                             <button
                               className="exp-del"
                               onClick={() => handleDeleteItem(item)}
@@ -323,8 +472,9 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                               ✕
                             </button>
                           </div>
-                        </div>
+                        </SortableRow>
                       ))}
+                      </SortableList>
 
                       <div className="tl-add-row">
                         <button
@@ -346,21 +496,52 @@ export const PlanTab: React.FC<PlanTabProps> = ({
         )}
       </div>
 
+      {trip.hiddenSheets.length > 0 && (
+        <div
+          className="chart-card"
+          style={{ marginBottom: '12px', padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+        >
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', color: 'var(--ink-soft)', fontWeight: 600 }}>
+            Hidden categories
+          </span>
+          {trip.hiddenSheets.map(key => (
+            <button
+              key={key}
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => showSheet(key)}
+              title={`Show “${key}” again`}
+            >
+              Show {key}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Sheet Sections */}
       <div>
-        {sheets
-          .filter(s => !trip.hiddenSheets.includes(s.key))
-          .map(s => {
+        <SortableList
+          ids={visibleSheets.map(s => s.key)}
+          onReorder={handleReorderSections}
+          disabled={!onReorderSheets}
+        >
+        {visibleSheets.map(s => {
             const items = trip.planItems.filter(i => i.sheet === s.key);
             const isCollapsed = collapsedSheets[s.key];
 
             return (
-              <div className={`sheet-section ${items.length ? '' : 'is-empty'}`} key={s.key}>
+              <SortableRow
+                id={s.key}
+                key={s.key}
+                className={`sheet-section ${items.length ? '' : 'is-empty'}`}
+                disabled={!onReorderSheets}
+              >
                 <div className="sheet-header">
                   <div
                     style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
                     onClick={() => toggleSheet(s.key)}
                   >
+                    {onReorderSheets ? <DragHandle /> : null}
                     <span>{isCollapsed ? '▸' : '▾'}</span>
                     {onRecolorSheet ? (
                       <InlineColor color={s.color} onCommit={c => onRecolorSheet(s.key, c)} />
@@ -376,9 +557,33 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                       ({items.length})
                     </span>
                   </div>
-                  <button className="btn-ghost btn-sm" onClick={() => onOpenAddPlanModal(s.key)}>
-                    + Add
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={e => {
+                        e.stopPropagation();
+                        toggleSheet(s.key);
+                      }}
+                      title={isCollapsed ? 'Expand section' : 'Collapse section'}
+                    >
+                      {isCollapsed ? 'Expand' : 'Collapse'}
+                    </button>
+                    <button className="btn-ghost btn-sm" onClick={() => onOpenAddPlanModal(s.key)}>
+                      + Add
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={e => {
+                        e.stopPropagation();
+                        hideSheet(s.key);
+                      }}
+                      title="Hide this category from Plan (quick — no menu)"
+                    >
+                      Hide
+                    </button>
+                  </div>
                 </div>
 
                 {!isCollapsed && (
@@ -388,19 +593,21 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                         <table className="exp-table plan-table">
                           <thead>
                             <tr>
-                              <th style={{ width: '32%' }}>Name</th>
-                              <th style={{ width: '14%' }}>Status</th>
-                              <th style={{ width: '18%' }}>When</th>
-                              <th style={{ width: '14%' }} className="num">Cost</th>
-                              <th style={{ width: '22%' }}></th>
+                              <th style={{ width: '28%' }}>Name</th>
+                              <th style={{ width: '12%' }}>Priority</th>
+                              <th style={{ width: '12%' }}>Status</th>
+                              <th style={{ width: '16%' }}>When</th>
+                              <th style={{ width: '12%' }} className="num">Cost</th>
+                              <th style={{ width: '20%' }}></th>
                             </tr>
                           </thead>
                           <tbody>
                             {items.map(i => (
-                              <tr key={i.id}>
+                              <tr key={i.id} className={i.status === 'cancelled' ? 'is-cancelled row-dismissed' : ''} >
                                 <td>
                                   <div>
                                     <strong>{i.name}</strong>
+
                                     {i.visited && (
                                       <span
                                         className="status-chip status-completed"
@@ -432,6 +639,12 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                                       ))}
                                     </div>
                                   )}
+                                </td>
+                                <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
+                                  <PriorityStars
+                                    value={planPriority(i, trip.research || [])}
+                                    onChange={n => handleSetPriority(i, n)}
+                                  />
                                 </td>
                                 <td>
                                   <span
@@ -507,9 +720,10 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                     )}
                   </div>
                 )}
-              </div>
+              </SortableRow>
             );
           })}
+        </SortableList>
       </div>
     </div>
   );

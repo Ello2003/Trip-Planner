@@ -17,7 +17,8 @@ import {
   loadHistory,
   defaultSeedState,
   resolveExpenseCategory
-} from './utils/storage';
+} from './utils/storage'
+import { loadGlobalUi, saveGlobalUi } from './utils/uiPrefs';
 import { uid, singleLine, fmt, renameSheetsInState, renameExpenseCategoriesInState } from './utils/helpers';
 import {
   githubConfigured,
@@ -70,9 +71,14 @@ export const App: React.FC = () => {
   } = useFirebase();
 
   const [state, setState] = useState<AppState>(defaultSeedState);
-  const [activeTripId, setActiveTripId] = useState<string | null>(null);
-  const [activeTripTab, setActiveTripTab] = useState<string>('budget');
-  const [activeDashTab, setActiveDashTab] = useState<'trips' | 'charts'>('trips');
+  const _ui0 = loadGlobalUi();
+  const [activeTripId, setActiveTripId] = useState<string | null>(() => _ui0.activeTripId ?? null);
+  const [activeTripTab, setActiveTripTab] = useState<string>(() => _ui0.activeTripTab || 'budget');
+  const [activeDashTab, setActiveDashTab] = useState<'trips' | 'charts'>(() => _ui0.activeDashTab || 'trips');
+
+  useEffect(() => {
+    saveGlobalUi({ activeTripId, activeTripTab, activeDashTab });
+  }, [activeTripId, activeTripTab, activeDashTab]);
 
   // Undo / Redo
   const [undoStack, setUndoStack] = useState<string[]>([]);
@@ -229,6 +235,13 @@ export const App: React.FC = () => {
   const handleRecolorSheet = useCallback(
     (key: string, color: string) => {
       updateState(prev => ({ ...prev, sheets: prev.sheets.map(s => (s.key === key ? { ...s, color } : s)) }));
+    },
+    [updateState]
+  );
+
+  const handleReorderSheets = useCallback(
+    (nextSheets: Sheet[]) => {
+      updateState(prev => ({ ...prev, sheets: nextSheets }));
     },
     [updateState]
   );
@@ -528,7 +541,7 @@ export const App: React.FC = () => {
       lat: null,
       lng: null,
       priceLevel: null,
-      priority: null,
+      priority: item.priority ?? null,
       estCost: item.cost,
       notes: item.notes || '',
       links: (item.links || []).map(l => ({ ...l, id: uid('link') })),
@@ -568,6 +581,7 @@ export const App: React.FC = () => {
       actualExpenseId: null,
       notes: item.notes || '',
       visited: false,
+      priority: item.priority ?? null,
       estimateCategory: resolveExpenseCategory(item.sheet, state.categories)
     };
 
@@ -584,10 +598,47 @@ export const App: React.FC = () => {
       { action: 'research-promoted', detail: `Promoted "${item.name}" to Plan on ${currentTrip.name}` }
     );
 
-    setActiveTripTab('plan');
+    // Stay on Research after promote
     setModalType('editPlanItem');
     setModalPayload({ item: newPlan });
-    showToast('Promoted — set a date/day to place it on the timeline');
+    showToast('Added to Plan — still on Research');
+  };
+
+  // Quick promote: add with existing info only, no modal
+  const handleQuickPromoteToPlan = (item: ResearchItem) => {
+    if (!currentTrip) return;
+    const newPlan: PlanItem = {
+      id: uid('plan'),
+      sheet: item.sheet,
+      name: item.name,
+      status: 'idea',
+      date: currentTrip.startDate || null,
+      endDate: null,
+      time: null,
+      dayNumber: currentTrip.timelineMode === 'days' ? 1 : null,
+      dayNumberEnd: null,
+      location: item.address || '',
+      links: (item.links || []).map(l => ({ ...l, id: uid('link') })),
+      cost: item.estCost,
+      linkedExpenseId: null,
+      actualExpenseId: null,
+      notes: item.notes || '',
+      visited: false,
+      priority: item.priority ?? null,
+      estimateCategory: resolveExpenseCategory(item.sheet, state.categories)
+    };
+    const updatedResearch = currentTrip.research.map(r =>
+      r.id === item.id ? { ...r, status: 'promoted' as const, linkedPlanItemId: newPlan.id } : r
+    );
+    handleUpdateTrip(
+      {
+        ...currentTrip,
+        planItems: [...currentTrip.planItems, newPlan],
+        research: updatedResearch
+      },
+      { action: 'research-promoted', detail: `Quick-added "${item.name}" to Plan on ${currentTrip.name}` }
+    );
+    showToast(`Quick-added "${item.name}" to Plan`);
   };
 
   // Print export handler
@@ -672,11 +723,13 @@ export const App: React.FC = () => {
           </>
         ) : (
           <TripDetailView
+            key={currentTrip.id}
             trip={currentTrip}
             categories={state.categories}
             sheets={state.sheets}
             onRenameSheet={handleRenameSheet}
             onRecolorSheet={handleRecolorSheet}
+            onReorderSheets={handleReorderSheets}
             settings={state.settings}
             activeTripTab={activeTripTab}
             setActiveTripTab={setActiveTripTab}
@@ -709,6 +762,7 @@ export const App: React.FC = () => {
               setModalPayload({ item });
             }}
             onPromoteToPlan={handlePromoteToPlan}
+            onQuickPromoteToPlan={handleQuickPromoteToPlan}
             onOpenAddPackingModal={defaultCat => {
               setModalType('addPackingItem');
               setModalPayload({ defaultCat });
@@ -1040,16 +1094,57 @@ export const App: React.FC = () => {
             settings={state.settings}
             onClose={() => setModalType(null)}
             onSave={itemData => {
+              const prev = modalPayload.item as ResearchItem;
+              const nextStatus = (itemData.status as ResearchItem['status'] | undefined) || prev.status;
+
+              let planItems = currentTrip.planItems;
+              let linkedPlanItemId = prev.linkedPlanItemId;
+              let action = 'research-edited';
+              let detail = `Updated "${itemData.name || prev.name}" in ${currentTrip.name} research`;
+
+              // If a promoted research item is dismissed, remove it from Plan too
+              if (nextStatus === 'dismissed') {
+                const planId = prev.linkedPlanItemId;
+                if (planId) {
+                  planItems = planItems.filter(p => p.id !== planId);
+                  linkedPlanItemId = null;
+                  action = 'research-dismissed-plan-removed';
+                  detail = `Dismissed "${itemData.name || prev.name}" and removed linked Plan item on ${currentTrip.name}`;
+                } else if (prev.status === 'promoted') {
+                  // Fallback when link id is missing: same name + sheet
+                  const match = planItems.find(
+                    p => p.name === prev.name && p.sheet === (itemData.sheet || prev.sheet)
+                  );
+                  if (match) {
+                    planItems = planItems.filter(p => p.id !== match.id);
+                    action = 'research-dismissed-plan-removed';
+                    detail = `Dismissed "${itemData.name || prev.name}" and removed Plan item on ${currentTrip.name}`;
+                  }
+                  linkedPlanItemId = null;
+                } else {
+                  linkedPlanItemId = null;
+                }
+              }
+
               const updatedResearch = currentTrip.research.map(r =>
-                r.id === modalPayload.item.id ? { ...r, ...itemData } : r
+                r.id === prev.id
+                  ? {
+                      ...r,
+                      ...itemData,
+                      linkedPlanItemId:
+                        nextStatus === 'dismissed' ? null : linkedPlanItemId ?? r.linkedPlanItemId
+                    }
+                  : r
               );
+
               handleUpdateTrip(
                 {
                   ...currentTrip,
                   research: updatedResearch,
+                  planItems,
                   updatedAt: Date.now()
                 },
-                { action: 'research-edited', detail: `Updated "${itemData.name}" in ${currentTrip.name} research` }
+                { action, detail }
               );
               setModalType(null);
             }}
