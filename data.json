@@ -7509,8 +7509,8 @@
       "year": 2026,
       "notes": "",
       "manualEstimates": [],
-      "status": "archived",
-      "updatedAt": 1796781457907,
+      "status": "upcoming",
+      "updatedAt": 1796656685547,
       "id": "trip_msizzid0_1p_eq7is",
       "tripNotes": {
         "practical": {
@@ -7539,7 +7539,7 @@
           "description": "Petrol"
         },
         {
-          "unitCost": 6.95,
+          "unitCost": 0,
           "notes": "",
           "description": "Indigo yard",
           "mirror": false,
@@ -7554,7 +7554,7 @@
           "description": "Cowan and Sons",
           "notes": "",
           "id": "exp_mxdex0z7_o_1fujg",
-          "unitCost": 30,
+          "unitCost": 0,
           "mirror": false,
           "rating": null
         },
@@ -7572,7 +7572,7 @@
           "rating": null,
           "id": "exp_mxdex7fx_q_rjs98",
           "mirror": false,
-          "unitCost": 507.5,
+          "unitCost": 0,
           "description": "The Spence",
           "notes": "",
           "category": "Food & Drink",
@@ -7583,14 +7583,14 @@
           "mirror": false,
           "id": "exp_mxdex8dn_r_f869h",
           "category": "Food & Drink",
-          "quantity": 3,
+          "quantity": 1,
           "notes": "",
           "description": "Prince Brassiere",
-          "unitCost": 120
+          "unitCost": 0
         },
         {
           "notes": "",
-          "unitCost": 37.5,
+          "unitCost": 0,
           "id": "exp_mxdexhk6_s_6rn4w",
           "description": "The Abbotsford Bar & Restaurant",
           "mirror": false,
@@ -7604,20 +7604,9 @@
           "category": "Food & Drink",
           "description": "The Scott",
           "mirror": false,
-          "unitCost": 117,
+          "unitCost": 0,
           "rating": null,
           "id": "exp_mxdf02y2_y_30db1"
-        },
-        {
-          "id": "exp_mxfh9n2u_4_d43ur",
-          "description": "Christmas Dec",
-          "category": "Shopping",
-          "quantity": 1,
-          "unitCost": 10,
-          "currency": "GBP",
-          "originalCost": null,
-          "exchangeRate": 1,
-          "homeCurrency": "GBP"
         }
       ],
       "hauls": [],
@@ -8611,7 +8600,7 @@
       "travelers": 2,
       "country": "United Kingdom",
       "startDate": "2026-12-04",
-      "isArchived": true,
+      "isArchived": false,
       "loungeVisits": [],
       "countryGuessed": false,
       "createdAt": 1786110350004
@@ -38030,18 +38019,6 @@
   },
   "activityLog": [
     {
-      "id": "log_mxfhadwz_6_n03li",
-      "ts": 1796781457907,
-      "action": "trip-archived",
-      "detail": "Archived \"Edinburgh\""
-    },
-    {
-      "id": "log_mxfh9n2y_5_x0axv",
-      "ts": 1796781423130,
-      "action": "expense-added",
-      "detail": "Added \"Christmas Dec\" (£10.00) to Edinburgh"
-    },
-    {
       "id": "log_mxffbtll_3_pev2z",
       "ts": 1796778165656,
       "action": "history-restored",
@@ -39228,6 +39205,18 @@
       "ts": 1794360815858,
       "action": "research-edited",
       "detail": "Updated \"Bistro Christophe\" in Brugge research"
+    },
+    {
+      "id": "log_mwbftg30_y_g27o4",
+      "ts": 1794360340908,
+      "action": "research-added",
+      "detail": "Added \"Bistro Christophe\" to Brugge research"
+    },
+    {
+      "id": "log_mwbfjicd_u_6omnu",
+      "ts": 1794359877277,
+      "action": "research-added",
+      "detail": "Added \"Poules Moules\" to Brugge research"
     }
   ]
 }
