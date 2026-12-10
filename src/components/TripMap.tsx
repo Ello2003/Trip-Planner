@@ -117,7 +117,7 @@ const PlacesResolver: React.FC<{
   const inflightRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!placesLib || !placesLib.Place || typeof placesLib.Place.searchByText !== 'function') return;
+    if (!placesLib || !placesLib.Place) return;
 
     const toResolve = planItems.filter(item => {
       if (item.lat != null && item.lng != null && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng))) {
@@ -167,6 +167,7 @@ const PlacesResolver: React.FC<{
 
   return null;
 };
+
 
 
 export const TripMap: React.FC<TripMapProps> = ({

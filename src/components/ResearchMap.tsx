@@ -120,7 +120,7 @@ const PlacesResearchResolver: React.FC<{
   const inflightRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!placesLib || !placesLib.Place || typeof placesLib.Place.searchByText !== 'function') return;
+    if (!placesLib || !placesLib.Place) return;
 
     const toResolve = researchItems.filter(item => {
       if (item.lat != null && item.lng != null && Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
@@ -171,6 +171,7 @@ const PlacesResearchResolver: React.FC<{
 
   return null;
 };
+
 
 
 export const ResearchMap: React.FC<ResearchMapProps> = ({
