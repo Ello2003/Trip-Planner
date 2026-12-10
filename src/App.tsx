@@ -646,9 +646,8 @@ export const App: React.FC = () => {
   const currentTrip = state.trips.find(t => t.id === activeTripId) || null;
   const effectiveApiKey = getGoogleMapsApiKey(state.settings);
 
-  return (
-    <APIProvider apiKey={effectiveApiKey} libraries={['places', 'marker', 'geocoding']}>
-      <div id="travel-ledger-root">
+  const appContent = (
+    <div id="travel-ledger-root">
       {quotaExceeded && (
         <div style={{
           background: '#fffbeb',
@@ -922,6 +921,7 @@ export const App: React.FC = () => {
             trip={currentTrip}
             sheets={state.sheets}
             categories={state.categories}
+            settings={state.settings}
             defaultSheet={modalPayload?.defaultSheet}
             prefill={modalPayload?.prefill}
             onClose={() => setModalType(null)}
@@ -987,6 +987,7 @@ export const App: React.FC = () => {
             trip={currentTrip}
             sheets={state.sheets}
             categories={state.categories}
+            settings={state.settings}
             existing={modalPayload.item}
             onClose={() => setModalType(null)}
             onSave={(itemData, wantLinkExpense) => {
@@ -1439,6 +1440,19 @@ export const App: React.FC = () => {
         )}
       </div>
     </div>
+  );
+
+  return effectiveApiKey ? (
+    <APIProvider
+      apiKey={effectiveApiKey}
+      libraries={['places', 'marker', 'geocoding']}
+      onError={() => {
+        window.dispatchEvent(new CustomEvent('gmp-load-error'));
+      }}
+    >
+      {appContent}
     </APIProvider>
+  ) : (
+    appContent
   );
 };

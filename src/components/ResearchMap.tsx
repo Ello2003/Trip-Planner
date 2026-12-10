@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  APIProvider,
   Map,
   AdvancedMarker,
   Pin,
   InfoWindow,
   useMap,
-  useMapsLibrary
+  useMapsLibrary,
+  useApiLoadingStatus,
+  APILoadingStatus
 } from '@vis.gl/react-google-maps';
 import { Trip, ResearchItem, Sheet, Category, Settings } from '../types';
 import { fmt } from '../utils/helpers';
 import { buildPlaceQueries, searchPlaceLatLng } from '../utils/geocodePlace';
+import { getGoogleMapsApiKey } from '../utils/mapsHelper';
 
 interface ResearchMapProps {
   trip: Trip;
@@ -88,6 +90,7 @@ const MapController: React.FC<{
       return;
     }
 
+    if (typeof google === 'undefined' || !google?.maps?.LatLngBounds) return;
     const bounds = new google.maps.LatLngBounds();
     items.forEach(pt => bounds.extend({ lat: pt.lat, lng: pt.lng }));
     map.fitBounds(bounds, { top: 60, right: 60, bottom: 60, left: 60 });
@@ -117,7 +120,7 @@ const PlacesResearchResolver: React.FC<{
   const inflightRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!placesLib || !placesLib.Place) return;
+    if (!placesLib || !placesLib.Place || typeof placesLib.Place.searchByText !== 'function') return;
 
     const toResolve = researchItems.filter(item => {
       if (item.lat != null && item.lng != null && Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
@@ -189,11 +192,32 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
   const [fitCounter, setFitCounter] = useState<number>(0);
   const [mapType, setMapType] = useState<string>('roadmap');
   const [dynamicCoords, setDynamicCoords] = useState<Record<string, { lat: number; lng: number }>>({});
+  const apiStatus = useApiLoadingStatus();
+  const [sdkLoadFailed, setSdkLoadFailed] = useState(false);
 
-  const effectiveApiKey =
-    (settings.mapsApiKey && settings.mapsApiKey.trim()) ||
-    ((import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY as string) ||
-    'AIzaSyDfTzJ7tBx6hSWdH0Rr3gKReY82MnT-O6w';
+  const effectiveApiKey = getGoogleMapsApiKey(settings);
+
+  useEffect(() => {
+    setSdkLoadFailed(false);
+  }, [effectiveApiKey]);
+
+  useEffect(() => {
+    const markFailed = () => setSdkLoadFailed(true);
+    window.addEventListener('gmp-load-error', markFailed);
+    window.addEventListener('gmp-quota-exceeded', markFailed);
+    return () => {
+      window.removeEventListener('gmp-load-error', markFailed);
+      window.removeEventListener('gmp-quota-exceeded', markFailed);
+    };
+  }, []);
+
+  const isMapError =
+    sdkLoadFailed ||
+    apiStatus === APILoadingStatus.FAILED ||
+    apiStatus === APILoadingStatus.AUTH_FAILURE;
+  const isMapLoading =
+    !isMapError &&
+    (apiStatus === APILoadingStatus.LOADING || apiStatus === APILoadingStatus.NOT_LOADED);
 
   // Base city center for this trip
   const defaultCenter = useMemo<{ lat: number; lng: number }>(() => {
@@ -668,8 +692,43 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
       </div>
 
       {/* Map Viewport Area */}
-      <div style={{ position: 'relative', width: '100%', height: isExpanded ? '580px' : '410px' }}>
-        <Map
+      <div style={{ position: 'relative', width: '100%', height: isMapError ? 'auto' : (isExpanded ? '580px' : '410px') }}>
+        {isMapError ? (
+          <div style={{ padding: '28px 20px', textAlign: 'center', background: 'var(--paper)' }}>
+            <div style={{ fontSize: '24px', marginBottom: '8px' }}>🗺️</div>
+            <h4 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '15px' }}>
+              Google Maps Temporarily Unavailable
+            </h4>
+            <p style={{ color: 'var(--ink-soft)', maxWidth: '460px', margin: '0 auto 14px', fontSize: '12.5px', lineHeight: 1.5 }}>
+              {apiStatus === APILoadingStatus.AUTH_FAILURE
+                ? 'Google Maps rejected this API key or domain referrer restriction. Your researched places remain accessible below.'
+                : 'Unable to load the interactive map right now. Check your network connection, API key settings, or quota—your researched places remain accessible below.'}
+            </p>
+            <button type="button" className="btn-ghost btn-sm" onClick={onOpenMapSettings}>
+              Configure Maps Key
+            </button>
+          </div>
+        ) : (
+          <>
+            {isMapLoading && (
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'var(--paper)',
+                  color: 'var(--ink-soft)',
+                  fontSize: '13px',
+                  fontFamily: 'var(--font-mono)'
+                }}
+              >
+                Loading interactive map…
+              </div>
+            )}
+            <Map
             mapId="DEMO_MAP_ID"
             defaultCenter={defaultCenter}
             defaultZoom={13}
@@ -923,6 +982,8 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               </InfoWindow>
             )}
           </Map>
+          </>
+        )}
       </div>
 
       {/* Quick Place Strip Carousel */}

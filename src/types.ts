@@ -297,6 +297,7 @@ export interface Trip {
   ownerId?: string;
   homeCurrency?: string;
   defaultExpenseCurrency?: string;
+  readinessExcludedChecks?: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -394,7 +395,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.24.2';
+export const APP_VERSION = '1.26.0';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
