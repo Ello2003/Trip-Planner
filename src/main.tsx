@@ -2,7 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { FirebaseProvider } from './context/FirebaseContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
+import './utility-bridge.css';
 import './editorial.css';
 import './mobile.css';
 import './dnd.css';
@@ -76,8 +78,10 @@ window.addEventListener(
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <FirebaseProvider>
-      <App />
-    </FirebaseProvider>
+    <ErrorBoundary>
+      <FirebaseProvider>
+        <App />
+      </FirebaseProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );
