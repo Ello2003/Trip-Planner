@@ -4,6 +4,17 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.26.1] - 2026-12-14
+
+### Changed
+- release: Travel Ledger v1.32.0 core entrypoints and shell components
+- release: Travel Ledger v1.32.0 package and build config from upload
+- chore: import workflow for Travel Ledger v1.32.0 upload
+- fix: restore firebase-applet-config.json so Pages build succeeds
+- Update .DS_Store Touched: CI workflows, Changelog, Dependencies, Maintenance scripts, .DS_Store, App shell, atelier_leather_luggage_1796902099231.jpg, dest…
+
+---
+
 ## [1.24.2] - 2026-12-09
 
 ### Changed

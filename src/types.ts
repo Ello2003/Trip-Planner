@@ -395,7 +395,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.26.0';
+export const APP_VERSION = '1.26.1';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -457,6 +457,7 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.26.1': 'release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload; fix: restore firebase-applet-config.json so Pages build succeeds; Update .DS_Store Touched: CI workflows, Changelog, Dependencies, Maintenance scripts, .DS_Store, App shell, atelier_leather_luggage_1796902099231.jpg, dest…',
   '1.24.2': 'chore: restore pre-regression snapshot (1.25.12) via workflow; fix: simplify Pages deploy (no npm cache, force gh-pages); fix: deploy built dist to gh-pages so the site loads Touched: CI workflows.',
   '1.24.1': 'chore: in-app CHANGELOG 1.24.0 entry; Document owner-controlled preservation exports; Keep trip workspace capabilities on updated PR branch; Implement TP01 preservation roadmap foundations; Restore original TripDetailView formatting (detail-header, tab-bar, figs) Touched: Dependencies, App shell, DashboardView.tsx, Header.tsx, Modals.tsx, Trip detail / tabs, TripMap.tsx, Cloud / Firebase context.',
   '1.25.12': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.',
