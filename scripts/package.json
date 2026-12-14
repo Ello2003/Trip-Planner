@@ -1,0 +1,38 @@
+{
+  "name": "travel-ledger",
+  "private": true,
+  "version": "1.32.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "tsc && vite build",
+    "lint": "tsc --noEmit",
+    "test:preservation": "node --experimental-strip-types --test tests/preservation.test.ts",
+    "test:maps": "node --experimental-strip-types --test tests/mapsResilience.test.ts",
+    "test:reservations": "node --experimental-strip-types --test tests/reservations.test.ts",
+    "test:traveller": "node --experimental-strip-types --test tests/travellerServices.test.ts",
+    "test:planning": "node --experimental-strip-types --test tests/prompt5Planning.test.ts",
+    "test:prompt6": "node --experimental-strip-types --test tests/prompt6AtlasFinanceJournalArchive.test.ts",
+    "test:prompt7": "node --experimental-strip-types --test tests/prompt7PersonalIntelligence.test.ts",
+    "test:prompt8": "node --experimental-strip-types --test tests/prompt8FinalAcceptance.test.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@vis.gl/react-google-maps": "^1.10.1",
+    "fflate": "^0.8.4",
+    "firebase": "^13.1.0",
+    "lucide-react": "^1.16.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.2.0"
+  }
+}
