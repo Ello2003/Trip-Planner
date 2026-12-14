@@ -1,0 +1,56 @@
+name: Import v1.32.0 upload and deploy
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'import/**'
+      - '.github/workflows/import-v132.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  import-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and extract latest upload
+        run: |
+          set -e
+          cat import/part-*.b64 > /tmp/ledger.b64
+          python3 - <<'PY'
+          import base64, tarfile, io, pathlib
+          b64 = pathlib.Path('/tmp/ledger.b64').read_text()
+          data = base64.b64decode(b64)
+          with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
+              tar.extractall('.')
+          print('extracted ok')
+          PY
+          test -f firebase-applet-config.json
+          test -f package.json
+          sed -i '/firebase-applet-config.json/d' .gitignore || true
+          grep '"version"' package.json | head -1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - name: Build
+        run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll && head -20 dist/index.html
+      - name: Deploy gh-pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true
+      - name: Commit source onto main
+        run: |
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add -A
+          git commit -m "release: import Travel Ledger v1.32.0 from upload" || echo nochange
+          git push origin HEAD:main || true
