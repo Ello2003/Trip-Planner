@@ -1,12 +1,10 @@
-import { Settings } from '../types';
-
-export const PROVISIONED_MAPS_DEMO_KEY = 'AIzaSyDfTzJ7tBx6hSWdH0Rr3gKReY82MnT-O6w';
+import type { Settings } from '../types';
 
 /**
  * Returns the effective Google Maps API Key prioritizing user custom key,
- * followed by environment variable, followed by the provisioned Cloud Demo Key.
+ * followed by environment variable. Returns empty string if not configured.
  */
-export function getGoogleMapsApiKey(settings?: Settings): string {
+export function getGoogleMapsApiKey(settings?: Partial<Settings>): string {
   if (settings?.mapsApiKey && settings.mapsApiKey.trim().length > 0) {
     return settings.mapsApiKey.trim();
   }
@@ -14,7 +12,7 @@ export function getGoogleMapsApiKey(settings?: Settings): string {
   if (envKey && typeof envKey === 'string' && envKey.trim().length > 0) {
     return envKey.trim();
   }
-  return PROVISIONED_MAPS_DEMO_KEY;
+  return '';
 }
 
 export interface ResolvedPlace {
@@ -37,6 +35,8 @@ export function ensureGoogleMapsLoaded(apiKey?: string): Promise<void> {
   if (loadPromise) return loadPromise;
 
   const key = apiKey || getGoogleMapsApiKey();
+  if (!key) return Promise.resolve();
+
   loadPromise = new Promise<void>((resolve) => {
     // If Google Maps is being loaded by APIProvider or existing tag, poll until ready
     const existing = document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]');
@@ -62,6 +62,7 @@ export function ensureGoogleMapsLoaded(apiKey?: string): Promise<void> {
     script.onload = () => resolve();
     script.onerror = () => {
       console.warn('Google Maps script failed to load, falling back to network geocoder');
+      loadPromise = null;
       resolve();
     };
     document.head.appendChild(script);

@@ -43,10 +43,12 @@ export function buildPlaceQueries(parts: {
  * placesLib must be the result of useMapsLibrary('places') with Place available.
  */
 export async function searchPlaceLatLng(
-  placesLib: { Place: any },
+  placesLib: { Place?: any } | null | undefined,
   queries: string[]
 ): Promise<LatLng | null> {
-  if (!placesLib?.Place || !queries.length) return null;
+  if (!placesLib?.Place || typeof placesLib.Place.searchByText !== 'function' || !queries.length) {
+    return null;
+  }
 
   for (const textQuery of queries) {
     try {

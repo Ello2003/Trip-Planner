@@ -719,6 +719,7 @@ export const PlanItemModal: React.FC<{
   trip: Trip;
   sheets: Sheet[];
   categories: Category[];
+  settings?: Settings;
   existing?: PlanItem | null;
   defaultSheet?: string;
   prefill?: any;
@@ -728,6 +729,7 @@ export const PlanItemModal: React.FC<{
   trip,
   sheets,
   categories,
+  settings,
   existing,
   defaultSheet,
   prefill,
@@ -755,7 +757,8 @@ export const PlanItemModal: React.FC<{
     setIsLocating(true);
     setLocationFeedback(null);
     try {
-      const results = await searchPlaceOrAddress(q, undefined, trip.name);
+      const apiKey = getGoogleMapsApiKey(settings);
+      const results = await searchPlaceOrAddress(q, apiKey, trip.name);
       if (results.length > 0) {
         const best = results[0];
         setLocation(`${best.name ? best.name + ', ' : ''}${best.address} (${best.lat.toFixed(5)}, ${best.lng.toFixed(5)})`);
@@ -3012,30 +3015,36 @@ export const SettingsModal: React.FC<{
                   <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>
                     🗺️ Google Maps API Key
                   </span>
-                  <span
-                    style={{
-                      fontSize: '10px',
-                      fontFamily: 'var(--font-mono)',
-                      padding: '2px 6px',
-                      borderRadius: '3px',
-                      background: form.mapsApiKey ? 'var(--brass-soft)' : '#e6f4ea',
-                      color: form.mapsApiKey ? 'var(--brass-dark)' : '#137333',
-                      border: '1px solid var(--paper-edge)'
-                    }}
-                  >
-                    {form.mapsApiKey ? 'Custom Key Active' : 'Cloud Demo Key Provisioned'}
-                  </span>
+                  {(() => {
+                    const hasCustom = !!(form.mapsApiKey && form.mapsApiKey.trim().length > 0);
+                    const hasAny = hasCustom || !!getGoogleMapsApiKey();
+                    return (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontFamily: 'var(--font-mono)',
+                          padding: '2px 6px',
+                          borderRadius: '3px',
+                          background: hasCustom ? 'var(--brass-soft)' : hasAny ? '#e6f4ea' : 'var(--paper-edge)',
+                          color: hasCustom ? 'var(--brass-dark)' : hasAny ? '#137333' : 'var(--ink-soft)',
+                          border: '1px solid var(--paper-edge)'
+                        }}
+                      >
+                        {hasCustom ? 'Custom Key Active' : hasAny ? 'Env Key Active' : 'Not Configured'}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="field" style={{ margin: 0 }}>
                   <input
                     type="text"
-                    placeholder="AIzaSy… (Leave empty to use built-in Google Cloud Demo Key)"
+                    placeholder="AIzaSy… (Enter custom key or leave empty to use VITE_GOOGLE_MAPS_API_KEY)"
                     value={form.mapsApiKey || ''}
                     onChange={e => setForm(prev => ({ ...prev, mapsApiKey: e.target.value }))}
                     style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}
                   />
-                  <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '4px' }}>
-                    Google Maps Platform with Places, Geocoding, and AdvancedMarker is pre-configured.
+                  <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '4px', lineHeight: 1.45 }}>
+                    Optional: enables interactive Maps JavaScript API, Places API (New), and Geocoding. Restrict any browser key by HTTP referrer and permitted APIs in Google Cloud Console.
                   </div>
                 </div>
               </div>
@@ -3267,7 +3276,7 @@ export const MapSettingsModal: React.FC<{
         />
       </div>
       <p style={{ fontSize: '12px', color: 'var(--ink-soft)', lineHeight: 1.5 }}>
-        Free to create in Google Cloud Console. Enable Maps JavaScript API and Places API. The key is saved in this browser only.
+        Enable Maps JavaScript API and Places API (New) (plus Geocoding if needed) in Google Cloud Console. Restrict the key by HTTP referrer and permitted APIs, and note that usage above free-tier quotas can incur Cloud billing charges. Or set <code>VITE_GOOGLE_MAPS_API_KEY</code> in <code>.env.local</code>. Saved in this browser only.
       </p>
       <div className="modal-actions">
         <button type="button" className="btn-ghost" onClick={onClose}>

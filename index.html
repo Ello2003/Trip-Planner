@@ -3,10 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trip Planner</title>
-    <meta name="description" content="Tactile travel budget, expense tracker, itinerary planner, and research notebook with multi-currency support, boarding-pass dashboard, and backup sync." />
-    <meta property="og:title" content="Trip Planner" />
-    <meta property="og:description" content="Tactile travel budget, expense tracker, itinerary planner, and research notebook with multi-currency support, boarding-pass dashboard, and backup sync." />
+    <title>Trip Planner — Travel Command Centre</title>
+    <meta name="description" content="A cohesive, premium travel-planning application with an editorial-command visual identity." />
+    <meta property="og:title" content="Trip Planner — Travel Command Centre" />
+    <meta property="og:description" content="A cohesive, premium travel-planning application with an editorial-command visual identity." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      (function() {
+        function isCrossOriginScriptError(msg, filename) {
+          if (msg !== 'Script error.') return false;
+          if (!filename) return true;
+          try {
+            return String(filename).indexOf(window.location.origin) !== 0;
+          } catch (_) {
+            return true;
+          }
+        }
+        function isMapsScriptTarget(target) {
+          return !!(target && target.tagName === 'SCRIPT' && target.src && String(target.src).indexOf('maps.googleapis.com') !== -1);
+        }
+        window.addEventListener('error', function(event) {
+          if (isMapsScriptTarget(event.target)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.dispatchEvent(new CustomEvent('gmp-load-error'));
+            return true;
+          }
+          if (isCrossOriginScriptError(event.message, event.filename)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+        window.onerror = function(message, source) {
+          if (isCrossOriginScriptError(message, source)) {
+            return true;
+          }
+          return false;
+        };
+        window.addEventListener('unhandledrejection', function(event) {
+          var reason = event.reason;
+          var msg = (reason && reason.message) || String(reason || '');
+          if (
+            msg === 'Script error.' ||
+            msg.indexOf('Google Maps') !== -1 ||
+            msg.indexOf('maps.googleapis.com') !== -1 ||
+            msg.indexOf('OverQuotaMapError') !== -1
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.dispatchEvent(new CustomEvent('gmp-load-error'));
+          }
+        }, true);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

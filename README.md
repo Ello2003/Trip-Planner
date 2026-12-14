@@ -32,3 +32,12 @@ A tactile, vintage-styled travel ledger, budget planner, expense log, and itiner
   - Export & Import JSON backups.
   - Two-way GitHub Sync (Push & Pull) with personal access token and conflict detection.
   - Trash can with 90-day retention and restore functionality.
+
+## Google Maps Platform Configuration
+
+Interactive Itinerary and Research maps use `@vis.gl/react-google-maps` with **Maps JavaScript API**, **Places API (New)**, and **Geocoding**.
+
+1. Copy `.env.example` to `.env.local` (which is excluded from Git) and set `VITE_GOOGLE_MAPS_API_KEY`, or configure a key per-browser in **Settings → Display & Maps**.
+2. **Browser Key Exposure & Restrictions:** Any `VITE_*` variable is bundled into client-side JavaScript and visible in the browser. Always restrict your API key in Google Cloud Console by **HTTP referrer** (allowing only your local/app origins) and **API restrictions** (Maps JavaScript API, Places API (New), Geocoding API).
+3. **Cost Control & Fallback:** The app starts and works cleanly without a Maps key configured (showing a helpful setup prompt and keeping all non-map planning, budget, notes, and OpenStreetMap fallback lookups available). Google Maps Platform usage beyond free-tier allowances can incur charges on your Google Cloud billing account.
+

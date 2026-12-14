@@ -1,3 +1,8 @@
 node_modules/
 dist/
 .DS_Store
+.env
+.env.local
+.env.*.local
+firebase-applet-config.json
+.gmp_cache/
