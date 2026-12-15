@@ -13,129 +13,51 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Patch App.tsx to use githubUserError
+      - name: Python string replace on App.tsx
         run: |
           set -euo pipefail
           python3 << 'PY'
           from pathlib import Path
           p = Path('src/App.tsx')
           t = p.read_text(encoding='utf-8')
-          old_import = """import {
-  githubConfigured,
-  githubPushRemote,
-  githubFetchRemote
-} from './utils/githubSync';"""
-          new_import = """import {
-  githubConfigured,
-  githubPushRemote,
-  githubFetchRemote,
-  githubUserError
-} from './utils/githubSync';"""
           if 'githubUserError' not in t:
-              if old_import not in t:
-                  raise SystemExit('import block not found')
-              t = t.replace(old_import, new_import, 1)
-
-          old_push = """  const handleGithubPush = async () => {
-            try {
-              setSyncStatus({ kind: 'syncing', text: 'Pushing…' });
-              await githubPushRemote(state);
-              setSyncStatus({ kind: '', text: 'Pushed successfully' });
-              showToast('Pushed to GitHub');
-            } catch (err: any) {
-              setSyncStatus({ kind: 'error', text: 'Push failed' });
-              showToast('Push failed');
-            }
-  };"""
-          new_push = """  const handleGithubPush = async () => {
-            try {
-              setSyncStatus({ kind: 'syncing', text: 'Pushing…' });
-              const sha = await githubPushRemote(state);
-              updateState(prev => ({
-                ...prev,
-                settings: {
-                  ...prev.settings,
-                  githubSha: sha,
-                  githubLastSyncAt: Date.now()
-                }
-              }));
-              setSyncStatus({ kind: '', text: 'Pushed successfully' });
-              showToast('Pushed to GitHub');
-            } catch (err: any) {
-              const msg = githubUserError('push', err);
-              console.error('GitHub push failed', err);
-              setSyncStatus({ kind: 'error', text: msg });
-              showToast(msg);
-            }
-  };"""
-          if old_push in t:
-              t = t.replace(old_push, new_push, 1)
-          elif "showToast('Push failed')" in t:
               t = t.replace(
-                  """            } catch (err: any) {
-              setSyncStatus({ kind: 'error', text: 'Push failed' });
-              showToast('Push failed');
-            }""",
-                  """            } catch (err: any) {
-              const msg = githubUserError('push', err);
-              console.error('GitHub push failed', err);
-              setSyncStatus({ kind: 'error', text: msg });
-              showToast(msg);
-            }""",
+                  "githubFetchRemote\n} from './utils/githubSync';",
+                  "githubFetchRemote,\n  githubUserError\n} from './utils/githubSync';",
                   1,
               )
-          else:
-              print('push handler pattern not exact; trying flexible replace')
-
-          old_pull = """  const handleGithubPull = async () => {
-    try {
-      setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
-      const pulled = await pullGithubRemote();
-      if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
-    } catch (_) {
-      setSyncStatus({ kind: 'error', text: 'Pull failed' });
-      showToast('Pull failed');
-    }
-  };"""
-          new_pull = """  const handleGithubPull = async () => {
-    try {
-      setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
-      const pulled = await pullGithubRemote();
-      if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
-    } catch (err: any) {
-      const msg = githubUserError('pull', err);
-      console.error('GitHub pull failed', err);
-      setSyncStatus({ kind: 'error', text: msg });
-      showToast(msg);
-    }
-  };"""
-          if old_pull in t:
-              t = t.replace(old_pull, new_pull, 1)
-          elif "showToast('Pull failed')" in t:
-              t = t.replace(
-                  """    } catch (_) {
-      setSyncStatus({ kind: 'error', text: 'Pull failed' });
-      showToast('Pull failed');
-    }""",
-                  """    } catch (err: any) {
-      const msg = githubUserError('pull', err);
-      console.error('GitHub pull failed', err);
-      setSyncStatus({ kind: 'error', text: msg });
-      showToast(msg);
-    }""",
-                  1,
-              )
-
-          # Auto-sync status text
+          t = t.replace(
+              "setSyncStatus({ kind: 'error', text: 'Push failed' });",
+              "setSyncStatus({ kind: 'error', text: githubUserError('push', err) });",
+          )
+          t = t.replace(
+              "showToast('Push failed');",
+              "console.error('GitHub push failed', err); showToast(githubUserError('push', err));",
+          )
           t = t.replace(
               "text: err.message === 'github-auth-failed' ? 'Sync failed: check token' : 'Sync failed'",
               "text: githubUserError('push', err)",
           )
-
+          t = t.replace(
+              """    } catch (_) {
+      setSyncStatus({ kind: 'error', text: 'Pull failed' });
+      showToast('Pull failed');
+    }""",
+              """    } catch (err: any) {
+      const msg = githubUserError('pull', err);
+      console.error('GitHub pull failed', err);
+      setSyncStatus({ kind: 'error', text: msg });
+      showToast(msg);
+    }""",
+          )
+          # fallback if catch (_) pattern differs
+          t = t.replace("setSyncStatus({ kind: 'error', text: 'Pull failed' });", "setSyncStatus({ kind: 'error', text: githubUserError('pull', err) });")
+          t = t.replace("showToast('Pull failed');", "showToast(githubUserError('pull', err));")
+          t = t.replace('} catch (_) {\n      setSyncStatus({ kind: \'error\', text: githubUserError(\'pull\', err) });', '} catch (err: any) {\n      setSyncStatus({ kind: \'error\', text: githubUserError(\'pull\', err) });')
           p.write_text(t)
-          print('patched App.tsx')
-          if 'githubUserError' not in p.read_text():
-              raise SystemExit('githubUserError missing after patch')
+          assert 'githubUserError' in t
+          assert "showToast('Push failed')" not in t
+          print('OK')
           PY
           git config user.name "Ello2003"
           git config user.email "graeme.crazydiamond@gmail.com"
