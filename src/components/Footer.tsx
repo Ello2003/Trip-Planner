@@ -72,7 +72,7 @@ export const Footer: React.FC<FooterProps> = ({
         <>
           <span className="footer-sep">·</span>
           <button className="footer-link" onClick={onOpenSettings}>
-            ⚙️ Settings
+            Settings
           </button>
         </>
       )}
