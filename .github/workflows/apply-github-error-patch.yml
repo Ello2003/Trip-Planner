@@ -1,0 +1,42 @@
+name: Apply GitHub error message patch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'import/app-github-errors.patch'
+      - '.github/workflows/apply-github-error-patch.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          git apply --whitespace=nowarn import/app-github-errors.patch || git apply -3 --whitespace=nowarn import/app-github-errors.patch
+          grep -q githubUserError src/App.tsx
+          ! grep -q "showToast('Push failed')" src/App.tsx
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add src/App.tsx
+          git commit -m "fix: surface real GitHub push/pull errors in toast and status" || echo nochange
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true
