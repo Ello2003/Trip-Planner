@@ -118,7 +118,7 @@ export const InlineText: React.FC<InlineTextProps> = ({
         {value}
       </span>
       <button type="button" className="inline-edit-btn" onClick={start} title="Rename" aria-label={`Rename ${value}`}>
-        ✎
+        Edit
       </button>
       {notice && <span className="inline-edit-error">{notice}</span>}
     </span>
