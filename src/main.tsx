@@ -8,6 +8,7 @@ import './utility-bridge.css';
 import './editorial.css';
 import './mobile.css';
 import './dnd.css';
+import './mono-icons.css';
 
 (window as any).gm_authFailure = () => {
   window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));

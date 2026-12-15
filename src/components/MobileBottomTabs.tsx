@@ -1,15 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  CalendarDays,
+  Wallet,
+  Search,
+  Backpack,
+  BarChart3,
+  Check,
+  FileText,
+  Shirt,
+  ShoppingBag
+} from 'lucide-react';
 
-const TAB_META: Record<string, { label: string; icon: string }> = {
-  plan:     { label: 'Plan',     icon: '🗓️' },
-  budget:   { label: 'Budget',   icon: '£' },
-  research: { label: 'Research', icon: '🔍' },
-  packing:  { label: 'Packing',  icon: '🎒' },
-  charts:   { label: 'Charts',   icon: '📊' },
-  posttrip: { label: 'Visited',  icon: '✓' },
-  notes:    { label: 'Notes',    icon: '📝' },
-  attire:   { label: 'Attire',   icon: '👔' },
-  hauls:    { label: 'Hauls',    icon: '🛍️' },
+const TAB_META: Record<string, { label: string; Icon: React.ComponentType<{ size?: number; strokeWidth?: number }> }> = {
+  plan:     { label: 'Plan',     Icon: CalendarDays },
+  budget:   { label: 'Budget',   Icon: Wallet },
+  research: { label: 'Research', Icon: Search },
+  packing:  { label: 'Packing',  Icon: Backpack },
+  charts:   { label: 'Charts',   Icon: BarChart3 },
+  posttrip: { label: 'Visited',  Icon: Check },
+  notes:    { label: 'Notes',    Icon: FileText },
+  attire:   { label: 'Attire',   Icon: Shirt },
+  hauls:    { label: 'Hauls',    Icon: ShoppingBag },
 };
 
 interface MobileBottomTabsProps {
@@ -44,7 +55,9 @@ export const MobileBottomTabs: React.FC<MobileBottomTabsProps> = ({ tabs, active
       aria-label="Trip sections"
     >
       {tabs.map(key => {
-        const meta = TAB_META[key] || { label: key, icon: '•' };
+        const meta = TAB_META[key];
+        const Icon = meta?.Icon;
+        const label = meta?.label || key;
         return (
           <button
             key={key}
@@ -52,8 +65,10 @@ export const MobileBottomTabs: React.FC<MobileBottomTabsProps> = ({ tabs, active
             className={`m-tab ${active === key ? 'active' : ''}`}
             onClick={() => onChange(key)}
           >
-            <span className="m-icon" aria-hidden="true">{meta.icon}</span>
-            <span>{meta.label}</span>
+            <span className="m-icon" aria-hidden="true">
+              {Icon ? <Icon size={16} strokeWidth={1.75} /> : null}
+            </span>
+            <span>{label}</span>
           </button>
         );
       })}
