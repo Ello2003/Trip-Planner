@@ -1,0 +1,86 @@
+name: Record version notes in types CHANGELOG
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semver e.g. 1.32.1
+        required: true
+      notes:
+        description: One-line CHANGELOG entry for in-app Version History
+        required: true
+  push:
+    paths:
+      - 'package.json'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync APP_VERSION and in-app CHANGELOG from package.json / notes
+        run: |
+          set -euo pipefail
+          VER=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
+          NOTES='Monochrome UI icon scheme: mobile tabs use Lucide stroke icons (ink/brass); decorative emoji removed site-wide from dashboard, trip chrome, modals, maps, and actions; currency/country flags and star ratings retained; mono-icons.css enforces currentColor strokes.'
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER='${{ github.event.inputs.version }}'
+            NOTES='${{ github.event.inputs.notes }}'
+          fi
+          python3 << PY
+          from pathlib import Path
+          import re
+          ver = '''$VER'''
+          notes = '''$NOTES'''.replace("'", "\\'")
+          p = Path('src/types.ts')
+          t = p.read_text(encoding='utf-8')
+          t = re.sub(r"export const APP_VERSION = '[^']+';", f"export const APP_VERSION = '{ver}';", t, count=1)
+          # Insert CHANGELOG entry if missing
+          key = f"'{ver}':"
+          if key not in t:
+              marker = 'export const CHANGELOG: Record<string, string> = {'
+              idx = t.index(marker) + len(marker)
+              t = t[:idx] + f"\n  '{ver}': '{notes}'," + t[idx:]
+          p.write_text(t)
+          print('APP_VERSION', ver)
+          PY
+          # Keep CHANGELOG.md header in sync if missing this version
+          if ! grep -q "\[${VER}\]" CHANGELOG.md 2>/dev/null; then
+            python3 << PY
+          from pathlib import Path
+          from datetime import date
+          ver = '''$VER'''
+          notes = '''$NOTES'''
+          cl = Path('CHANGELOG.md')
+          body = cl.read_text(encoding='utf-8') if cl.exists() else '# Changelog\n\n'
+          block = f"\n## [{ver}] - {date.today().isoformat()}\n\n### Changed\n- {notes}\n\n"
+          if '---' in body:
+              a,b = body.split('---', 1)
+              body = a + '---' + block + b
+          else:
+              body = body + block
+          cl.write_text(body)
+          PY
+          fi
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add src/types.ts package.json CHANGELOG.md
+          git commit -m "chore: bump version to ${VER}" -m "${NOTES}" || echo nochange
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true
