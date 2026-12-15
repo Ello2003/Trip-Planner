@@ -1122,7 +1122,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.32.1';
+export const APP_VERSION = '1.32.2';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -1188,6 +1188,7 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.32.2': 'Monochrome UI icon scheme: mobile tabs use Lucide stroke icons (ink/brass); decorative emoji removed site-wide from dashboard, trip chrome, modals, maps, and actions; currency/country flags and star ratings retained; mono-icons.css enforces currentColor strokes.',
   '1.32.1': 'Monochrome UI icon scheme: mobile tabs use Lucide stroke icons (ink/brass); decorative emoji removed site-wide from dashboard, trip chrome, modals, maps, and actions; currency/country flags and star ratings retained; mono-icons.css enforces currentColor strokes.',
   '1.32.0': 'Final Programme Completion & Release Acceptance: hardened offline-capable Cloud Synchronisation engine with persistent pending-write queue, truthful 7-state sync status, optimistic concurrency detection, and interactive Sync Conflict Resolution Modal (Keep Local, Use Cloud, Keep Both); strict external URL protocol sanitization across all 7 user-link surfaces; credential stripping on JSON, ZIP, GitHub, and Firestore backup/sync exports; pre-restore read-only ZIP archive validation and 17-domain Data Integrity Audit; Editorial-command React ErrorBoundary with credential-safe emergency export; memoised cross-workspace selectors; and full 48-requirement programme verification.',
   '1.31.0': 'Personal Travel Intelligence, Discover & Research, Travel Profile & Wallet, and Cross-Application Intelligence: structured Traveller Preferences with explicit vs inferred separation and zero silent promotion; Personal Travel Insights analytics with small-sample disclosures; unified Travel Wallet integrating documents, loyalty memberships, insurance/emergency contacts, and contextual Trip Wallet with strict privacy masking; Discover & Research library with 13 domains, collections, folders, saved searches, evidence/source quality tracking, lifecycle workflow, side-by-side comparison matrix, and research-to-trip promotion without fabricating reservations; 6-tier evidence-classified Travel Assistant with confirmation-gated multi-workspace actions and persisted threads; Cross-Application Intelligence Engine with deduplicated consolidated warnings and user-controlled rule-based automation; enhanced Command Centre, category-filtered privacy-safe Global Search & Command Palette; and ZIP v6 full backup/restore.',
