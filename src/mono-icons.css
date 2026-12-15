@@ -1,9 +1,8 @@
-/* Monochrome icon scheme site-wide. Currency/country flags are unchanged. */
+/* Monochrome icon scheme. Currency/country flags unchanged. */
 #travel-ledger-root svg.lucide,
 #travel-ledger-root .m-icon svg,
 #travel-ledger-root .shell-icon svg,
-#travel-ledger-root .rail-nav-icon svg,
-#travel-ledger-root .pass-meta-icon svg {
+#travel-ledger-root .rail-nav-icon svg {
   color: currentColor;
   stroke: currentColor;
   fill: none;
@@ -18,14 +17,8 @@
   line-height: 1;
 }
 #travel-ledger-root .m-tab.active .m-icon,
-#travel-ledger-root .shell-tab.active .shell-icon,
-#travel-ledger-root button.active .icon-mono {
+#travel-ledger-root .shell-tab.active .shell-icon {
   color: var(--brass-dark, #99733e);
 }
-#travel-ledger-root .btn-primary .icon-mono,
-#travel-ledger-root .shell-fab-circle svg {
-  color: inherit;
-}
-#travel-ledger-root .mobile-bottom-tabs .m-tab .m-icon svg {
-  display: block;
-}
+#travel-ledger-root .shell-fab-circle svg { color: inherit; }
+#travel-ledger-root .mobile-bottom-tabs .m-tab .m-icon svg { display: block; }
