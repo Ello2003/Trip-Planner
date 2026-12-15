@@ -4,6 +4,17 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.26.3] - 2026-12-15
+
+### Changed
+- fix: add utility-bridge.css stub so main.tsx CSS import resolves
+- fix: add ErrorBoundary and security utils so Pages build can resolve main.tsx imports
+- release: Travel Ledger v1.32.0 core entrypoints and shell components
+- release: Travel Ledger v1.32.0 package and build config from upload
+- chore: import workflow for Travel Ledger v1.32.0 upload Touched: utility-bridge.css.
+
+---
+
 ## [1.26.2] - 2026-12-15
 
 ### Changed

@@ -395,7 +395,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.26.2';
+export const APP_VERSION = '1.26.3';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -457,6 +457,7 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.26.3': 'fix: add utility-bridge.css stub so main.tsx CSS import resolves; fix: add ErrorBoundary and security utils so Pages build can resolve main.tsx imports; release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload Touched: utility-bridge.css.',
   '1.26.2': 'fix: add ErrorBoundary and security utils so Pages build can resolve main.tsx imports; release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload; fix: restore firebase-applet-config.json so Pages build succeeds Touched: ErrorBoundary.tsx, security.ts.',
   '1.26.1': 'release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload; fix: restore firebase-applet-config.json so Pages build succeeds; Update .DS_Store Touched: CI workflows, Changelog, Dependencies, Maintenance scripts, .DS_Store, App shell, atelier_leather_luggage_1796902099231.jpg, dest…',
   '1.24.2': 'chore: restore pre-regression snapshot (1.25.12) via workflow; fix: simplify Pages deploy (no npm cache, force gh-pages); fix: deploy built dist to gh-pages so the site loads Touched: CI workflows.',
