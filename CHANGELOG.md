@@ -4,6 +4,17 @@ All notable changes to the **Travel Ledger** project are documented here.
 
 ---
 
+## [1.26.2] - 2026-12-15
+
+### Changed
+- fix: add ErrorBoundary and security utils so Pages build can resolve main.tsx imports
+- release: Travel Ledger v1.32.0 core entrypoints and shell components
+- release: Travel Ledger v1.32.0 package and build config from upload
+- chore: import workflow for Travel Ledger v1.32.0 upload
+- fix: restore firebase-applet-config.json so Pages build succeeds Touched: ErrorBoundary.tsx, security.ts.
+
+---
+
 ## [1.26.1] - 2026-12-14
 
 ### Changed
