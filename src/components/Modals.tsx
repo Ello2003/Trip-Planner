@@ -2676,8 +2676,11 @@ export const SettingsModal: React.FC<{
   onOpenBackupManager?: () => void;
   onExportBackup?: () => void;
   onImportBackup?: (file: File) => void;
+  onExportZipArchive?: () => void;
+  onRestoreZipArchive?: (file: File) => void;
   onOpenTrash?: () => void;
   onOpenActivityLog?: () => void;
+  onManageCategories?: () => void;
   githubConfigured?: boolean;
   onGithubPush?: () => void;
   onGithubPull?: () => void;
@@ -2690,15 +2693,19 @@ export const SettingsModal: React.FC<{
   onOpenBackupManager,
   onExportBackup,
   onImportBackup,
+  onExportZipArchive,
+  onRestoreZipArchive,
   onOpenTrash,
   onOpenActivityLog,
+  onManageCategories,
   githubConfigured: gitReady,
   onGithubPush,
   onGithubPull
 }) => {
   const [form, setForm] = useState<Settings>({ ...settings });
   const importInputRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState<'passes' | 'display' | 'currency' | 'cloud'>('passes');
+  const zipInputRef = useRef<HTMLInputElement>(null);
+  const [activeTab, setActiveTab] = useState<'passes' | 'display' | 'planning' | 'intelligence' | 'currency' | 'cloud'>('passes');
 
   const handleToggle = (key: keyof Settings) => {
     setForm(prev => ({ ...prev, [key]: !prev[key] }));
@@ -2873,6 +2880,7 @@ export const SettingsModal: React.FC<{
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             borderBottom: '1px solid var(--line)',
             gap: '4px',
             paddingBottom: '2px'
@@ -2881,6 +2889,8 @@ export const SettingsModal: React.FC<{
           {[
             { id: 'passes', label: '🎫 Boarding Passes', count: '4' },
             { id: 'display', label: '🧭 Display & Maps', count: '4' },
+            { id: 'planning', label: '📅 Planning & Alerts', count: '7' },
+            { id: 'intelligence', label: '✨ Intelligence & Privacy', count: 'Rules' },
             { id: 'currency', label: '💱 Currency & Finance', count: 'Rates' },
             { id: 'cloud', label: '🗄️ Data & Sync', count: '7' }
           ].map(tab => (
@@ -3081,6 +3091,225 @@ export const SettingsModal: React.FC<{
                   </button>
                 </div>
               )}
+
+              <div
+                style={{
+                  marginTop: '4px',
+                  padding: '14px',
+                  background: 'var(--paper)',
+                  border: '1px solid var(--paper-edge)',
+                  borderRadius: '6px'
+                }}
+              >
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                  Document Expiry Reminder Lead Times (Days)
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginBottom: '10px' }}>
+                  Configure when Document Wallet and Travel Assistant flag upcoming passport/visa expiries. Always verify 3–6 month destination rules officially.
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="field" style={{ margin: 0 }}>
+                    <label>Primary Warning Window (days)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={730}
+                      value={form.documentExpiryReminderDays ?? 180}
+                      onChange={e => setForm(prev => ({ ...prev, documentExpiryReminderDays: Math.max(1, Number(e.target.value) || 180) }))}
+                    />
+                  </div>
+                  <div className="field" style={{ margin: 0 }}>
+                    <label>Urgent Warning Window (days)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={form.secondaryReminderDays ?? 30}
+                      onChange={e => setForm(prev => ({ ...prev, secondaryReminderDays: Math.max(1, Number(e.target.value) || 30) }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'planning' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginBottom: '2px' }}>
+                Configure Travel Calendar defaults, in-app reminders, packing guidance, readiness dimensions, and Travel Assistant safeguards:
+              </div>
+
+              <div
+                style={{
+                  padding: '14px',
+                  background: 'var(--paper)',
+                  border: '1px solid var(--paper-edge)',
+                  borderRadius: '6px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                  gap: '12px'
+                }}
+              >
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Default Travel Calendar View</label>
+                  <select
+                    value={form.defaultCalendarView || 'month'}
+                    onChange={e =>
+                      setForm(prev => ({
+                        ...prev,
+                        defaultCalendarView: e.target.value as Settings['defaultCalendarView']
+                      }))
+                    }
+                  >
+                    <option value="month">Monthly Calendar</option>
+                    <option value="week">Weekly Schedule</option>
+                    <option value="day">Daily Agenda</option>
+                    <option value="timeline">Chronological Timeline</option>
+                    <option value="upcoming">Upcoming Overview</option>
+                  </select>
+                </div>
+
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Default Priority for New Tasks</label>
+                  <select
+                    value={form.defaultTaskPriority || 'medium'}
+                    onChange={e =>
+                      setForm(prev => ({
+                        ...prev,
+                        defaultTaskPriority: e.target.value as Settings['defaultTaskPriority']
+                      }))
+                    }
+                  >
+                    <option value="urgent">Urgent Priority</option>
+                    <option value="high">High Priority</option>
+                    <option value="medium">Medium Priority</option>
+                    <option value="low">Low Priority</option>
+                  </select>
+                </div>
+              </div>
+
+              {renderToggleCard(
+                'Enable In-App Travel Reminders',
+                'Evaluate relative reminder rules (check-in, departures, deadlines, document expiries) inside Trip Planner. In-app only — device push and background OS alerts are not active in local £0 mode.',
+                form.inAppRemindersEnabled !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    inAppRemindersEnabled: prev.inAppRemindersEnabled === false ? true : false
+                  })),
+                'In-App Only'
+              )}
+
+              {renderToggleCard(
+                'Contextual Packing Weather & Climate Guidance',
+                'Show destination/season packing notices alongside generated packing suggestions. Live weather feeds are not connected; review forecasts separately before departure.',
+                form.packingIncludeWeatherGuidance !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    packingIncludeWeatherGuidance: prev.packingIncludeWeatherGuidance === false ? true : false
+                  })),
+                'Advisory'
+              )}
+
+              {renderToggleCard(
+                'Display Optional Readiness Dimensions',
+                'Include optional checks (activities, luggage, packing, financial balance) alongside mandatory checks in Trip Readiness Centre.',
+                form.readinessShowOptionalDimensions !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    readinessShowOptionalDimensions: prev.readinessShowOptionalDimensions === false ? true : false
+                  })),
+                '12 Dimensions'
+              )}
+
+              {renderToggleCard(
+                'Require Confirmation Before Travel Assistant Actions',
+                'Always prompt for explicit confirmation before Travel Assistant creates tasks or applies suggested changes to saved records.',
+                form.assistantConfirmActions !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    assistantConfirmActions: prev.assistantConfirmActions === false ? true : false
+                  })),
+                'Safeguard'
+              )}
+
+              {renderToggleCard(
+                'Show Assistant Evidence & Missing-Data Breakdown',
+                'Display recorded facts, inferred guidance, missing data disclosures, and uncertainty notes in every Travel Assistant response.',
+                form.assistantShowEvidenceDetails !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    assistantShowEvidenceDetails: prev.assistantShowEvidenceDetails === false ? true : false
+                  })),
+                'Transparent'
+              )}
+
+              {sectionLabel('Atlas, Journal & Trip Archive')}
+
+              <div
+                style={{
+                  padding: '12px 14px',
+                  background: 'var(--paper)',
+                  border: '1px solid var(--paper-edge)',
+                  borderRadius: '6px'
+                }}
+              >
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Default Status for New Journal Entries</label>
+                  <select
+                    value={form.journalDefaultStatus || 'published'}
+                    onChange={e =>
+                      setForm(prev => ({
+                        ...prev,
+                        journalDefaultStatus: e.target.value as 'draft' | 'published'
+                      }))
+                    }
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </div>
+              </div>
+
+              {renderToggleCard(
+                'Show Researched Destinations in Travel Atlas',
+                'Include saved wishlist and researched destinations alongside visited, booked, and planned places in the Travel Atlas.',
+                form.atlasShowResearchedDestinations !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    atlasShowResearchedDestinations: prev.atlasShowResearchedDestinations === false ? true : false
+                  })),
+                'Atlas'
+              )}
+
+              {renderToggleCard(
+                'Show Atlas Incomplete-Data Disclosures',
+                'Surface notices whenever completed trips lack dates, countries, or coordinates so travel statistics remain transparent.',
+                form.atlasShowIncompleteDataNotices !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    atlasShowIncompleteDataNotices: prev.atlasShowIncompleteDataNotices === false ? true : false
+                  })),
+                'Honest Stats'
+              )}
+
+              {renderToggleCard(
+                'Include Cancelled Trips in Trip Archive',
+                'Display cancelled trips alongside completed and archived journeys in the Trip Archive workspace by default.',
+                form.archiveIncludeCancelled !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    archiveIncludeCancelled: prev.archiveIncludeCancelled === false ? true : false
+                  })),
+                'Archive'
+              )}
             </div>
           )}
 
@@ -3124,6 +3353,164 @@ export const SettingsModal: React.FC<{
                   ))}
                 </select>
               </div>
+
+              <div
+                style={{
+                  padding: '14px',
+                  background: 'var(--paper)',
+                  border: '1px solid var(--paper-edge)',
+                  borderRadius: '6px'
+                }}
+              >
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Budget Warning Threshold (%)</label>
+                  <input
+                    type="number"
+                    min={50}
+                    max={100}
+                    value={form.financeWarningThresholdPct ?? 85}
+                    onChange={e =>
+                      setForm(prev => ({
+                        ...prev,
+                        financeWarningThresholdPct: Math.max(50, Math.min(100, Number(e.target.value) || 85))
+                      }))
+                    }
+                  />
+                  <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '4px' }}>
+                    Travel Finance and Travel Assistant warn when a trip&apos;s actual + committed spend reaches this percentage of its budget.
+                  </div>
+                </div>
+              </div>
+
+              {renderToggleCard(
+                'Show Estimated Future Expenditure Card in Finance Summary',
+                'Display estimated future costs in a separate dashed card inside Travel Finance (never merged into confirmed actual expenditure).',
+                form.financeShowEstimatesInSummary !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    financeShowEstimatesInSummary: prev.financeShowEstimatesInSummary === false ? true : false
+                  })),
+                'Estimates Separate'
+              )}
+
+              {onManageCategories &&
+                actionRow(
+                  '🏷️',
+                  'Expense & Budget Categories',
+                  'Add, rename, or recolour the shared categories used across Trip Budgets, Travel Finance, and Reports.',
+                  <button type="button" className="btn-ghost btn-sm" onClick={goTo(onManageCategories)}>
+                    Manage Categories →
+                  </button>
+                )}
+            </div>
+          )}
+
+          {activeTab === 'intelligence' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {sectionLabel('Personalisation & Preference Learning')}
+              {renderToggleCard(
+                'Enable Personal Travel Intelligence',
+                'Match explicit Traveller Profile preferences against Discover & Research items, Travel Atlas destinations, and Command Centre insights.',
+                form.personalisationEnabled !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    personalisationEnabled: prev.personalisationEnabled === false ? true : false
+                  })),
+                'Local £0'
+              )}
+              {renderToggleCard(
+                'Show Unconfirmed Inferred Preferences',
+                'Display behavioural patterns observed from trips, flights, and research in Travel Profile for your explicit confirmation or dismissal. Inferred signals are never silently promoted.',
+                form.showInferredPreferences !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    showInferredPreferences: prev.showInferredPreferences === false ? true : false
+                  })),
+                'Review Only'
+              )}
+              {renderToggleCard(
+                'Show Command Centre Intelligence & Recommendations',
+                'Display deduplicated cross-workspace warnings, personalised recommendations, and rule-based task proposals on the Command Centre.',
+                form.showCommandCentreRecommendations !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    showCommandCentreRecommendations:
+                      prev.showCommandCentreRecommendations === false ? true : false
+                  })),
+                'Command Centre'
+              )}
+
+              {sectionLabel('Privacy & Sensitive Data Masking')}
+              {renderToggleCard(
+                'Mask Sensitive Wallet & Loyalty Numbers by Default',
+                'Hide passport, visa, ID, insurance policy, and loyalty numbers behind •••• masks until you click Reveal.',
+                form.maskSensitiveWalletInUI !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    maskSensitiveWalletInUI: prev.maskSensitiveWalletInUI === false ? true : false
+                  })),
+                'Protected'
+              )}
+              {renderToggleCard(
+                'Exclude Sensitive Identifiers from Global Search & AI Assistant',
+                'Guarantee passport/ID references and loyalty membership numbers are never matched in Cmd+K search or surfaced in Travel Assistant summaries.',
+                form.excludePrivateDataFromSearchAndAI !== false,
+                () =>
+                  setForm(prev => ({
+                    ...prev,
+                    excludePrivateDataFromSearchAndAI:
+                      prev.excludePrivateDataFromSearchAndAI === false ? true : false
+                  })),
+                'Strict Privacy'
+              )}
+
+              {sectionLabel('In-App Rule-Based Automation (Zero-Cost · Explicit Approval Only)')}
+              <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', lineHeight: 1.45 }}>
+                Rules below evaluate your saved records locally in-app and propose actionable tasks for your confirmation. No external push notifications, SMS, or emails are sent.
+              </div>
+              {(form.automationRules || []).map(rule => (
+                <div
+                  key={rule.id}
+                  onClick={() =>
+                    setForm(prev => ({
+                      ...prev,
+                      automationRules: (prev.automationRules || []).map(r =>
+                        r.id === rule.id ? { ...r, enabled: !r.enabled } : r
+                      )
+                    }))
+                  }
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    background: rule.enabled ? 'var(--paper-warm)' : 'var(--paper)',
+                    border: `1px solid ${rule.enabled ? 'var(--brass)' : 'var(--paper-edge)'}`,
+                    borderRadius: '6px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <div style={{ paddingRight: '12px' }}>
+                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)' }}>{rule.label}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '2px' }}>{rule.description}</div>
+                  </div>
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '10px',
+                      textTransform: 'uppercase',
+                      color: rule.enabled ? 'var(--navy)' : 'var(--ink-soft)'
+                    }}
+                  >
+                    {rule.enabled ? 'Active' : 'Paused'}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
 
@@ -3131,16 +3518,49 @@ export const SettingsModal: React.FC<{
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {sectionLabel('Backup & restore')}
               {actionRow(
+                '🗜️',
+                'Full ZIP Archive (Ledger + Wallet & Document Files)',
+                'Export or restore a complete ZIP archive containing all trips, reservations, flights, travellers, wallet docs, loyalty, and IndexedDB binary attachments.',
+                <>
+                  {onExportZipArchive && (
+                    <button type="button" className="btn-primary btn-sm" onClick={() => onExportZipArchive()}>
+                      Export ZIP
+                    </button>
+                  )}
+                  {onRestoreZipArchive && (
+                    <>
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => zipInputRef.current?.click()}>
+                        Restore ZIP…
+                      </button>
+                      <input
+                        ref={zipInputRef}
+                        type="file"
+                        hidden
+                        accept=".zip,application/zip"
+                        onChange={e => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            onClose();
+                            onRestoreZipArchive(file);
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </>
+                  )}
+                </>
+              )}
+              {actionRow(
                 '📤',
-                'Export backup',
-                'Download all trips, categories and settings as a JSON file.',
+                'Export JSON ledger',
+                'Download all trips, reservations, flights, profiles, categories, and settings as a JSON file.',
                 <button type="button" className="btn-ghost btn-sm" onClick={() => onExportBackup?.()}>
                   Export
                 </button>
               )}
               {actionRow(
                 '📥',
-                'Import backup',
+                'Import JSON backup',
                 'Load a JSON backup. Your current trips are moved to Trash first, so nothing is lost.',
                 <>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => importInputRef.current?.click()}>

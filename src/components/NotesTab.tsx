@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Trip, TripNotesData } from '../types';
 import { uid, emptyTripNotes, siteNameFromUrl, normalizeWebUrl } from '../utils/helpers';
+import { sanitizeExternalUrl } from '../utils/security';
 import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { TripDocumentsPanel } from './TripDocumentsPanel';
 
@@ -409,9 +410,16 @@ const ClipsSection: React.FC<{
                   ) : (
                     <>
                       <div className="notes-body">
-                        <a className="notes-link" href={c.url} target="_blank" rel="noopener noreferrer">
-                          {clipLabel(c)}
-                        </a>
+                        {(() => {
+                          const safeHref = sanitizeExternalUrl(c.url);
+                          return safeHref ? (
+                            <a className="notes-link" href={safeHref} target="_blank" rel="noopener noreferrer">
+                              {clipLabel(c)}
+                            </a>
+                          ) : (
+                            <span className="notes-link">{clipLabel(c)}</span>
+                          );
+                        })()}
                         {c.why && <div className="notes-why">{c.why}</div>}
                         <div className="notes-meta">
                           <span>{fmtWhen(c.createdAt)}</span>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   AppState,
   Trip,
@@ -8,6 +8,23 @@ import {
   PlanItem,
   ResearchItem,
   HistoryEntry,
+  ReservationItem,
+  InboxItem,
+  FlightSegment,
+  TransportSegment,
+  TravellerProfile,
+  WalletDocument,
+  TravelRequirementRecord,
+  LoyaltyMembership,
+  TravelTask,
+  PackingTemplate,
+  DestinationProfile,
+  JournalEntry,
+  MediaAsset,
+  ResearchCollection,
+  ResearchLibraryItem,
+  SavedResearchSearch,
+  AssistantConversationThread,
   APP_VERSION
 } from './types';
 import {
@@ -17,19 +34,53 @@ import {
   loadHistory,
   defaultSeedState,
   resolveExpenseCategory
-} from './utils/storage'
-import { loadGlobalUi, saveGlobalUi } from './utils/uiPrefs';
+} from './utils/storage';
+import { loadGlobalUi, saveGlobalUi, type DashNavTab } from './utils/uiPrefs';
 import { buildReplacementPreview, replaceLedgerSnapshot, type LedgerSnapshot } from './utils/preservation';
 import { uid, singleLine, fmt, renameSheetsInState, renameExpenseCategoriesInState } from './utils/helpers';
 import { deleteDocBlobsForTrip } from './utils/docStore';
+import { exportZipArchive, inspectZipArchive, restoreZipArchive } from './utils/zipBackup';
+import { sanitizeSettingsForExport } from './utils/security';
+import { resolveSyncConflict, type ConflictResolutionStrategy, type SyncConflictRecord } from './utils/cloudSyncEngine';
+import { runDataIntegrityAudit } from './utils/dataIntegrity';
+import { generateTravelInsights, type AssistantActionProposal } from './utils/travelAssistant';
+import { evaluateDocumentExpiry } from './utils/travelWallet';
+import { evaluateInAppReminders, classifyTaskTiming } from './utils/tasksReminders';
+import { formatLocalDateKey } from './utils/dateSafety';
+import { buildTravelCalendar } from './utils/travelCalendar';
+import { buildTravelAtlas, upsertDestinationProfile } from './utils/travelAtlas';
+import { buildFinanceIntelligence } from './utils/financeIntelligence';
+import { buildArchiveRecords, completeTripSafely } from './utils/tripArchive';
 import {
   githubConfigured,
   githubPushRemote,
   githubFetchRemote
 } from './utils/githubSync';
 import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { DashboardView } from './components/DashboardView';
 import { TripDetailView } from './components/TripDetailView';
+import { ReservationCentreTab } from './components/ReservationCentreTab';
+import { TravelInboxTab } from './components/TravelInboxTab';
+import { MasterItineraryTab } from './components/MasterItineraryTab';
+import { FlightsTransportTab } from './components/FlightsTransportTab';
+import { TravellerProfilesTab } from './components/TravellerProfilesTab';
+import { TravelWalletTab } from './components/TravelWalletTab';
+import { TravelRequirementsTab } from './components/TravelRequirementsTab';
+import { LoyaltyTab } from './components/LoyaltyTab';
+import { TripSharingTab } from './components/TripSharingTab';
+import { TravelAssistantTab } from './components/TravelAssistantTab';
+import { TravelCalendarTab } from './components/TravelCalendarTab';
+import { TasksRemindersTab } from './components/TasksRemindersTab';
+import { TripReadinessTab } from './components/TripReadinessTab';
+import { TravelDayTab } from './components/TravelDayTab';
+import { PackingWorkspaceTab } from './components/PackingWorkspaceTab';
+import { TravelAtlasTab } from './components/TravelAtlasTab';
+import { TravelFinanceTab } from './components/TravelFinanceTab';
+import { TravelJournalTab } from './components/TravelJournalTab';
+import { TripArchiveTab } from './components/TripArchiveTab';
+import { DiscoverResearchTab } from './components/DiscoverResearchTab';
 import { PrintArea } from './components/PrintArea';
 import { useFirebase } from './context/FirebaseContext';
 import { VersionHistoryModal } from './components/VersionHistoryModal';
@@ -52,6 +103,7 @@ import {
 } from './components/Modals';
 import { CurrencyConverterModal } from './components/CurrencyConverterModal';
 import { BackupManagerModal } from './components/BackupManagerModal';
+import { SyncConflictModal } from './components/SyncConflictModal';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { getGoogleMapsApiKey } from './utils/mapsHelper';
 
@@ -67,20 +119,27 @@ export const App: React.FC = () => {
   const {
     user,
     syncStatus: cloudSyncStatus,
+    pendingCount,
+    conflicts,
     signInWithGoogle,
     signOutUser,
     syncTripToCloud,
+    retryPendingSync,
+    clearConflict
   } = useFirebase();
 
   const [state, setState] = useState<AppState>(defaultSeedState);
   const _ui0 = loadGlobalUi();
   const [activeTripId, setActiveTripId] = useState<string | null>(() => _ui0.activeTripId ?? null);
   const [activeTripTab, setActiveTripTab] = useState<string>(() => _ui0.activeTripTab || 'budget');
-  const [activeDashTab, setActiveDashTab] = useState<'trips' | 'charts'>(() => _ui0.activeDashTab || 'trips');
+  const [activeDashTab, setActiveDashTab] = useState<DashNavTab>(() => (_ui0.activeDashTab as DashNavTab) || 'trips');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => Boolean(_ui0.sidebarCollapsed));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    saveGlobalUi({ activeTripId, activeTripTab, activeDashTab });
-  }, [activeTripId, activeTripTab, activeDashTab]);
+    saveGlobalUi({ activeTripId, activeTripTab, activeDashTab, sidebarCollapsed });
+  }, [activeTripId, activeTripTab, activeDashTab, sidebarCollapsed]);
 
   // Undo / Redo
   const [undoStack, setUndoStack] = useState<string[]>([]);
@@ -214,6 +273,374 @@ export const App: React.FC = () => {
     },
     [persistState]
   );
+
+  const handleUpdateReservations = useCallback((nextReservations: ReservationItem[]) => {
+    updateState(prev => ({ ...prev, reservations: nextReservations }));
+  }, [updateState]);
+
+  const handleUpdateInbox = useCallback((nextInbox: InboxItem[]) => {
+    updateState(prev => ({ ...prev, travelInbox: nextInbox }));
+  }, [updateState]);
+
+  const handleCreateReservation = useCallback((res: ReservationItem) => {
+    updateState(prev => ({ ...prev, reservations: [res, ...prev.reservations] }));
+  }, [updateState]);
+
+  const handleUpdateFlights = useCallback((nextFlights: FlightSegment[]) => {
+    updateState(prev => ({ ...prev, flightSegments: nextFlights }));
+  }, [updateState]);
+
+  const handleUpdateTransports = useCallback((nextTransports: TransportSegment[]) => {
+    updateState(prev => ({ ...prev, transportSegments: nextTransports }));
+  }, [updateState]);
+
+  const handleUpdateTravellers = useCallback((nextTravellers: TravellerProfile[]) => {
+    updateState(prev => ({ ...prev, travellers: nextTravellers }));
+  }, [updateState]);
+
+  const handleUpdateWalletDocs = useCallback((nextDocs: WalletDocument[]) => {
+    updateState(prev => ({ ...prev, walletDocuments: nextDocs }));
+  }, [updateState]);
+
+  const handleUpdateRequirements = useCallback((nextReqs: TravelRequirementRecord[]) => {
+    updateState(prev => ({ ...prev, travelRequirements: nextReqs }));
+  }, [updateState]);
+
+  const handleUpdateLoyalty = useCallback((nextLoyalty: LoyaltyMembership[]) => {
+    updateState(prev => ({ ...prev, loyaltyMemberships: nextLoyalty }));
+  }, [updateState]);
+
+  const handleUpdateTasks = useCallback((nextTasks: TravelTask[]) => {
+    updateState(prev => ({ ...prev, travelTasks: nextTasks }));
+  }, [updateState]);
+
+  const handleCreateTask = useCallback((task: TravelTask) => {
+    updateState(prev => ({
+      ...prev,
+      travelTasks: [task, ...(prev.travelTasks || [])]
+    }));
+  }, [updateState]);
+
+  const handleUpdatePackingTemplates = useCallback((nextTemplates: PackingTemplate[]) => {
+    updateState(prev => ({ ...prev, packingTemplates: nextTemplates }));
+  }, [updateState]);
+
+  const handleDismissReminder = useCallback((reminderId: string) => {
+    updateState(prev => ({
+      ...prev,
+      dismissedReminderIds: Array.from(new Set([...(prev.dismissedReminderIds || []), reminderId]))
+    }));
+  }, [updateState]);
+
+  const handleResetDismissedReminders = useCallback(() => {
+    updateState(prev => ({
+      ...prev,
+      dismissedReminderIds: []
+    }));
+  }, [updateState]);
+
+  const handleUpdateSettings = useCallback((nextSettings: Settings) => {
+    updateState(prev => ({ ...prev, settings: nextSettings }));
+  }, [updateState]);
+
+  const handleUpdateDestinations = useCallback((nextDestinations: DestinationProfile[]) => {
+    updateState(prev => ({ ...prev, destinations: nextDestinations }));
+  }, [updateState]);
+
+  const handleUpdateJournalEntries = useCallback((nextEntries: JournalEntry[]) => {
+    updateState(prev => ({ ...prev, journalEntries: nextEntries }));
+  }, [updateState]);
+
+  const handleUpdateMediaAssets = useCallback((nextMedia: MediaAsset[]) => {
+    updateState(prev => ({ ...prev, mediaAssets: nextMedia }));
+  }, [updateState]);
+
+  const handleUpdateResearchCollections = useCallback((nextCols: ResearchCollection[]) => {
+    updateState(prev => ({ ...prev, researchCollections: nextCols }));
+  }, [updateState]);
+
+  const handleUpdateResearchItems = useCallback((nextItems: ResearchLibraryItem[]) => {
+    updateState(prev => ({ ...prev, researchItems: nextItems }));
+  }, [updateState]);
+
+  const handleUpdateSavedResearchSearches = useCallback((nextSearches: SavedResearchSearch[]) => {
+    updateState(prev => ({ ...prev, savedResearchSearches: nextSearches }));
+  }, [updateState]);
+
+  const handleDismissInferredPreference = useCallback((inferredId: string) => {
+    updateState(prev => ({
+      ...prev,
+      dismissedInferredPreferenceIds: Array.from(
+        new Set([...(prev.dismissedInferredPreferenceIds || []), inferredId])
+      )
+    }));
+    showToast('Inferred preference dismissed');
+  }, [updateState, showToast]);
+
+  const handleResetDismissedInferred = useCallback(() => {
+    updateState(prev => ({ ...prev, dismissedInferredPreferenceIds: [] }));
+    showToast('Restored dismissed inferred signals');
+  }, [updateState, showToast]);
+
+  const handleDismissRecommendation = useCallback((recId: string) => {
+    updateState(prev => ({
+      ...prev,
+      dismissedRecommendationIds: Array.from(
+        new Set([...(prev.dismissedRecommendationIds || []), recId])
+      )
+    }));
+    showToast('Recommendation dismissed');
+  }, [updateState, showToast]);
+
+  const handleUpdateAssistantThreads = useCallback((nextThreads: AssistantConversationThread[]) => {
+    updateState(prev => ({ ...prev, assistantThreads: nextThreads }));
+  }, [updateState]);
+
+  const handlePromoteLibraryItemToTrip = useCallback((item: ResearchLibraryItem, tripId: string) => {
+    const targetTrip = state.trips.find(t => t.id === tripId);
+    if (!targetTrip) {
+      showToast('Selected trip not found.');
+      return;
+    }
+    const sheet =
+      item.domain === 'accommodation'
+        ? 'Hotels'
+        : item.domain === 'restaurant'
+        ? 'Restaurants'
+        : item.domain === 'transport' || item.domain === 'logistics'
+        ? 'Transport / Transfers'
+        : 'Things To Do';
+    const newPlan: PlanItem = {
+      id: uid('plan'),
+      sheet,
+      name: item.title,
+      status: 'idea',
+      date: targetTrip.startDate || null,
+      endDate: null,
+      time: null,
+      dayNumber: targetTrip.timelineMode === 'days' ? 1 : null,
+      dayNumberEnd: null,
+      location: item.location || item.destinationLabel || '',
+      links: (item.sourceRefs || [])
+        .filter(s => s.sourceUrl)
+        .map(s => ({ id: uid('link'), label: s.sourceTitle, url: s.sourceUrl! })),
+      cost: item.priceEstimate ?? null,
+      currency: item.currency || state.settings?.homeCurrency || 'GBP',
+      linkedExpenseId: null,
+      actualExpenseId: null,
+      notes: item.notes || '',
+      visited: false,
+      priority: item.rating ? Math.round(item.rating) : null,
+      estimateCategory: resolveExpenseCategory(sheet, state.categories)
+    };
+    updateState(prev => ({
+      ...prev,
+      trips: prev.trips.map(t =>
+        t.id === tripId ? { ...t, planItems: [...t.planItems, newPlan], updatedAt: Date.now() } : t
+      ),
+      researchItems: (prev.researchItems || []).map(r =>
+        r.id === item.id
+          ? { ...r, status: 'added_to_trip', tripId, promotedPlanItemId: newPlan.id, updatedAt: Date.now() }
+          : r
+      ),
+      activityLog: [
+        {
+          id: uid('log'),
+          ts: Date.now(),
+          action: 'research-promoted-to-trip',
+          detail: `Added "${item.title}" to "${targetTrip.name}" itinerary as Idea (not a confirmed reservation)`
+        },
+        ...prev.activityLog
+      ].slice(0, 200)
+    }));
+    showToast(`Added "${item.title}" to ${targetTrip.name} itinerary (Idea)`);
+  }, [state.trips, state.categories, state.settings?.homeCurrency, updateState, showToast]);
+
+  const handleSaveDestinationFromResearch = useCallback((item: ResearchLibraryItem) => {
+    const destName = item.destinationLabel || item.title;
+    const parts = destName.split(',').map(s => s.trim());
+    const country = parts.length > 1 ? parts[parts.length - 1] : destName;
+    const city = parts.length > 1 ? parts[0] : item.domain === 'city' ? item.title : '';
+    const { list: nextDestinations } = upsertDestinationProfile(state.destinations || [], {
+      name: item.title,
+      country,
+      city: city || undefined,
+      notes: item.notes || '',
+      favourite: Boolean(item.favourite),
+      classification: 'researched'
+    });
+    updateState(prev => ({ ...prev, destinations: nextDestinations }));
+    showToast(`Saved "${item.title}" to Travel Atlas Destination Profiles`);
+  }, [state.destinations, updateState, showToast]);
+
+  const handleExecuteAssistantAction = useCallback((proposal: AssistantActionProposal) => {
+    const now = Date.now();
+    if (proposal.kind === 'add_research_item' && proposal.researchDraft) {
+      const newItem: ResearchLibraryItem = {
+        id: uid('rlib'),
+        domain: proposal.researchDraft.domain,
+        title: proposal.researchDraft.title,
+        destinationLabel: proposal.researchDraft.destinationLabel,
+        tripId: proposal.researchDraft.tripId || null,
+        status: 'researching',
+        tags: ['assistant'],
+        notes: proposal.researchDraft.notes,
+        pros: [],
+        cons: [],
+        sourceRefs: [],
+        photoIds: [],
+        createdAt: now,
+        updatedAt: now
+      };
+      updateState(prev => ({ ...prev, researchItems: [newItem, ...(prev.researchItems || [])] }));
+      showToast(`Saved research item: "${newItem.title}"`);
+      return;
+    }
+    if (proposal.kind === 'add_itinerary_suggestion' && proposal.itineraryDraft) {
+      const d = proposal.itineraryDraft;
+      const target = state.trips.find(t => t.id === d.tripId);
+      if (!target) return;
+      const newPlan: PlanItem = {
+        id: uid('plan'),
+        sheet: d.sheet,
+        name: d.name,
+        status: 'idea',
+        date: target.startDate || null,
+        endDate: null,
+        time: null,
+        dayNumber: target.timelineMode === 'days' ? 1 : null,
+        dayNumberEnd: null,
+        location: d.location || '',
+        links: [],
+        cost: null,
+        linkedExpenseId: null,
+        actualExpenseId: null,
+        notes: d.notes || '',
+        visited: false,
+        priority: null,
+        estimateCategory: resolveExpenseCategory(d.sheet, state.categories)
+      };
+      updateState(prev => ({
+        ...prev,
+        trips: prev.trips.map(t =>
+          t.id === d.tripId ? { ...t, planItems: [...t.planItems, newPlan], updatedAt: now } : t
+        )
+      }));
+      showToast(`Added "${d.name}" to ${target.name} itinerary (Idea)`);
+      return;
+    }
+    if (proposal.kind === 'add_packing_item' && proposal.packingDraft) {
+      const d = proposal.packingDraft;
+      updateState(prev => ({
+        ...prev,
+        trips: prev.trips.map(t =>
+          t.id === d.tripId
+            ? {
+                ...t,
+                packingList: [
+                  ...(t.packingList || []),
+                  { id: uid('pack'), name: d.name, category: d.category, qty: d.qty, packed: false }
+                ],
+                updatedAt: now
+              }
+            : t
+        )
+      }));
+      showToast(`Added "${d.name}" to packing list`);
+      return;
+    }
+    if (proposal.kind === 'create_journal_draft' && proposal.journalDraft) {
+      const d = proposal.journalDraft;
+      const entry: JournalEntry = {
+        id: uid('jrn'),
+        title: d.title,
+        date: d.date,
+        tripId: d.tripId || null,
+        body: d.body,
+        status: 'draft',
+        tags: [],
+        photoIds: [],
+        createdAt: now,
+        updatedAt: now
+      };
+      updateState(prev => ({ ...prev, journalEntries: [entry, ...(prev.journalEntries || [])] }));
+      showToast(`Created draft journal entry: "${entry.title}"`);
+      return;
+    }
+    if (proposal.kind === 'create_budget_entry' && proposal.budgetDraft) {
+      const d = proposal.budgetDraft;
+      updateState(prev => ({
+        ...prev,
+        trips: prev.trips.map(t =>
+          t.id === d.tripId
+            ? {
+                ...t,
+                expenses: [
+                  ...t.expenses,
+                  {
+                    id: uid('exp'),
+                    description: d.description,
+                    category: d.category,
+                    quantity: d.quantity,
+                    unitCost: d.unitCost
+                  }
+                ],
+                updatedAt: now
+              }
+            : t
+        )
+      }));
+      showToast(`Recorded expense: "${d.description}"`);
+      return;
+    }
+    if (proposal.kind === 'save_destination' && proposal.destinationDraft) {
+      const d = proposal.destinationDraft;
+      const { list: nextDestinations } = upsertDestinationProfile(state.destinations || [], {
+        name: d.name,
+        country: d.country,
+        city: d.city || undefined,
+        notes: d.notes || '',
+        classification: 'researched'
+      });
+      updateState(prev => ({ ...prev, destinations: nextDestinations }));
+      showToast(`Saved destination: "${d.name}"`);
+    }
+  }, [state.trips, state.categories, state.destinations, updateState, showToast]);
+
+  const handleCompleteTrip = useCallback((trip: Trip) => {
+    const completed = completeTripSafely(trip);
+    updateState(prev => ({
+      ...prev,
+      trips: prev.trips.map(t => (t.id === trip.id ? completed : t)),
+      activityLog: [
+        { id: uid('log'), ts: Date.now(), action: 'trip-completed', detail: `Marked "${trip.name}" as completed and preserved in Trip Archive` },
+        ...prev.activityLog
+      ].slice(0, 200)
+    }));
+    syncTripToCloud(completed, trip.updatedAt ?? null).catch(() => {});
+    showToast(`Marked "${trip.name}" as completed`);
+  }, [updateState, syncTripToCloud, showToast]);
+
+  const handleCloneTripFromArchive = useCallback((newTrip: Trip, newTasks: TravelTask[], sourceTripName: string) => {
+    updateState(prev => ({
+      ...prev,
+      trips: [...prev.trips, newTrip],
+      travelTasks: [...newTasks, ...(prev.travelTasks || [])],
+      activityLog: [
+        {
+          id: uid('log'),
+          ts: Date.now(),
+          action: 'trip-cloned-from-archive',
+          detail: `Created new upcoming trip "${newTrip.name}" using "${sourceTripName}" as reference`
+        },
+        ...prev.activityLog
+      ].slice(0, 200)
+    }));
+    syncTripToCloud(newTrip, null).catch(() => {});
+    setActiveTripId(newTrip.id);
+    setActiveTripTab('plan');
+    showToast(`Created "${newTrip.name}" from historical reference`);
+  }, [updateState, syncTripToCloud, showToast]);
 
   // Inline edits of Plan / Research / Visited section headers
   const handleRenameSheet = useCallback(
@@ -349,16 +776,21 @@ export const App: React.FC = () => {
     }
   }, [redoStack, state, showToast]);
 
-  // Global keyboard shortcuts for Ctrl+Z and Ctrl+Shift+Z
+  // Global keyboard shortcuts for Ctrl+Z, Ctrl+Shift+Z, and Ctrl/Cmd+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen(v => !v);
+        return;
+      }
       const target = e.target as HTMLElement;
       const tag = (target?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
         return;
       }
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault();
         handleUndo();
@@ -371,7 +803,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleUndo, handleRedo]);
 
-  // Export & Import backup
+  // Export & Import JSON + ZIP backup
   const handleExportBackup = () => {
     const payload = {
       categories: state.categories,
@@ -379,6 +811,27 @@ export const App: React.FC = () => {
       trips: state.trips,
       trash: state.trash,
       activityLog: state.activityLog,
+      reservations: state.reservations,
+      travelInbox: state.travelInbox,
+      flightSegments: state.flightSegments,
+      transportSegments: state.transportSegments,
+      travellers: state.travellers,
+      walletDocuments: state.walletDocuments,
+      travelRequirements: state.travelRequirements,
+      loyaltyMemberships: state.loyaltyMemberships,
+      travelTasks: state.travelTasks,
+      packingTemplates: state.packingTemplates,
+      dismissedReminderIds: state.dismissedReminderIds,
+      destinations: state.destinations,
+      journalEntries: state.journalEntries,
+      mediaAssets: state.mediaAssets,
+      researchCollections: state.researchCollections,
+      researchItems: state.researchItems,
+      savedResearchSearches: state.savedResearchSearches,
+      dismissedInferredPreferenceIds: state.dismissedInferredPreferenceIds,
+      dismissedRecommendationIds: state.dismissedRecommendationIds,
+      assistantThreads: state.assistantThreads,
+      settings: sanitizeSettingsForExport(state.settings),
       _exportedByVersion: APP_VERSION
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -392,6 +845,68 @@ export const App: React.FC = () => {
     URL.revokeObjectURL(url);
     logEvent('backup-exported', `Exported a JSON backup (v${APP_VERSION})`);
     showToast('Backup downloaded');
+  };
+
+  const handleExportZipArchive = async () => {
+    try {
+      const zipBytes = await exportZipArchive(state);
+      const blob = new Blob([zipBytes], { type: 'application/zip' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `trip-planner-v${APP_VERSION}-archive-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      logEvent('zip-backup-exported', `Exported full ZIP archive (v${APP_VERSION})`);
+      showToast('Full ZIP archive downloaded');
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to export ZIP archive');
+    }
+  };
+
+  const handleRestoreZipArchive = async (file: File) => {
+    try {
+      // 1. Read-only validation & integrity check BEFORE writing any attachment blobs to IndexedDB
+      const inspected = await inspectZipArchive(file);
+      const incoming = inspected.state as LedgerSnapshot;
+      const integrityNote = inspected.integrity.healthy
+        ? `Integrity check passed (${inspected.integrity.counts.trips} trips, ${inspected.attachmentEntriesCount} attachments).`
+        : `Integrity notices: ${inspected.integrity.issues.length} item(s) flagged.`;
+      if (!window.confirm(`${buildReplacementPreview(state, incoming, 'ZIP archive restore')}\n\n${integrityNote}`)) {
+        return;
+      }
+      // 2. Commit attachment blobs & ledger state only after explicit confirmation
+      const restored = await restoreZipArchive(file);
+      updateState(prev => {
+        const now = Date.now();
+        const replaced = replaceLedgerSnapshot(prev, restored.state as LedgerSnapshot, now);
+        return {
+          ...replaced,
+          activityLog: mergeActivityLogs(
+            [
+              {
+                id: uid('log'),
+                ts: now,
+                action: 'zip-backup-restored',
+                detail: `Restored ZIP archive (${restored.manifest.tripCount} trips, ${restored.restoredAttachmentsCount} attachment blobs)`
+              }
+            ],
+            replaced.activityLog
+          )
+        };
+      });
+      showToast(
+        restored.failedAttachmentsCount > 0
+          ? `Restored ZIP archive (${restored.restoredAttachmentsCount} files restored, ${restored.failedAttachmentsCount} skipped)`
+          : `Restored ZIP archive (${restored.restoredAttachmentsCount} files restored)`
+      );
+    } catch (err: any) {
+      console.error(err);
+      showToast(err?.message || 'Could not restore ZIP archive — verify it is a valid Trip Planner archive');
+    }
   };
 
   // GitHub sync actions (used from Settings > Data & Sync)
@@ -446,12 +961,16 @@ export const App: React.FC = () => {
     reader.onload = e => {
       try {
         const parsed = JSON.parse(e.target?.result as string);
-        if (!parsed.trips || !Array.isArray(parsed.trips)) {
-          alert('Could not read that file — is it a Travel Ledger backup?');
+        if (!parsed || typeof parsed !== 'object' || !parsed.trips || !Array.isArray(parsed.trips)) {
+          showToast('Could not read that file — verify it is a valid Trip Planner JSON backup');
           return;
         }
         const incoming = parsed as LedgerSnapshot;
-        if (!window.confirm(buildReplacementPreview(state, incoming, 'JSON backup import'))) {
+        const previewAudit = runDataIntegrityAudit({ ...state, ...incoming } as AppState);
+        const auditSummary = previewAudit.healthy
+          ? 'Validation passed: no duplicate IDs or corrupted values.'
+          : `Validation notices: ${previewAudit.issues.length} item(s) noted.`;
+        if (!window.confirm(`${buildReplacementPreview(state, incoming, 'JSON backup import')}\n\n${auditSummary}`)) {
           return;
         }
 
@@ -473,11 +992,40 @@ export const App: React.FC = () => {
         });
         showToast('Backup imported');
       } catch (_) {
-        alert('Could not read that file — is it a Travel Ledger backup?');
+        showToast('Could not read that file — verify it is valid Trip Planner JSON');
       }
     };
     reader.readAsText(file);
   };
+
+  const handleResolveSyncConflict = useCallback(
+    async (conflict: SyncConflictRecord, strategy: ConflictResolutionStrategy) => {
+      const outcome = resolveSyncConflict(conflict, strategy, state.trips);
+      updateState(prev => ({
+        ...prev,
+        trips: outcome.nextTrips,
+        trash: outcome.displacedTripForTrash
+          ? { ...prev.trash, trips: [outcome.displacedTripForTrash, ...prev.trash.trips] }
+          : prev.trash,
+        activityLog: [
+          { id: uid('log'), ts: Date.now(), action: 'cloud-conflict-resolved', detail: outcome.actionNote },
+          ...prev.activityLog
+        ].slice(0, 200)
+      }));
+      clearConflict(conflict.tripId);
+      if (outcome.tripToUpload) {
+        const ok = await syncTripToCloud(outcome.tripToUpload, outcome.expectedRemoteUpdatedAt);
+        if (ok) {
+          showToast(outcome.actionNote);
+        } else {
+          showToast('Saved locally; cloud upload will retry when connection stabilises.');
+        }
+      } else {
+        showToast(outcome.actionNote);
+      }
+    },
+    [state.trips, updateState, clearConflict, syncTripToCloud, showToast]
+  );
 
   // Duplicate / Delete Trip
   const handleDuplicateTrip = (trip: Trip) => {
@@ -646,6 +1194,86 @@ export const App: React.FC = () => {
   const currentTrip = state.trips.find(t => t.id === activeTripId) || null;
   const effectiveApiKey = getGoogleMapsApiKey(state.settings);
 
+  const primaryLead = state.settings.documentExpiryReminderDays ?? 180;
+  const secondaryLead = state.settings.secondaryReminderDays ?? 30;
+  const todayKey = formatLocalDateKey();
+
+  const expiringDocsCount = useMemo(
+    () =>
+      (state.walletDocuments || []).filter(d => {
+        const st = evaluateDocumentExpiry(d, state.trips, primaryLead, secondaryLead).expiryState;
+        return st === 'expired' || st === 'critical' || st === 'expiring_soon';
+      }).length,
+    [state.walletDocuments, state.trips, primaryLead, secondaryLead]
+  );
+  const inboxPendingCount = useMemo(
+    () =>
+      (state.travelInbox || []).filter(
+        i => i.lifecycle === 'review_required' || i.lifecycle === 'duplicate_suspected' || i.lifecycle === 'needs_attention'
+      ).length,
+    [state.travelInbox]
+  );
+  const upcomingFlightsCount = useMemo(
+    () =>
+      (state.flightSegments || []).filter(
+        f => f.status !== 'cancelled' && f.status !== 'arrived' && f.status !== 'landed'
+      ).length,
+    [state.flightSegments]
+  );
+  const insightsCount = useMemo(() => generateTravelInsights(state).length, [state]);
+  const openTasksCount = useMemo(() => (state.travelTasks || []).filter(t => !t.completed).length, [state.travelTasks]);
+  const overdueTasksCount = useMemo(
+    () => (state.travelTasks || []).filter(t => !t.completed && classifyTaskTiming(t, todayKey) === 'overdue').length,
+    [state.travelTasks, todayKey]
+  );
+  const activeRemindersCount = useMemo(
+    () =>
+      state.settings.inAppRemindersEnabled === false
+        ? 0
+        : evaluateInAppReminders(state).filter(r => !r.dismissed).length,
+    [state]
+  );
+  const calendarConflictsCount = useMemo(() => buildTravelCalendar(state).conflicts.length, [state]);
+  const atlasCountriesVisited = useMemo(() => buildTravelAtlas(state).stats.countriesVisited, [state]);
+  const financeWarningsCount = useMemo(() => buildFinanceIntelligence(state).warnings.length, [state]);
+  const journalEntriesCount = (state.journalEntries || []).length;
+  const archiveTripsCount = useMemo(
+    () => buildArchiveRecords(state, state.settings.archiveIncludeCancelled !== false).length,
+    [state]
+  );
+
+  const sidebarCounts = useMemo(
+    () => ({
+      inboxPending: inboxPendingCount,
+      reservationsActive: (state.reservations || []).filter(r => r.status !== 'cancelled').length,
+      upcomingFlights: upcomingFlightsCount,
+      expiringDocs: expiringDocsCount,
+      insightsCount,
+      upcomingTrips: (state.trips || []).filter(t => t.status === 'upcoming' && !t.isArchived).length,
+      openTasks: openTasksCount,
+      activeReminders: activeRemindersCount,
+      archiveCount: archiveTripsCount,
+      financeWarnings: financeWarningsCount
+    }),
+    [
+      inboxPendingCount,
+      state.reservations,
+      upcomingFlightsCount,
+      expiringDocsCount,
+      insightsCount,
+      state.trips,
+      openTasksCount,
+      activeRemindersCount,
+      archiveTripsCount,
+      financeWarningsCount
+    ]
+  );
+
+  const handleSelectDashTab = (tab: DashNavTab) => {
+    setActiveTripId(null);
+    setActiveDashTab(tab);
+  };
+
   const appContent = (
     <div id="travel-ledger-root">
       {quotaExceeded && (
@@ -685,89 +1313,392 @@ export const App: React.FC = () => {
           syncStatus={syncStatus}
           onOpenChangelog={() => setModalType('changelog')}
           onOpenSettings={() => setModalType('settings')}
-          onHomeClick={() => setActiveTripId(null)}
+          onHomeClick={() => handleSelectDashTab('trips')}
           onOpenCurrencyConverter={() => setModalType('currencyConverter')}
+          onToggleMobileMenu={() => setMobileMenuOpen(v => !v)}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           user={user}
           cloudSyncStatus={cloudSyncStatus}
+          pendingSyncCount={pendingCount}
+          conflictCount={conflicts.length}
+          onOpenConflicts={() => setModalType('syncConflicts')}
+          onRetrySync={() => {
+            retryPendingSync().then(res => {
+              if (res.conflictCount > 0) {
+                setModalType('syncConflicts');
+              } else if (res.syncedCount > 0) {
+                showToast(`Synchronised ${res.syncedCount} pending change(s)`);
+              } else {
+                showToast('No pending cloud changes to sync');
+              }
+            });
+          }}
           onSignInGoogle={signInWithGoogle}
           onSignOut={signOutUser}
         />
 
-        {!currentTrip ? (
-          <>
-            <DashboardView
-              trips={state.trips}
-              categories={state.categories}
-              sheets={state.sheets}
-              settings={state.settings}
-              activeDashTab={activeDashTab}
-              setActiveDashTab={setActiveDashTab}
-              onOpenTrip={(id, initialTab) => {
-                setActiveTripId(id);
-                if (initialTab) setActiveTripTab(initialTab);
-                else setActiveTripTab('budget');
-              }}
-              onNewTrip={() => setModalType('newTrip')}
-              onManageCategories={() => setModalType('categories')}
-              onUpdateTrip={handleUpdateTrip}
-              onOpenSettings={() => setModalType('settings')}
-            />
-          </>
-        ) : (
-          <TripDetailView
-            key={currentTrip.id}
-            trip={currentTrip}
-            categories={state.categories}
-            sheets={state.sheets}
-            onRenameSheet={handleRenameSheet}
-            onRecolorSheet={handleRecolorSheet}
-            onReorderSheets={handleReorderSheets}
-            settings={state.settings}
-            activeTripTab={activeTripTab}
-            setActiveTripTab={setActiveTripTab}
-            onBackToDashboard={() => setActiveTripId(null)}
-            onUpdateTrip={handleUpdateTrip}
-            onEditTrip={() => {
-              setModalType('editTrip');
-              setModalPayload({ trip: currentTrip });
+        <div className={`workspace-shell ${sidebarCollapsed ? 'rail-collapsed' : ''}`}>
+          <Sidebar
+            activeDashTab={activeDashTab}
+            activeTripId={activeTripId}
+            activeTripName={currentTrip?.name || null}
+            collapsed={sidebarCollapsed}
+            mobileOpen={mobileMenuOpen}
+            counts={sidebarCounts}
+            onToggleCollapse={() => setSidebarCollapsed(v => !v)}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+            onSelectDashTab={handleSelectDashTab}
+            onOpenSettings={() => setModalType('settings')}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+            onReturnToActiveTrip={() => {
+              if (currentTrip) setActiveTripId(currentTrip.id);
             }}
-            onDuplicateTrip={() => handleDuplicateTrip(currentTrip)}
-            onDeleteTrip={() => handleDeleteTrip(currentTrip)}
-            onOpenReorderTabs={() => setModalType('reorderTabs')}
-            onOpenAddExpenseModal={() => setModalType('addExpense')}
-            onOpenAddEstimateModal={() => setModalType('addEstimate')}
-            onOpenAddPlanModal={(defaultSheet, prefill) => {
-              setModalType('addPlanItem');
-              setModalPayload({ defaultSheet, prefill });
-            }}
-            onOpenEditPlanModal={item => {
-              setModalType('editPlanItem');
-              setModalPayload({ item });
-            }}
-            onMoveToResearch={handleMoveToResearch}
-            onOpenAddResearchModal={defaultSheet => {
-              setModalType('addResearchItem');
-              setModalPayload({ defaultSheet });
-            }}
-            onOpenEditResearchModal={item => {
-              setModalType('editResearchItem');
-              setModalPayload({ item });
-            }}
-            onPromoteToPlan={handlePromoteToPlan}
-            onQuickPromoteToPlan={handleQuickPromoteToPlan}
-            onOpenAddPackingModal={defaultCat => {
-              setModalType('addPackingItem');
-              setModalPayload({ defaultCat });
-            }}
-            onManageSheets={() => setModalType('manageSheets')}
-            onOpenMapSettings={() => setModalType('mapSettings')}
-            onExportPDF={() => handleExportPDF(currentTrip)}
-            onShowToast={showToast}
-            onOpenCurrencyConverter={() => setModalType('currencyConverter')}
           />
-        )}
+
+          <div className="workspace-main">
+            {!currentTrip ? (
+              <>
+                {activeDashTab === 'reservations' ? (
+                  <ReservationCentreTab
+                    reservations={state.reservations || []}
+                    trips={state.trips}
+                    travellers={state.travellers || []}
+                    onUpdateReservations={handleUpdateReservations}
+                    onUpdateTrip={handleUpdateTrip}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'inbox' ? (
+                  <TravelInboxTab
+                    inbox={state.travelInbox || []}
+                    trips={state.trips}
+                    reservations={state.reservations || []}
+                    onUpdateInbox={handleUpdateInbox}
+                    onCreateReservation={handleCreateReservation}
+                    onUpdateReservations={handleUpdateReservations}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'master_itinerary' ? (
+                  <MasterItineraryTab
+                    trips={state.trips}
+                    reservations={state.reservations || []}
+                    flights={state.flightSegments || []}
+                    transports={state.transportSegments || []}
+                    travellers={state.travellers || []}
+                  />
+                ) : activeDashTab === 'flights_transport' ? (
+                  <FlightsTransportTab
+                    trips={state.trips}
+                    reservations={state.reservations || []}
+                    flights={state.flightSegments || []}
+                    transports={state.transportSegments || []}
+                    travellers={state.travellers || []}
+                    onUpdateFlights={handleUpdateFlights}
+                    onUpdateTransports={handleUpdateTransports}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'travellers' ? (
+                  <TravellerProfilesTab
+                    state={state}
+                    travellers={state.travellers || []}
+                    trips={state.trips}
+                    flights={state.flightSegments || []}
+                    reservations={state.reservations || []}
+                    walletDocuments={state.walletDocuments || []}
+                    loyaltyMemberships={state.loyaltyMemberships || []}
+                    onUpdateTravellers={handleUpdateTravellers}
+                    onDismissInferredPreference={handleDismissInferredPreference}
+                    onResetDismissedInferred={handleResetDismissedInferred}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'wallet' ? (
+                  <TravelWalletTab
+                    documents={state.walletDocuments || []}
+                    travellers={state.travellers || []}
+                    trips={state.trips}
+                    loyaltyMemberships={state.loyaltyMemberships || []}
+                    settings={state.settings}
+                    onUpdateDocuments={handleUpdateWalletDocs}
+                    onNavigateTab={handleSelectDashTab}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'requirements' ? (
+                  <TravelRequirementsTab
+                    requirements={state.travelRequirements || []}
+                    trips={state.trips}
+                    travellers={state.travellers || []}
+                    onUpdateRequirements={handleUpdateRequirements}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'loyalty' ? (
+                  <LoyaltyTab
+                    memberships={state.loyaltyMemberships || []}
+                    travellers={state.travellers || []}
+                    reservations={state.reservations || []}
+                    onUpdateMemberships={handleUpdateLoyalty}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'sharing' ? (
+                  <TripSharingTab
+                    trips={state.trips}
+                    travellers={state.travellers || []}
+                    flights={state.flightSegments || []}
+                    transports={state.transportSegments || []}
+                    reservations={state.reservations || []}
+                    walletDocuments={state.walletDocuments || []}
+                    onUpdateTrip={handleUpdateTrip}
+                    onExportPDF={handleExportPDF}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'assistant' ? (
+                  <TravelAssistantTab
+                    state={state}
+                    onSelectDashTab={handleSelectDashTab}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'budget');
+                    }}
+                    onCreateTask={handleCreateTask}
+                    onExecuteAssistantAction={handleExecuteAssistantAction}
+                    onUpdateThreads={handleUpdateAssistantThreads}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'calendar' ? (
+                  <TravelCalendarTab
+                    state={state}
+                    onUpdateTasks={handleUpdateTasks}
+                    onSelectDashTab={handleSelectDashTab}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'plan');
+                    }}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'tasks' ? (
+                  <TasksRemindersTab
+                    state={state}
+                    onUpdateTasks={handleUpdateTasks}
+                    onUpdateSettings={handleUpdateSettings}
+                    onDismissReminder={handleDismissReminder}
+                    onResetDismissedReminders={handleResetDismissedReminders}
+                    onSelectDashTab={handleSelectDashTab}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'readiness' ? (
+                  <TripReadinessTab
+                    state={state}
+                    onSelectDashTab={handleSelectDashTab}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'plan');
+                    }}
+                    onCreateTask={handleCreateTask}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'travel_day' ? (
+                  <TravelDayTab
+                    state={state}
+                    onUpdateTasks={handleUpdateTasks}
+                    onSelectDashTab={handleSelectDashTab}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'plan');
+                    }}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'discover' ? (
+                  <DiscoverResearchTab
+                    state={state}
+                    onUpdateCollections={handleUpdateResearchCollections}
+                    onUpdateItems={handleUpdateResearchItems}
+                    onUpdateSavedSearches={handleUpdateSavedResearchSearches}
+                    onPromoteToTripItinerary={handlePromoteLibraryItemToTrip}
+                    onCreateResearchTask={task => {
+                      handleCreateTask(task);
+                      showToast(`Created task: "${task.title}"`);
+                    }}
+                    onSaveDestinationProfile={handleSaveDestinationFromResearch}
+                    onSelectTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'research');
+                    }}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'atlas' ? (
+                  <TravelAtlasTab
+                    state={state}
+                    onUpdateDestinations={handleUpdateDestinations}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'plan');
+                    }}
+                    onNavigateWorkspace={handleSelectDashTab}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'charts' ? (
+                  <TravelFinanceTab
+                    state={state}
+                    onUpdateTrip={handleUpdateTrip}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'budget');
+                    }}
+                    onManageCategories={() => setModalType('categories')}
+                    onOpenCurrencyConverter={() => setModalType('currencyConverter')}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'journal' ? (
+                  <TravelJournalTab
+                    state={state}
+                    onUpdateJournalEntries={handleUpdateJournalEntries}
+                    onUpdateMediaAssets={handleUpdateMediaAssets}
+                    onUpdateTrip={handleUpdateTrip}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'notes');
+                    }}
+                    onNavigateWorkspace={handleSelectDashTab}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'archive' ? (
+                  <TripArchiveTab
+                    state={state}
+                    onUpdateTrip={handleUpdateTrip}
+                    onCompleteTrip={handleCompleteTrip}
+                    onCloneTripFromArchive={handleCloneTripFromArchive}
+                    onUpdateMediaAssets={handleUpdateMediaAssets}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'budget');
+                    }}
+                    onNavigateWorkspace={handleSelectDashTab}
+                    onShowToast={showToast}
+                  />
+                ) : activeDashTab === 'packing' ? (
+                  <PackingWorkspaceTab
+                    state={state}
+                    onUpdateTrip={handleUpdateTrip}
+                    onUpdateTemplates={handleUpdatePackingTemplates}
+                    onUpdateTasks={handleUpdateTasks}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      setActiveTripTab(initialTab || 'packing');
+                    }}
+                    onShowToast={showToast}
+                  />
+                ) : (
+                  <DashboardView
+                    trips={state.trips}
+                    categories={state.categories}
+                    sheets={state.sheets}
+                    settings={state.settings}
+                    activeDashTab={activeDashTab}
+                    setActiveDashTab={handleSelectDashTab}
+                    onOpenTrip={(id, initialTab) => {
+                      setActiveTripId(id);
+                      if (initialTab) setActiveTripTab(initialTab);
+                      else setActiveTripTab('budget');
+                    }}
+                    onNewTrip={() => setModalType('newTrip')}
+                    onManageCategories={() => setModalType('categories')}
+                    onUpdateTrip={handleUpdateTrip}
+                    onOpenSettings={() => setModalType('settings')}
+                    onDismissRecommendation={handleDismissRecommendation}
+                    onCreateTask={task => {
+                      handleCreateTask(task);
+                      showToast(`Created task: "${task.title}"`);
+                    }}
+                    appState={state}
+                    serviceCounts={{
+                      upcomingFlights: upcomingFlightsCount,
+                      expiringDocs: expiringDocsCount,
+                      pendingInbox: inboxPendingCount,
+                      insightsCount,
+                      openTasks: openTasksCount,
+                      overdueTasks: overdueTasksCount,
+                      activeReminders: activeRemindersCount,
+                      calendarConflicts: calendarConflictsCount,
+                      countriesVisited: atlasCountriesVisited,
+                      financeWarnings: financeWarningsCount,
+                      journalCount: journalEntriesCount,
+                      archiveCount: archiveTripsCount
+                    }}
+                  />
+                )}
+              </>
+            ) : (
+              <TripDetailView
+                key={currentTrip.id}
+                trip={currentTrip}
+                categories={state.categories}
+                sheets={state.sheets}
+                travellers={state.travellers || []}
+                onRenameSheet={handleRenameSheet}
+                onRecolorSheet={handleRecolorSheet}
+                onReorderSheets={handleReorderSheets}
+                settings={state.settings}
+                activeTripTab={activeTripTab}
+                setActiveTripTab={setActiveTripTab}
+                onBackToDashboard={() => setActiveTripId(null)}
+                onUpdateTrip={handleUpdateTrip}
+                onEditTrip={() => {
+                  setModalType('editTrip');
+                  setModalPayload({ trip: currentTrip });
+                }}
+                onDuplicateTrip={() => handleDuplicateTrip(currentTrip)}
+                onDeleteTrip={() => handleDeleteTrip(currentTrip)}
+                onOpenReorderTabs={() => setModalType('reorderTabs')}
+                onOpenAddExpenseModal={() => setModalType('addExpense')}
+                onOpenAddEstimateModal={() => setModalType('addEstimate')}
+                onOpenAddPlanModal={(defaultSheet, prefill) => {
+                  setModalType('addPlanItem');
+                  setModalPayload({ defaultSheet, prefill });
+                }}
+                onOpenEditPlanModal={item => {
+                  setModalType('editPlanItem');
+                  setModalPayload({ item });
+                }}
+                onMoveToResearch={handleMoveToResearch}
+                onOpenAddResearchModal={defaultSheet => {
+                  setModalType('addResearchItem');
+                  setModalPayload({ defaultSheet });
+                }}
+                onOpenEditResearchModal={item => {
+                  setModalType('editResearchItem');
+                  setModalPayload({ item });
+                }}
+                onPromoteToPlan={handlePromoteToPlan}
+                onQuickPromoteToPlan={handleQuickPromoteToPlan}
+                onOpenAddPackingModal={defaultCat => {
+                  setModalType('addPackingItem');
+                  setModalPayload({ defaultCat });
+                }}
+                onManageSheets={() => setModalType('manageSheets')}
+                onOpenMapSettings={() => setModalType('mapSettings')}
+                onExportPDF={() => handleExportPDF(currentTrip)}
+                onShowToast={showToast}
+                onOpenCurrencyConverter={() => setModalType('currencyConverter')}
+                onNavigateWorkspace={handleSelectDashTab}
+                onCompleteTrip={() => handleCompleteTrip(currentTrip)}
+              />
+            )}
+          </div>
+        </div>
 
         <div style={{ height: 36 }} />
+
+        {commandPaletteOpen && (
+          <CommandPaletteModal
+            state={state}
+            onClose={() => setCommandPaletteOpen(false)}
+            onSelectDashTab={handleSelectDashTab}
+            onOpenTrip={(id, initialTab) => {
+              setActiveTripId(id);
+              setActiveTripTab(initialTab || 'budget');
+            }}
+            onNewTrip={() => setModalType('newTrip')}
+            onOpenSettings={() => setModalType('settings')}
+          />
+        )}
 
         {/* Toast */}
         <div className={`toast ${toastMessage ? 'show' : ''}`}>
@@ -1418,6 +2349,14 @@ export const App: React.FC = () => {
           />
         )}
 
+        {modalType === 'syncConflicts' && (
+          <SyncConflictModal
+            conflicts={conflicts}
+            onResolve={handleResolveSyncConflict}
+            onClose={() => setModalType(null)}
+          />
+        )}
+
         {modalType === 'settings' && (
           <SettingsModal
             settings={state.settings}
@@ -1431,8 +2370,11 @@ export const App: React.FC = () => {
             onOpenBackupManager={() => setModalType('backupHistory')}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
+            onExportZipArchive={handleExportZipArchive}
+            onRestoreZipArchive={handleRestoreZipArchive}
             onOpenTrash={() => setModalType('trash')}
             onOpenActivityLog={() => setModalType('activityLog')}
+            onManageCategories={() => setModalType('categories')}
             githubConfigured={githubConfigured(state.settings)}
             onGithubPush={handleGithubPush}
             onGithubPull={handleGithubPull}

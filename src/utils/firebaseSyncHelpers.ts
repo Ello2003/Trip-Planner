@@ -1,4 +1,4 @@
-import type { Trip } from '../types';
+import type { Trip } from '../types.ts';
 
 export const FIRESTORE_SAFE_BYTES = 950_000; // 950 KB safety margin under 1 MiB limit
 
@@ -35,9 +35,18 @@ export function compareTripForConflict(local: Trip, remote: Trip): TripDiffSumma
   const localUpdatedAt = Number(local.updatedAt) || 0;
   const remoteUpdatedAt = Number(remote.updatedAt) || 0;
 
+  const contentDiffers =
+    JSON.stringify(local.expenses || []) !== JSON.stringify(remote.expenses || []) ||
+    JSON.stringify(local.planItems || []) !== JSON.stringify(remote.planItems || []) ||
+    JSON.stringify(local.research || []) !== JSON.stringify(remote.research || []) ||
+    JSON.stringify(local.packingList || []) !== JSON.stringify(remote.packingList || []) ||
+    local.name !== remote.name ||
+    local.status !== remote.status ||
+    local.budget !== remote.budget;
+
   // Conflict if both modified within 5 minutes of each other and data differs
   const timeDiff = Math.abs(localUpdatedAt - remoteUpdatedAt);
-  const isConflict = timeDiff < 300_000 && JSON.stringify(local.expenses) !== JSON.stringify(remote.expenses);
+  const isConflict = timeDiff < 300_000 && contentDiffers;
 
   return {
     tripId: local.id,

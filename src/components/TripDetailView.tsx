@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
-import { Trip, Category, Sheet, Settings, PlanItem, ResearchItem } from '../types';
+import { Trip, Category, Sheet, Settings, PlanItem, ResearchItem, TravellerProfile } from '../types';
 import {
   fmt,
   budgetCountedTotal,
@@ -20,11 +20,13 @@ import { NotesTab } from './NotesTab';
 import { MobileBottomTabs } from './MobileBottomTabs';
 import { TripMap } from './TripMap';
 import { ensureActualExpense } from '../utils/storage';
+import type { DashNavTab } from '../utils/uiPrefs';
 
 interface TripDetailViewProps {
   trip: Trip;
   categories: Category[];
   sheets: Sheet[];
+  travellers?: TravellerProfile[];
   onRenameSheet?: (from: string, to: string) => string | null;
   onRecolorSheet?: (key: string, color: string) => void;
   onReorderSheets?: (sheets: Sheet[]) => void;
@@ -52,12 +54,15 @@ interface TripDetailViewProps {
   onExportPDF: () => void;
   onShowToast: (msg: string) => void;
   onOpenCurrencyConverter?: () => void;
+  onNavigateWorkspace?: (tab: DashNavTab) => void;
+  onCompleteTrip?: () => void;
 }
 
 export const TripDetailView: React.FC<TripDetailViewProps> = ({
   trip,
   categories,
   sheets,
+  travellers = [],
   onRenameSheet,
   onRecolorSheet,
   onReorderSheets,
@@ -84,7 +89,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
   onOpenMapSettings,
   onExportPDF,
   onShowToast,
-  onOpenCurrencyConverter
+  onOpenCurrencyConverter,
+  onNavigateWorkspace,
+  onCompleteTrip
 }) => {
   const _prefs = loadTripUi(trip.id);
   const [showMapBanner, setShowMapBanner] = React.useState<boolean>(() => !!_prefs.showMapBanner);
@@ -367,6 +374,60 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         <button className="btn-ghost" onClick={onEditTrip}>
           Edit Trip Details
         </button>
+        {onNavigateWorkspace && (
+          <>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('calendar')}>
+              Calendar
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('readiness')}>
+              Readiness
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('travel_day')}>
+              Travel Day
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('reservations')}>
+              Bookings
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('flights_transport')}>
+              Flights & Transit
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('sharing')}>
+              Share & Companions
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('charts')}>
+              Finance
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('journal')}>
+              Journal
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('atlas')}>
+              Atlas
+            </button>
+            {trip.status === 'upcoming' && !trip.isArchived && onCompleteTrip && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  if (window.confirm(`Mark "${trip.name}" as Completed?\n\nAll itinerary items, reservations, expenses, notes, documents, and timestamps will be preserved in your Trip Archive and Travel Atlas.`)) {
+                    onCompleteTrip();
+                  }
+                }}
+              >
+                Mark Completed
+              </button>
+            )}
+            {(trip.status === 'completed' || trip.status === 'archived' || trip.isArchived) && (
+              <button type="button" className="btn-ghost" onClick={() => onNavigateWorkspace('archive')}>
+                View in Archive
+              </button>
+            )}
+          </>
+        )}
+        {travellers.length > 0 && (trip.travellerIds?.length || 0) > 0 && (
+          <span style={{ fontSize: '12px', color: 'var(--ink-soft)', marginLeft: 'auto', fontFamily: 'var(--font-mono)' }}>
+            Travellers: {travellers.filter(tr => trip.travellerIds?.includes(tr.id)).map(tr => tr.preferredName).join(', ')}
+          </span>
+        )}
         <button className="btn-ghost" onClick={onDuplicateTrip}>
           Duplicate as New Trip
         </button>

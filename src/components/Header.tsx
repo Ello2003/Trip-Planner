@@ -8,7 +8,9 @@ import {
   Plane,
   Undo2,
   Redo2,
-  ChevronDown
+  ChevronDown,
+  Search,
+  Menu
 } from 'lucide-react';
 import { CloudSyncStatus } from '../context/FirebaseContext';
 import { User } from 'firebase/auth';
@@ -24,8 +26,14 @@ interface HeaderProps {
   onHomeClick: () => void;
   onOpenCurrencyConverter?: () => void;
   onOpenSettings?: () => void;
+  onToggleMobileMenu?: () => void;
+  onOpenCommandPalette?: () => void;
   user: User | null;
   cloudSyncStatus: CloudSyncStatus;
+  pendingSyncCount?: number;
+  conflictCount?: number;
+  onOpenConflicts?: () => void;
+  onRetrySync?: () => void;
   onSignInGoogle: () => void;
   onSignOut: () => void;
 }
@@ -41,8 +49,14 @@ export const Header: React.FC<HeaderProps> = ({
   onHomeClick,
   onOpenCurrencyConverter,
   onOpenSettings,
+  onToggleMobileMenu,
+  onOpenCommandPalette,
   user,
   cloudSyncStatus,
+  pendingSyncCount = 0,
+  conflictCount = 0,
+  onOpenConflicts,
+  onRetrySync,
   onSignInGoogle,
   onSignOut
 }) => {
@@ -69,15 +83,34 @@ export const Header: React.FC<HeaderProps> = ({
   const syncInfo = (() => {
     switch (cloudSyncStatus) {
       case 'synced':
-        return { text: 'Cloud Connected', color: '#b9d7ca', pulse: false };
+        return { text: 'Synchronised', color: '#b9d7ca', pulse: false, action: undefined as (() => void) | undefined };
       case 'syncing':
-        return { text: 'Saving Trip…', color: 'var(--brass)', pulse: true };
+        return { text: 'Synchronising…', color: 'var(--brass)', pulse: true, action: undefined };
+      case 'pending':
+        return {
+          text: pendingSyncCount > 0 ? `Pending sync (${pendingSyncCount})` : 'Local changes pending',
+          color: '#e6c37a',
+          pulse: false,
+          action: onRetrySync
+        };
+      case 'conflict':
+        return {
+          text: conflictCount > 0 ? `Conflict requires attention (${conflictCount})` : 'Conflict requires attention',
+          color: '#f2b880',
+          pulse: true,
+          action: onOpenConflicts
+        };
       case 'offline':
-        return { text: 'Cloud Offline', color: '#bdc8d5', pulse: false };
+        return {
+          text: pendingSyncCount > 0 ? `Offline · ${pendingSyncCount} pending` : 'Offline',
+          color: '#bdc8d5',
+          pulse: false,
+          action: undefined
+        };
       case 'error':
-        return { text: 'Cloud Error', color: '#f09a90', pulse: false };
+        return { text: 'Sync failed — retry', color: '#f09a90', pulse: false, action: onRetrySync };
       default:
-        return { text: 'Local Only', color: '#d4bd8e', pulse: false };
+        return { text: 'Local only', color: '#d4bd8e', pulse: false, action: undefined };
     }
   })();
 
@@ -85,21 +118,45 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="app-header">
-      {/* Brand */}
-      <div
-        className="wordmark"
-        onClick={onHomeClick}
-        onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && onHomeClick()}
-        role="button"
-        tabIndex={0}
-        title="Return to Trip Planner Dashboard"
-      >
-        <div className="wordmark-title"><Plane size={19} strokeWidth={1.8} /> Trip Planner</div>
-        <small>Travel Command Centre</small>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            className="hdr-btn hdr-mobile-menu-btn"
+            onClick={onToggleMobileMenu}
+            aria-label="Open navigation menu"
+            title="Open navigation menu"
+          >
+            <Menu size={16} />
+          </button>
+        )}
+        {/* Brand */}
+        <div
+          className="wordmark"
+          onClick={onHomeClick}
+          onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && onHomeClick()}
+          role="button"
+          tabIndex={0}
+          title="Return to Trip Planner Dashboard"
+        >
+          <div className="wordmark-title"><Plane size={19} strokeWidth={1.8} /> Trip Planner</div>
+          <small>Travel Command Centre</small>
+        </div>
       </div>
 
       <div className="hdr-deck">
         <div className="hdr-row">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              className="hdr-btn"
+              onClick={onOpenCommandPalette}
+              title="Search across all trips, flights, wallet & reservations (Ctrl+K)"
+            >
+              <Search size={14} className="ico-brass" />
+              <span>Search</span>
+            </button>
+          )}
           {/* Account */}
           {user ? (
             <div className="hdr-menu-wrap" ref={menuRef}>
@@ -182,11 +239,34 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Status strip */}
-        <div className="hdr-status">
-          <span className="item">
-            <span className={`hdr-dot ${syncInfo.pulse ? 'pulse' : ''}`} style={{ background: syncInfo.color }} />
-            <span style={{ color: syncInfo.color, fontWeight: 600 }}>{syncInfo.text}</span>
-          </span>
+        <div className="hdr-status" role="status" aria-live="polite">
+          {syncInfo.action ? (
+            <button
+              type="button"
+              onClick={syncInfo.action}
+              className="item"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                textDecoration: 'underline',
+                textUnderlineOffset: '2px'
+              }}
+              title="Click to inspect or retry cloud synchronisation"
+            >
+              <span className={`hdr-dot ${syncInfo.pulse ? 'pulse' : ''}`} style={{ background: syncInfo.color }} />
+              <span style={{ color: syncInfo.color, fontWeight: 600 }}>{syncInfo.text}</span>
+            </button>
+          ) : (
+            <span className="item">
+              <span className={`hdr-dot ${syncInfo.pulse ? 'pulse' : ''}`} style={{ background: syncInfo.color }} />
+              <span style={{ color: syncInfo.color, fontWeight: 600 }}>{syncInfo.text}</span>
+            </span>
+          )}
           <span className="sep">·</span>
           <span className={saveFlagVisible ? 'ok' : ''}>{saveFlagVisible ? '✓ Saved' : 'Auto-saved'}</span>
           {syncStatus?.text && (

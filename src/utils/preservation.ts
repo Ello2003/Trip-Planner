@@ -1,6 +1,34 @@
 import type { AppState, Trip } from '../types';
 
-export type LedgerSnapshot = Partial<Pick<AppState, 'categories' | 'sheets' | 'trash' | 'activityLog'>> & {
+export type LedgerSnapshot = Partial<
+  Pick<
+    AppState,
+    | 'categories'
+    | 'sheets'
+    | 'trash'
+    | 'activityLog'
+    | 'reservations'
+    | 'travelInbox'
+    | 'flightSegments'
+    | 'transportSegments'
+    | 'travellers'
+    | 'walletDocuments'
+    | 'travelRequirements'
+    | 'loyaltyMemberships'
+    | 'travelTasks'
+    | 'packingTemplates'
+    | 'dismissedReminderIds'
+    | 'destinations'
+    | 'journalEntries'
+    | 'mediaAssets'
+    | 'researchCollections'
+    | 'researchItems'
+    | 'savedResearchSearches'
+    | 'dismissedInferredPreferenceIds'
+    | 'dismissedRecommendationIds'
+    | 'assistantThreads'
+  >
+> & {
   trips: Trip[];
 };
 
@@ -126,6 +154,26 @@ export function replaceLedgerSnapshot(
     trips: list(incoming.trips),
     categories: incoming.categories || previous.categories,
     sheets: incoming.sheets || previous.sheets,
+    reservations: incoming.reservations !== undefined ? list(incoming.reservations) : previous.reservations,
+    travelInbox: incoming.travelInbox !== undefined ? list(incoming.travelInbox) : previous.travelInbox,
+    flightSegments: incoming.flightSegments !== undefined ? list(incoming.flightSegments) : previous.flightSegments,
+    transportSegments: incoming.transportSegments !== undefined ? list(incoming.transportSegments) : previous.transportSegments,
+    travellers: incoming.travellers !== undefined ? list(incoming.travellers) : previous.travellers,
+    walletDocuments: incoming.walletDocuments !== undefined ? list(incoming.walletDocuments) : previous.walletDocuments,
+    travelRequirements: incoming.travelRequirements !== undefined ? list(incoming.travelRequirements) : previous.travelRequirements,
+    loyaltyMemberships: incoming.loyaltyMemberships !== undefined ? list(incoming.loyaltyMemberships) : previous.loyaltyMemberships,
+    travelTasks: incoming.travelTasks !== undefined ? list(incoming.travelTasks) : previous.travelTasks,
+    packingTemplates: incoming.packingTemplates !== undefined ? list(incoming.packingTemplates) : previous.packingTemplates,
+    dismissedReminderIds: incoming.dismissedReminderIds !== undefined ? list(incoming.dismissedReminderIds) : previous.dismissedReminderIds,
+    destinations: incoming.destinations !== undefined ? list(incoming.destinations) : previous.destinations,
+    journalEntries: incoming.journalEntries !== undefined ? list(incoming.journalEntries) : previous.journalEntries,
+    mediaAssets: incoming.mediaAssets !== undefined ? list(incoming.mediaAssets) : previous.mediaAssets,
+    researchCollections: incoming.researchCollections !== undefined ? list(incoming.researchCollections) : previous.researchCollections,
+    researchItems: incoming.researchItems !== undefined ? list(incoming.researchItems) : previous.researchItems,
+    savedResearchSearches: incoming.savedResearchSearches !== undefined ? list(incoming.savedResearchSearches) : previous.savedResearchSearches,
+    dismissedInferredPreferenceIds: incoming.dismissedInferredPreferenceIds !== undefined ? list(incoming.dismissedInferredPreferenceIds) : previous.dismissedInferredPreferenceIds,
+    dismissedRecommendationIds: incoming.dismissedRecommendationIds !== undefined ? list(incoming.dismissedRecommendationIds) : previous.dismissedRecommendationIds,
+    assistantThreads: incoming.assistantThreads !== undefined ? list(incoming.assistantThreads) : previous.assistantThreads,
     trash: {
       trips: [
         ...list(currentTrash.trips),

@@ -13,14 +13,14 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: var(--paper);
+    background: var(--navy-900);
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px 0 10px;
-    margin: 0 0 12px;
-    border-bottom: 1px solid var(--paper-edge);
+    padding: 10px 12px;
+    margin: 0 -12px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   }
 
   #travel-ledger-root .wordmark-title {

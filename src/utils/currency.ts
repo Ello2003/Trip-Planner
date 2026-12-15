@@ -1,4 +1,5 @@
-import { CurrencyInfo, SUPPORTED_CURRENCIES } from '../types';
+import { SUPPORTED_CURRENCIES } from '../types.ts';
+import type { CurrencyInfo } from '../types.ts';
 
 export function getCurrencyInfo(code: string | undefined): CurrencyInfo {
   if (!code) return SUPPORTED_CURRENCIES[0]; // GBP

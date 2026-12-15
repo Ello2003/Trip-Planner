@@ -1,10 +1,64 @@
-import { AppState, Category, Sheet, Settings, Trip, PlanItem, ManualEstimate, Expense, HistoryEntry, SHEET_TO_CAT } from '../types';
-import { uid, guessCountryFromName, emptyTripNotes } from './helpers';
-import { slimDocumentsForPersist } from './docStore';
+import { SHEET_TO_CAT } from '../types.ts';
+import type { AppState, AutomationRule, Category, Sheet, Settings, Trip, PlanItem, ManualEstimate, Expense, HistoryEntry } from '../types.ts';
+import { uid, guessCountryFromName, emptyTripNotes } from './helpers.ts';
+import { slimDocumentsForPersist } from './docStore.ts';
+import { defaultReminderRules } from './tasksReminders.ts';
 
 export const STORAGE_KEY = 'trips-data';
 export const HISTORY_KEY = 'trips-data-history';
 export const MAX_HISTORY_DAYS = 14;
+
+export function defaultAutomationRules(): AutomationRule[] {
+  return [
+    {
+      id: 'document_expiry_prep',
+      label: 'Document expiry preparation tasks',
+      description: 'Suggest renewal or verification tasks when a passport, visa, or insurance document approaches expiry or conflicts with an upcoming trip.',
+      enabled: true,
+      leadDays: 180
+    },
+    {
+      id: 'missing_research_before_departure',
+      label: 'Missing research before departure',
+      description: 'Highlight upcoming trips with no saved destination or itinerary research items inside the lead window.',
+      enabled: true,
+      leadDays: 30
+    },
+    {
+      id: 'unresolved_trip_prep',
+      label: 'Unresolved trip preparation',
+      description: 'Surface high-priority readiness gaps (missing bookings, unverified requirements, or incomplete packing) ahead of departure.',
+      enabled: true,
+      leadDays: 21
+    },
+    {
+      id: 'budget_threshold_warning',
+      label: 'Budget threshold warnings',
+      description: 'Alert in-app when committed plus actual expenditure approaches or exceeds your configured budget warning threshold.',
+      enabled: true
+    },
+    {
+      id: 'travel_document_requirements',
+      label: 'Travel document requirements',
+      description: 'Flag upcoming international trips that have no destination entry requirements logged yet.',
+      enabled: true,
+      leadDays: 60
+    },
+    {
+      id: 'post_trip_followup',
+      label: 'Post-trip follow-up tasks',
+      description: 'Propose retrospective, expense reconciliation, and archival check-ins after a trip end date passes.',
+      enabled: true,
+      leadDays: 7
+    },
+    {
+      id: 'incomplete_journal_records',
+      label: 'Incomplete journal records',
+      description: 'Surface draft journal entries or completed trips with zero recorded memories so nothing is forgotten.',
+      enabled: true
+    }
+  ];
+}
 
 export function defaultCategories(): Category[] {
   return [
@@ -56,7 +110,30 @@ export function defaultSettings(): Settings {
     showItineraryMap: true,
     showResearchMap: true,
     enableCurrencyConverter: true,
-    defaultShowArchived: false
+    defaultShowArchived: false,
+    documentExpiryReminderDays: 180,
+    secondaryReminderDays: 30,
+    defaultCalendarView: 'month',
+    defaultTaskPriority: 'medium',
+    inAppRemindersEnabled: true,
+    reminderRules: defaultReminderRules(),
+    packingIncludeWeatherGuidance: true,
+    readinessShowOptionalDimensions: true,
+    assistantConfirmActions: true,
+    assistantShowEvidenceDetails: true,
+    financeWarningThresholdPct: 85,
+    financeShowEstimatesInSummary: true,
+    journalDefaultStatus: 'published',
+    atlasShowResearchedDestinations: true,
+    atlasShowIncompleteDataNotices: true,
+    archiveIncludeCancelled: true,
+    personalisationEnabled: true,
+    showInferredPreferences: true,
+    allowPreferenceSuggestions: true,
+    maskSensitiveWalletInUI: true,
+    excludePrivateDataFromSearchAndAI: true,
+    showCommandCentreRecommendations: true,
+    automationRules: defaultAutomationRules()
   };
 }
 
@@ -314,6 +391,39 @@ export function migrateState(state: any): AppState {
     });
   });
 
+  if (!Array.isArray(state.reservations)) state.reservations = [];
+  if (!Array.isArray(state.travelInbox)) state.travelInbox = [];
+  if (!Array.isArray(state.flightSegments)) state.flightSegments = [];
+  if (!Array.isArray(state.transportSegments)) state.transportSegments = [];
+  if (!Array.isArray(state.travellers)) state.travellers = [];
+  if (!Array.isArray(state.walletDocuments)) state.walletDocuments = [];
+  if (!Array.isArray(state.travelRequirements)) state.travelRequirements = [];
+  if (!Array.isArray(state.loyaltyMemberships)) state.loyaltyMemberships = [];
+  if (!Array.isArray(state.travelTasks)) state.travelTasks = [];
+  if (!Array.isArray(state.packingTemplates)) state.packingTemplates = [];
+  if (!Array.isArray(state.dismissedReminderIds)) state.dismissedReminderIds = [];
+  if (!Array.isArray(state.destinations)) state.destinations = [];
+  if (!Array.isArray(state.journalEntries)) state.journalEntries = [];
+  if (!Array.isArray(state.mediaAssets)) state.mediaAssets = [];
+  if (!Array.isArray(state.researchCollections)) state.researchCollections = [];
+  if (!Array.isArray(state.researchItems)) state.researchItems = [];
+  if (!Array.isArray(state.savedResearchSearches)) state.savedResearchSearches = [];
+  if (!Array.isArray(state.dismissedInferredPreferenceIds)) state.dismissedInferredPreferenceIds = [];
+  if (!Array.isArray(state.dismissedRecommendationIds)) state.dismissedRecommendationIds = [];
+  if (!Array.isArray(state.assistantThreads)) state.assistantThreads = [];
+  if (!Array.isArray(state.settings.reminderRules) || state.settings.reminderRules.length === 0) {
+    state.settings.reminderRules = defaultReminderRules();
+  }
+  if (!Array.isArray(state.settings.automationRules) || state.settings.automationRules.length === 0) {
+    state.settings.automationRules = defaultAutomationRules();
+  }
+
+  (state.trips || []).forEach((t: Trip) => {
+    if (!Array.isArray(t.travellerIds)) t.travellerIds = [];
+    if (t.categoryBudgets && typeof t.categoryBudgets !== 'object') t.categoryBudgets = {};
+    if (t.budgetHistory && !Array.isArray(t.budgetHistory)) t.budgetHistory = [];
+  });
+
   return state as AppState;
 }
 
@@ -324,7 +434,27 @@ export function defaultSeedState(): AppState {
     trips: [],
     trash: { trips: [], expenses: [] },
     activityLog: [{ id: uid('log'), ts: Date.now(), action: 'setup', detail: 'Ledger initialised' }],
-    settings: defaultSettings()
+    settings: defaultSettings(),
+    reservations: [],
+    travelInbox: [],
+    flightSegments: [],
+    transportSegments: [],
+    travellers: [],
+    walletDocuments: [],
+    travelRequirements: [],
+    loyaltyMemberships: [],
+    travelTasks: [],
+    packingTemplates: [],
+    dismissedReminderIds: [],
+    destinations: [],
+    journalEntries: [],
+    mediaAssets: [],
+    researchCollections: [],
+    researchItems: [],
+    savedResearchSearches: [],
+    dismissedInferredPreferenceIds: [],
+    dismissedRecommendationIds: [],
+    assistantThreads: []
   };
 }
 
@@ -373,7 +503,8 @@ export function saveStateToLocalStorage(state: AppState): boolean {
       trips: (state.trips || []).map(tr => ({
         ...tr,
         documents: slimDocumentsForPersist(tr.documents)
-      }))
+      })),
+      travelInbox: slimDocumentsForPersist(state.travelInbox || [])
     };
     const payload = JSON.stringify(slim);
     localStorage.setItem(STORAGE_KEY, payload);
@@ -398,7 +529,27 @@ export function snapshotHistory(state: AppState) {
       sheets: state.sheets,
       trips: state.trips,
       trash: state.trash,
-      activityLog: state.activityLog
+      activityLog: state.activityLog,
+      reservations: state.reservations || [],
+      travelInbox: slimDocumentsForPersist(state.travelInbox || []),
+      flightSegments: state.flightSegments || [],
+      transportSegments: state.transportSegments || [],
+      travellers: state.travellers || [],
+      walletDocuments: state.walletDocuments || [],
+      travelRequirements: state.travelRequirements || [],
+      loyaltyMemberships: state.loyaltyMemberships || [],
+      travelTasks: state.travelTasks || [],
+      packingTemplates: state.packingTemplates || [],
+      dismissedReminderIds: state.dismissedReminderIds || [],
+      destinations: state.destinations || [],
+      journalEntries: state.journalEntries || [],
+      mediaAssets: state.mediaAssets || [],
+      researchCollections: state.researchCollections || [],
+      researchItems: state.researchItems || [],
+      savedResearchSearches: state.savedResearchSearches || [],
+      dismissedInferredPreferenceIds: state.dismissedInferredPreferenceIds || [],
+      dismissedRecommendationIds: state.dismissedRecommendationIds || [],
+      assistantThreads: state.assistantThreads || []
     };
     const snapshot = JSON.stringify(syncable);
     const idx = history.findIndex(h => h.dateKey === dateKey);

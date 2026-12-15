@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { AppState, BackupSnapshot, HistoryEntry, Trip } from '../types';
 import { useFirebase } from '../context/FirebaseContext';
-import { Download, Trash2, Plus } from 'lucide-react';
+import { Cloud, Download, HardDrive, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { ModalWrapper } from './Modals';
 import { fmt } from '../utils/helpers';
+import { migrateState } from '../utils/storage';
 
 interface BackupManagerModalProps {
   currentState: AppState;
@@ -120,13 +121,15 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
       }
     }
 
-    // 2. Perform restore
+    // 2. Perform full schema-safe restore preserving all Prompt 1-7 collections & local credentials
+    const migrated = migrateState(backup.state || {});
     const restoredState: AppState = {
-      ...currentState,
-      trips: backup.state.trips,
-      categories: backup.state.categories || currentState.categories,
-      sheets: backup.state.sheets || currentState.sheets,
-      settings: backup.state.settings || currentState.settings
+      ...migrated,
+      settings: {
+        ...migrated.settings,
+        githubToken: currentState.settings.githubToken,
+        mapsApiKey: currentState.settings.mapsApiKey
+      }
     };
 
     onRestoreState(restoredState, `Restored from "${backup.name}"`);
@@ -263,9 +266,9 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
     </span>
   );
 
-  const tabs: { id: 'cloud' | 'local'; label: string; count: number }[] = [
-    { id: 'cloud', label: '☁️ Cloud Backups', count: cloudBackups.length },
-    { id: 'local', label: '💾 Local Snapshots', count: localHistory.length }
+  const tabs: { id: 'cloud' | 'local'; label: string; icon: React.ReactNode; count: number }[] = [
+    { id: 'cloud', label: 'Cloud Backups', icon: <Cloud size={13} />, count: cloudBackups.length },
+    { id: 'local', label: 'Local Snapshots', icon: <HardDrive size={13} />, count: localHistory.length }
   ];
 
   const tripMini = (t: { name: string; year: any; budget: number; expenseCount: number; planItemCount: number }) => (
@@ -297,12 +300,13 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
           }}
         >
           <div>
-            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)' }}>
-              {user ? `☁️ Cloud sync active · ${user.displayName || user.email}` : '💾 Local cache only'}
+            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {user ? <Cloud size={14} /> : <HardDrive size={14} />}
+              <span>{user ? `Cloud sync active · ${user.displayName || user.email}` : 'Local storage only'}</span>
             </div>
             <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>
               {user
-                ? 'Snapshots are stored in Firestore and available on every device.'
+                ? 'Snapshots are stored in Firestore (credentials stripped) and available on every device.'
                 : 'Sign in from the top bar to enable cloud backups across devices.'}
             </div>
           </div>
@@ -371,6 +375,7 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
                   gap: '6px'
                 }}
               >
+                {tab.icon}
                 <span>{tab.label}</span>
                 {counter(tab.count, active)}
               </button>
@@ -558,8 +563,8 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
             flexWrap: 'wrap'
           }}
         >
-          <span style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>
-            🛡️ A safety checkpoint is saved automatically before every restore.
+          <span style={{ fontSize: '11px', color: 'var(--ink-soft)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <ShieldCheck size={13} /> A safety checkpoint is saved automatically before every restore.
           </span>
           <button type="button" className="btn-primary" onClick={onClose}>
             Close

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { Trip, Sheet, ResearchItem, Settings, Category } from '../types';
 import { fmt, extractMapEmbedUrl } from '../utils/helpers';
+import { sanitizeExternalUrl } from '../utils/security';
 import { ResearchMap } from './ResearchMap';
 
 interface ResearchTabProps {
@@ -345,14 +346,21 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
                                     )}
                                     {r.links && r.links.length > 0 && (
                                       <div style={{ fontSize: '11px', marginTop: '2px' }}>
-                                        {r.links.map((link, idx) => (
-                                          <span key={link.id || idx}>
-                                            {idx > 0 && ' · '}
-                                            <a href={link.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue)' }} onClick={e => e.stopPropagation()}>
-                                              {link.label || 'link'}
-                                            </a>
-                                          </span>
-                                        ))}
+                                        {r.links.map((link, idx) => {
+                                          const safeHref = sanitizeExternalUrl(link.url);
+                                          return (
+                                            <span key={link.id || idx}>
+                                              {idx > 0 && ' · '}
+                                              {safeHref ? (
+                                                <a href={safeHref} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue)' }} onClick={e => e.stopPropagation()}>
+                                                  {link.label || 'link'}
+                                                </a>
+                                              ) : (
+                                                <span style={{ color: 'var(--ink-soft)' }}>{link.label || 'link'}</span>
+                                              )}
+                                            </span>
+                                          );
+                                        })}
                                       </div>
                                     )}
                                     {r.notes && (

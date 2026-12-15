@@ -1,9 +1,33 @@
 /** Persistent UI preferences (localStorage) — survive navigation and reloads */
 
+export type DashNavTab =
+  | 'trips'
+  | 'travel_day'
+  | 'calendar'
+  | 'tasks'
+  | 'readiness'
+  | 'charts'
+  | 'reservations'
+  | 'inbox'
+  | 'master_itinerary'
+  | 'flights_transport'
+  | 'travellers'
+  | 'wallet'
+  | 'requirements'
+  | 'loyalty'
+  | 'sharing'
+  | 'assistant'
+  | 'discover'
+  | 'journal'
+  | 'packing'
+  | 'atlas'
+  | 'archive';
+
 export type GlobalUiPrefs = {
-  activeDashTab?: 'trips' | 'charts';
+  activeDashTab?: DashNavTab;
   activeTripId?: string | null;
   activeTripTab?: string;
+  sidebarCollapsed?: boolean;
 };
 
 export type TripUiPrefs = {

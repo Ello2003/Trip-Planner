@@ -63,6 +63,9 @@ export interface Expense {
   originalCost?: number | null;
   exchangeRate?: number | null;
   homeCurrency?: string;
+  date?: string | null;
+  reservationId?: string | null;
+  isRefund?: boolean;
 }
 
 export interface ManualEstimate {
@@ -202,6 +205,10 @@ export interface PackingItem {
   assignedBagId?: string | null;
   careStatus?: 'fresh' | 'worn' | 'laundry' | 'dry_clean';
   brandOrNote?: string;
+  notes?: string;
+  isSuggested?: boolean;
+  suggestionReason?: string;
+  stage?: PreparationStage;
 }
 
 // ---- Trip Notes & Web Clips ----
@@ -298,6 +305,15 @@ export interface Trip {
   homeCurrency?: string;
   defaultExpenseCurrency?: string;
   readinessExcludedChecks?: string[];
+  travellerIds?: string[];
+  shareConfig?: TripShareConfig;
+  // Prompt 6 — Budget targets, history, completion & archive metadata
+  categoryBudgets?: Record<string, number>;
+  dailySpendTarget?: number | null;
+  budgetHistory?: { id: string; ts: number; previousBudget: number; newBudget: number; note?: string }[];
+  completedAt?: number | null;
+  archiveRetrospective?: string;
+  clonedFromTripId?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -349,6 +365,32 @@ export interface Settings {
   showResearchMap?: boolean;
   enableCurrencyConverter?: boolean;
   defaultShowArchived?: boolean;
+  documentExpiryReminderDays?: number;
+  secondaryReminderDays?: number;
+  // Prompt 5 — Planning, Calendar, Reminders, Packing, Readiness & Assistant preferences
+  defaultCalendarView?: CalendarViewMode;
+  defaultTaskPriority?: TravelTaskPriority;
+  inAppRemindersEnabled?: boolean;
+  reminderRules?: ReminderRule[];
+  packingIncludeWeatherGuidance?: boolean;
+  readinessShowOptionalDimensions?: boolean;
+  assistantConfirmActions?: boolean;
+  assistantShowEvidenceDetails?: boolean;
+  // Prompt 6 — Travel Atlas, Finance Intelligence, Journal & Archive preferences
+  financeWarningThresholdPct?: number;
+  financeShowEstimatesInSummary?: boolean;
+  journalDefaultStatus?: 'draft' | 'published';
+  atlasShowResearchedDestinations?: boolean;
+  atlasShowIncompleteDataNotices?: boolean;
+  archiveIncludeCancelled?: boolean;
+  // Prompt 7 — Personal Travel Intelligence, Privacy, Research & Automation preferences
+  personalisationEnabled?: boolean;
+  showInferredPreferences?: boolean;
+  allowPreferenceSuggestions?: boolean;
+  maskSensitiveWalletInUI?: boolean;
+  excludePrivateDataFromSearchAndAI?: boolean;
+  showCommandCentreRecommendations?: boolean;
+  automationRules?: AutomationRule[];
 }
 
 export interface TripSummary {
@@ -379,6 +421,671 @@ export interface BackupSnapshot {
   };
 }
 
+export type ReservationCategory = 'air' | 'accommodation' | 'transport' | 'activity' | 'other';
+export type ReservationStatus = 'confirmed' | 'pending' | 'cancelled' | 'changed' | 'awaiting_payment' | 'paid' | 'refund_pending' | 'refund_received' | 'needs_attention';
+export type PaymentStatus = 'paid' | 'unpaid' | 'part_paid' | 'refunded';
+
+export interface ReservationItem {
+  id: string;
+  tripId: string;
+  category: ReservationCategory;
+  supplier: string;
+  bookingReference: string;
+  status: ReservationStatus;
+  paymentStatus: PaymentStatus;
+  startDate: string | null;
+  startTime: string | null;
+  endDate: string | null;
+  endTime: string | null;
+  timezone?: string;
+  location?: string;
+  address?: string;
+  cost: number | null;
+  currency: string;
+  originalCost?: number | null;
+  exchangeRate?: number | null;
+  cancellationDeadline?: string | null;
+  travelers?: string[];
+  notes?: string;
+  documentIds?: string[];
+  sourceInboxId?: string | null;
+  createdAt: number;
+  updatedAt: number;
+  travellerIds?: string[];
+  linkedExpenseId?: string | null;
+  amountPaid?: number | null;
+  refundAmount?: number | null;
+  cancellationCharge?: number | null;
+  customCategoryLabel?: string;
+  airDetails?: {
+    flightNumber?: string;
+    airline?: string;
+    departureAirport?: string;
+    arrivalAirport?: string;
+    departureTerminal?: string;
+    arrivalTerminal?: string;
+    seat?: string;
+    baggageAllowance?: string;
+  };
+  accommodationDetails?: {
+    propertyName?: string;
+    roomType?: string;
+    numberOfGuests?: number;
+    checkInTime?: string;
+    checkOutTime?: string;
+  };
+  transportDetails?: {
+    operator?: string;
+    route?: string;
+    stationFrom?: string;
+    stationTo?: string;
+    vehicleNumber?: string;
+    seat?: string;
+  };
+  activityDetails?: {
+    provider?: string;
+    duration?: string;
+    meetingPoint?: string;
+    entryRequirements?: string;
+  };
+  changeHistory?: {
+    id: string;
+    ts: number;
+    action: string;
+    details: string;
+  }[];
+}
+
+export interface InboxItem {
+  id: string;
+  tripId?: string | null;
+  fileName: string;
+  fileType: 'pdf' | 'image' | 'text' | 'screenshot';
+  mimeType?: string;
+  fileSize: number;
+  blobId?: string;
+  dataUrl?: string;
+  extractedText?: string;
+  lifecycle: 'received' | 'processing' | 'review_required' | 'approved' | 'filed' | 'needs_attention' | 'duplicate_suspected' | 'rejected' | 'archived';
+  extractedFields: {
+    supplier?: string;
+    category?: ReservationCategory;
+    bookingReference?: string;
+    confirmationNumber?: string;
+    startDate?: string;
+    startTime?: string;
+    endDate?: string;
+    endTime?: string;
+    location?: string;
+    address?: string;
+    cost?: number;
+    currency?: string;
+    traveller?: string;
+    notes?: string;
+    confidence?: number;
+    missingFields?: string[];
+    inferred?: string[];
+  };
+  approvedReservationId?: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type FlightStatus =
+  | 'scheduled'
+  | 'check_in_available'
+  | 'check_in_completed'
+  | 'boarding'
+  | 'departed'
+  | 'delayed'
+  | 'cancelled'
+  | 'landed'
+  | 'arrived';
+
+export interface FlightStatusUpdate {
+  id: string;
+  ts: number;
+  status: FlightStatus;
+  source: 'manual' | 'last_known' | 'provider';
+  note?: string;
+}
+
+export interface FlightSegment {
+  id: string;
+  journeyId: string;
+  legOrder: number;
+  tripId: string;
+  reservationId?: string | null;
+  airline: string;
+  operatingAirline?: string;
+  flightNumber: string;
+  bookingReference: string;
+  ticketNumber?: string;
+  departureAirport: string;
+  departureAirportCode: string;
+  arrivalAirport: string;
+  arrivalAirportCode: string;
+  departureTerminal?: string;
+  arrivalTerminal?: string;
+  departureGate?: string;
+  arrivalGate?: string;
+  departureDate: string;
+  departureTime: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  departureTimezone?: string;
+  arrivalTimezone?: string;
+  seat?: string;
+  cabinClass?: string;
+  baggageAllowance?: string;
+  travellerIds?: string[];
+  passengerName?: string;
+  checkInStatus?: 'not_open' | 'open' | 'completed';
+  checkInWindow?: string;
+  boardingInfo?: string;
+  status: FlightStatus;
+  statusSource: 'manual' | 'last_known' | 'provider';
+  statusUpdatedAt: number;
+  statusHistory?: FlightStatusUpdate[];
+  documentIds?: string[];
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type TransportMode =
+  | 'rail'
+  | 'high_speed_rail'
+  | 'sleeper_train'
+  | 'bus'
+  | 'coach'
+  | 'car_hire'
+  | 'taxi'
+  | 'private_transfer'
+  | 'ferry'
+  | 'cruise'
+  | 'other';
+
+export interface TransportSegment {
+  id: string;
+  tripId: string;
+  reservationId?: string | null;
+  mode: TransportMode;
+  operator: string;
+  route: string;
+  departurePoint: string;
+  arrivalPoint: string;
+  departureDate: string;
+  departureTime: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  timezone?: string;
+  seatOrCarriage?: string;
+  ticketReference?: string;
+  vehicleDetails?: string;
+  pickupLocation?: string;
+  dropoffLocation?: string;
+  providerContact?: string;
+  collectionInstructions?: string;
+  returnInstructions?: string;
+  cost: number | null;
+  currency: string;
+  travellerIds?: string[];
+  documentIds?: string[];
+  status: 'scheduled' | 'confirmed' | 'delayed' | 'cancelled' | 'completed';
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface TravellerEmergencyContact {
+  name: string;
+  relationship: string;
+  phone: string;
+  email?: string;
+}
+
+export type TravelPace = 'relaxed' | 'balanced' | 'fast_paced';
+export type AccommodationStandard = 'budget' | 'mid_range' | 'upscale' | 'luxury' | 'boutique';
+export type BudgetStyle = 'value' | 'balanced' | 'comfort' | 'luxury';
+
+/**
+ * Explicitly recorded personal travel preferences on a TravellerProfile.
+ * Never silently overwritten by behavioral inference.
+ */
+export interface TravellerPreferences {
+  preferredDestinations: string[];
+  preferredRegions: string[];
+  interests: string[];
+  accommodationTypes: string[];
+  accommodationStandard?: AccommodationStandard | '';
+  preferredAirlines: string[];
+  cabinClass?: 'economy' | 'premium_economy' | 'business' | 'first' | '';
+  transportMethods: string[];
+  diningPreferences: string[];
+  activityPreferences: string[];
+  travelPace?: TravelPace | '';
+  preferredTripDurationDays?: number | null;
+  preferredExperiences: string[];
+  budgetStyle?: BudgetStyle | '';
+  dailyBudgetComfort?: number | null;
+  accessibilityRequirements?: string;
+  practicalNotes?: string;
+  updatedAt?: number;
+}
+
+export interface TravellerProfile {
+  id: string;
+  isPrimary: boolean;
+  preferredName: string;
+  legalTravelName: string;
+  dateOfBirth?: string;
+  nationalities?: string[];
+  countryOfResidence?: string;
+  preferredLanguage?: string;
+  email?: string;
+  phone?: string;
+  emergencyContact?: TravellerEmergencyContact;
+  accessibilityNotes?: string;
+  seatPreference?: string;
+  mealPreference?: string;
+  notes?: string;
+  travelPreferences?: TravellerPreferences;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type WalletDocCategory =
+  | 'passport'
+  | 'visa'
+  | 'national_id'
+  | 'driving_licence'
+  | 'idp'
+  | 'travel_insurance'
+  | 'health_vaccination'
+  | 'membership_card'
+  | 'flight_ticket'
+  | 'rail_ticket'
+  | 'hotel_confirmation'
+  | 'car_hire'
+  | 'cruise'
+  | 'emergency_contact'
+  | 'other';
+
+export interface WalletDocument {
+  id: string;
+  category: WalletDocCategory;
+  name: string;
+  issuingAuthority?: string;
+  issuingCountry?: string;
+  holderTravellerId?: string | null;
+  issueDate?: string | null;
+  expiryDate?: string | null;
+  referenceNumber?: string;
+  tripId?: string | null;
+  reservationId?: string | null;
+  blobId?: string | null;
+  fileName?: string;
+  mimeType?: string;
+  size?: number;
+  notes?: string;
+  verificationStatus: 'verified' | 'unverified' | 'pending_review';
+  reminderDaysOverride?: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type RequirementVerificationStatus =
+  | 'verified_official'
+  | 'user_entered'
+  | 'unverified_reference'
+  | 'needs_review';
+
+export interface TravelRequirementRecord {
+  id: string;
+  country: string;
+  destination?: string;
+  travellerId?: string | null;
+  tripId?: string | null;
+  travelDates?: string;
+  visaRequirements: string;
+  passportValidityRequirements: string;
+  entryDocumentation: string;
+  transitRequirements: string;
+  drivingRequirements: string;
+  insuranceConsiderations: string;
+  localEmergencyInfo: string;
+  generalGuidance: string;
+  sourceUrl?: string;
+  dateChecked?: string;
+  verificationStatus: RequirementVerificationStatus;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type LoyaltyCategory = 'airline' | 'hotel' | 'rail_transport' | 'lounge_club' | 'other';
+
+export interface LoyaltyBalanceEntry {
+  id: string;
+  ts: number;
+  previousBalance: number;
+  newBalance: number;
+  delta: number;
+  note?: string;
+}
+
+export interface LoyaltyMembership {
+  id: string;
+  category: LoyaltyCategory;
+  programmeName: string;
+  provider: string;
+  membershipNumber: string;
+  memberName: string;
+  travellerId?: string | null;
+  tier?: string;
+  pointsBalance: number;
+  balanceUpdatedAt: number;
+  expiryDate?: string | null;
+  qualificationPeriod?: string;
+  statusBenefits?: string;
+  notes?: string;
+  linkedReservationIds?: string[];
+  balanceHistory: LoyaltyBalanceEntry[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface TripCompanion {
+  id: string;
+  travellerId: string;
+  role: 'primary' | 'companion' | 'emergency_contact';
+  bookingIds?: string[];
+  canReceiveItinerary?: boolean;
+}
+
+export interface TripShareConfig {
+  tripId: string;
+  includeOverview: boolean;
+  includeItinerary: boolean;
+  selectedPlanItemIds: string[];
+  includeFlights: boolean;
+  includeAccommodation: boolean;
+  includeTransport: boolean;
+  includeEmergencyContacts: boolean;
+  includeAuthorizedDocs: boolean;
+  authorizedDocIds: string[];
+  companions: TripCompanion[];
+  updatedAt: number;
+}
+
+export type CalendarViewMode = 'month' | 'week' | 'day' | 'timeline' | 'upcoming';
+
+export type TravelTaskCategory =
+  | 'personal'
+  | 'trip_prep'
+  | 'booking_deadline'
+  | 'check_in'
+  | 'payment_deadline'
+  | 'document_renewal'
+  | 'packing'
+  | 'activity_prep'
+  | 'departure'
+  | 'return_home';
+
+export type TravelTaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+
+export type PreparationStage =
+  | 'before_departure'
+  | 'departure_day'
+  | 'during_travel'
+  | 'arrival'
+  | 'return_journey'
+  | 'after_return';
+
+export interface TravelTask {
+  id: string;
+  title: string;
+  description?: string;
+  tripId?: string | null;
+  category: TravelTaskCategory;
+  stage?: PreparationStage;
+  /** Calendar date-only YYYY-MM-DD (never UTC-shifted) */
+  dueDate?: string | null;
+  /** Optional local time HH:mm */
+  dueTime?: string | null;
+  priority: TravelTaskPriority;
+  completed: boolean;
+  completedAt?: number | null;
+  notes?: string;
+  relatedReservationId?: string | null;
+  relatedDocumentId?: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ReminderAnchor =
+  | 'departure'
+  | 'arrival'
+  | 'check_in'
+  | 'reservation_time'
+  | 'payment_deadline'
+  | 'document_expiry'
+  | 'activity_date'
+  | 'task_due';
+
+export interface ReminderRule {
+  id: string;
+  label: string;
+  anchor: ReminderAnchor;
+  /** Hours relative to anchor (negative = before event, e.g. -24 for 24 hours before) */
+  offsetHours: number;
+  enabled: boolean;
+  channel: 'in_app_only';
+}
+
+export interface PackingTemplateItem {
+  category: string;
+  name: string;
+  qty: number;
+  notes?: string;
+}
+
+export interface PackingTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  tripStyle?: string;
+  items: PackingTemplateItem[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type DestinationClassification = 'visited' | 'booked' | 'planned' | 'researched';
+
+export interface DestinationSavedPlace {
+  id: string;
+  name: string;
+  category?: string;
+  note?: string;
+}
+
+export interface DestinationProfile {
+  id: string;
+  name: string;
+  city?: string;
+  country: string;
+  region?: string;
+  lat?: number | null;
+  lng?: number | null;
+  classification?: DestinationClassification;
+  favourite?: boolean;
+  rating?: number | null;
+  notes?: string;
+  observations?: string;
+  savedPlaces?: DestinationSavedPlace[];
+  photoIds?: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface MediaAsset {
+  id: string;
+  blobId: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  caption?: string;
+  takenDate?: string | null;
+  tripId?: string | null;
+  destinationId?: string | null;
+  journalEntryId?: string | null;
+  createdAt: number;
+}
+
+export interface JournalEntry {
+  id: string;
+  title: string;
+  date: string;
+  time?: string | null;
+  tripId?: string | null;
+  destinationId?: string | null;
+  destinationLabel?: string;
+  body: string;
+  personalNotes?: string;
+  status: 'draft' | 'published';
+  favourite?: boolean;
+  rating?: number | null;
+  tags: string[];
+  photoIds: string[];
+  isRetrospective?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ResearchDomain =
+  | 'country'
+  | 'city'
+  | 'region'
+  | 'accommodation'
+  | 'restaurant'
+  | 'attraction'
+  | 'activity'
+  | 'transport'
+  | 'shopping'
+  | 'cultural'
+  | 'logistics'
+  | 'event'
+  | 'seasonal';
+
+export type ResearchLifecycleStatus =
+  | 'researching'
+  | 'shortlisted'
+  | 'selected'
+  | 'added_to_trip'
+  | 'visited'
+  | 'archived';
+
+export type EvidenceQuality =
+  | 'verified_source'
+  | 'secondary_source'
+  | 'user_note'
+  | 'unverified';
+
+export interface ResearchSourceRef {
+  id: string;
+  sourceTitle: string;
+  sourceUrl?: string;
+  retrievedDate?: string;
+  evidenceQuality: EvidenceQuality;
+  conflictingInfo?: boolean;
+  verificationRequired?: boolean;
+  notes?: string;
+}
+
+export interface ResearchCollection {
+  id: string;
+  name: string;
+  description?: string;
+  folder?: string;
+  tags: string[];
+  favourite?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ResearchLibraryItem {
+  id: string;
+  collectionId?: string | null;
+  folder?: string;
+  domain: ResearchDomain;
+  title: string;
+  destinationLabel?: string;
+  destinationId?: string | null;
+  tripId?: string | null;
+  status: ResearchLifecycleStatus;
+  favourite?: boolean;
+  rating?: number | null;
+  tags: string[];
+  notes: string;
+  location?: string;
+  priceEstimate?: number | null;
+  currency?: string;
+  travelTimeMinutes?: number | null;
+  pros: string[];
+  cons: string[];
+  sourceRefs: ResearchSourceRef[];
+  photoIds: string[];
+  promotedPlanItemId?: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SavedResearchSearch {
+  id: string;
+  name: string;
+  query: string;
+  domain?: ResearchDomain | 'all';
+  status?: ResearchLifecycleStatus | 'all';
+  collectionId?: string | 'all';
+  tag?: string;
+  createdAt: number;
+}
+
+export type AutomationRuleId =
+  | 'document_expiry_prep'
+  | 'missing_research_before_departure'
+  | 'unresolved_trip_prep'
+  | 'budget_threshold_warning'
+  | 'travel_document_requirements'
+  | 'post_trip_followup'
+  | 'incomplete_journal_records';
+
+export interface AutomationRule {
+  id: AutomationRuleId;
+  label: string;
+  description: string;
+  enabled: boolean;
+  leadDays?: number;
+}
+
+export interface AssistantThreadMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  timestamp: number;
+  summary?: string;
+}
+
+export interface AssistantConversationThread {
+  id: string;
+  title: string;
+  scopeTripId?: string | null;
+  messages: AssistantThreadMessage[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AppState {
   categories: Category[];
   sheets: Sheet[];
@@ -386,6 +1093,26 @@ export interface AppState {
   trash: TrashState;
   activityLog: ActivityLogItem[];
   settings: Settings;
+  reservations: ReservationItem[];
+  travelInbox: InboxItem[];
+  flightSegments: FlightSegment[];
+  transportSegments: TransportSegment[];
+  travellers: TravellerProfile[];
+  walletDocuments: WalletDocument[];
+  travelRequirements: TravelRequirementRecord[];
+  loyaltyMemberships: LoyaltyMembership[];
+  travelTasks: TravelTask[];
+  packingTemplates: PackingTemplate[];
+  dismissedReminderIds?: string[];
+  destinations: DestinationProfile[];
+  journalEntries: JournalEntry[];
+  mediaAssets: MediaAsset[];
+  researchCollections: ResearchCollection[];
+  researchItems: ResearchLibraryItem[];
+  savedResearchSearches: SavedResearchSearch[];
+  dismissedInferredPreferenceIds?: string[];
+  dismissedRecommendationIds?: string[];
+  assistantThreads: AssistantConversationThread[];
 }
 
 export interface HistoryEntry {
@@ -395,7 +1122,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.26.3';
+export const APP_VERSION = '1.32.0';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -418,10 +1145,14 @@ export const SHEET_TO_CAT: Record<string, string> = {
 
 export const PACKING_CATEGORIES = [
   { key: 'Clothing', color: '#35597a' },
+  { key: 'Footwear', color: '#4d6073' },
+  { key: 'Accessories', color: '#7d6b4d' },
   { key: 'Toiletries', color: '#6a4a6e' },
-  { key: 'Documents', color: '#a63a2e' },
   { key: 'Electronics', color: '#5b6672' },
+  { key: 'Chargers & Adapters', color: '#4a5560' },
+  { key: 'Documents', color: '#a63a2e' },
   { key: 'Health', color: '#35695c' },
+  { key: 'Activity Equipment', color: '#4a8a86' },
   { key: 'Misc', color: '#8a7a3a' }
 ];
 
@@ -457,9 +1188,13 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
-  '1.26.3': 'fix: add utility-bridge.css stub so main.tsx CSS import resolves; fix: add ErrorBoundary and security utils so Pages build can resolve main.tsx imports; release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload Touched: utility-bridge.css.',
-  '1.26.2': 'fix: add ErrorBoundary and security utils so Pages build can resolve main.tsx imports; release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload; fix: restore firebase-applet-config.json so Pages build succeeds Touched: ErrorBoundary.tsx, security.ts.',
-  '1.26.1': 'release: Travel Ledger v1.32.0 core entrypoints and shell components; release: Travel Ledger v1.32.0 package and build config from upload; chore: import workflow for Travel Ledger v1.32.0 upload; fix: restore firebase-applet-config.json so Pages build succeeds; Update .DS_Store Touched: CI workflows, Changelog, Dependencies, Maintenance scripts, .DS_Store, App shell, atelier_leather_luggage_1796902099231.jpg, dest…',
+  '1.32.0': 'Final Programme Completion & Release Acceptance: hardened offline-capable Cloud Synchronisation engine with persistent pending-write queue, truthful 7-state sync status, optimistic concurrency detection, and interactive Sync Conflict Resolution Modal (Keep Local, Use Cloud, Keep Both); strict external URL protocol sanitization across all 7 user-link surfaces; credential stripping on JSON, ZIP, GitHub, and Firestore backup/sync exports; pre-restore read-only ZIP archive validation and 17-domain Data Integrity Audit; Editorial-command React ErrorBoundary with credential-safe emergency export; memoised cross-workspace selectors; and full 48-requirement programme verification.',
+  '1.31.0': 'Personal Travel Intelligence, Discover & Research, Travel Profile & Wallet, and Cross-Application Intelligence: structured Traveller Preferences with explicit vs inferred separation and zero silent promotion; Personal Travel Insights analytics with small-sample disclosures; unified Travel Wallet integrating documents, loyalty memberships, insurance/emergency contacts, and contextual Trip Wallet with strict privacy masking; Discover & Research library with 13 domains, collections, folders, saved searches, evidence/source quality tracking, lifecycle workflow, side-by-side comparison matrix, and research-to-trip promotion without fabricating reservations; 6-tier evidence-classified Travel Assistant with confirmation-gated multi-workspace actions and persisted threads; Cross-Application Intelligence Engine with deduplicated consolidated warnings and user-controlled rule-based automation; enhanced Command Centre, category-filtered privacy-safe Global Search & Command Palette; and ZIP v6 full backup/restore.',
+  '1.30.0': 'Travel Atlas, Finance Intelligence, Travel Journal & Memories, and Trip Archive: interactive Travel Atlas with visited/booked/planned/researched separation, reusable destination intelligence profiles, travel statistics, and resilient Google Maps + offline SVG map fallback; unified Travel Finance Intelligence workspace distinguishing actual, committed, estimated, budgeted, outstanding, and refunded expenditure with multi-currency historical rate preservation, category budgets, daily targets, threshold warnings, and multi-dimensional reporting; Travel Journal & Memories with draft/published entries, IndexedDB photo library reuse, chronological Memory Timeline, and grounded Trip Retrospectives; and Trip Archive with non-destructive trip completion, retrospective notes, and independent trip cloning from historical references.',
+  '1.29.0': 'Intelligent Travel Planning, Calendar, Trip Readiness & Travel Assistant: unified Travel Calendar (Monthly, Weekly, Daily, Timeline, Upcoming, Trip-specific & Multi-trip) with conflict and missing-segment detection; central Travel Tasks & In-App Reminders engine; 12-dimension Trip Readiness Centre with transparent weighted scoring and mandatory vs optional separation; interactive evidence-based Travel Assistant with fact/inference separation and user-confirmed actions; mobile-prioritised Travel Day Command Centre; and Packing & Preparation Workspace with contextual suggestions, reusable templates, non-mutating trip list cloning, and 6-stage preparation workflows.',
+  '1.28.0': 'Traveller Services Ecosystem: persistent Editorial-command sidebar navigation and Cmd+K global command palette; Flights & Transport Centre with multi-leg segments, manual status history, and explainable layover analysis; Traveller Profiles; Travel Document Wallet (IndexedDB) with masked identifiers and expiry monitoring; Destination Travel Requirements; Loyalty & Membership Manager; Controlled Privacy-Safe Trip Sharing; Deterministic Travel Assistant; and complete ZIP backup/restore across all records.',
+  '1.27.0': 'Reservations, Travel Inbox & Master Travel Itinerary: confirmation intake and extraction workflow with duplicate detection, Reservation Centre across Air, Accommodation, Transport, Activities and Custom categories, and chronological Master Itinerary with gap/overlap warnings.',
+  '1.26.0': 'Editorial-command Visual Identity: Fraunces, Cormorant Garamond, Plus Jakarta Sans and IBM Plex Mono typography, warm vellum surfaces, navy command hero, readiness scoring, and IndexedDB ZIP backup foundations.',
   '1.24.2': 'chore: restore pre-regression snapshot (1.25.12) via workflow; fix: simplify Pages deploy (no npm cache, force gh-pages); fix: deploy built dist to gh-pages so the site loads Touched: CI workflows.',
   '1.24.1': 'chore: in-app CHANGELOG 1.24.0 entry; Document owner-controlled preservation exports; Keep trip workspace capabilities on updated PR branch; Implement TP01 preservation roadmap foundations; Restore original TripDetailView formatting (detail-header, tab-bar, figs) Touched: Dependencies, App shell, DashboardView.tsx, Header.tsx, Modals.tsx, Trip detail / tabs, TripMap.tsx, Cloud / Firebase context.',
   '1.25.12': 'Research: dismissing a promoted place also deletes it from Plan; Dismiss research item also removes linked Plan entry Touched: Changelog, Dependencies, Types / app version.',

@@ -276,14 +276,34 @@ export async function githubFetchRemote(s: Settings): Promise<{ exists: boolean;
   return { exists: true, json, sha: data.sha };
 }
 
-export async function githubPushRemote(state: AppState, retrying = false): Promise<string> {
+export async function githubPushRemote(state: AppState): Promise<string> {
   const clean = cleanGithubSettings(state.settings);
   const payload = JSON.stringify({
     categories: state.categories,
     sheets: state.sheets,
     trips: state.trips,
     trash: state.trash,
-    activityLog: state.activityLog
+    activityLog: state.activityLog,
+    reservations: state.reservations || [],
+    travelInbox: state.travelInbox || [],
+    flightSegments: state.flightSegments || [],
+    transportSegments: state.transportSegments || [],
+    travellers: state.travellers || [],
+    walletDocuments: state.walletDocuments || [],
+    travelRequirements: state.travelRequirements || [],
+    loyaltyMemberships: state.loyaltyMemberships || [],
+    travelTasks: state.travelTasks || [],
+    packingTemplates: state.packingTemplates || [],
+    dismissedReminderIds: state.dismissedReminderIds || [],
+    destinations: state.destinations || [],
+    journalEntries: state.journalEntries || [],
+    mediaAssets: state.mediaAssets || [],
+    researchCollections: state.researchCollections || [],
+    researchItems: state.researchItems || [],
+    savedResearchSearches: state.savedResearchSearches || [],
+    dismissedInferredPreferenceIds: state.dismissedInferredPreferenceIds || [],
+    dismissedRecommendationIds: state.dismissedRecommendationIds || [],
+    assistantThreads: state.assistantThreads || []
   }, null, 2);
 
   const body: any = {
@@ -309,12 +329,9 @@ export async function githubPushRemote(state: AppState, retrying = false): Promi
     body: JSON.stringify(body)
   });
 
-  if (res.status === 409 && !retrying) {
-    const remote = await githubFetchRemote(clean);
-    if (!remote.exists || !remote.sha) throw new Error('github-no-remote');
-    clean.githubSha = remote.sha;
-    state.settings.githubSha = remote.sha;
-    return githubPushRemote(state, true);
+  if (res.status === 409) {
+    // Never silently overwrite a concurrently modified remote file — surface explicit conflict
+    throw new Error('github-conflict');
   }
   if (res.status === 401) throw new Error('github-auth-failed');
   if (res.status === 403) {

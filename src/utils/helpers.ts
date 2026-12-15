@@ -1,4 +1,5 @@
-import { COUNTRIES, CITY_TO_COUNTRY, CUR, SHEET_TO_CAT, Trip, Expense, PlanItem, Category, AppState, TripNotesData } from '../types';
+import { COUNTRIES, CITY_TO_COUNTRY, CUR, SHEET_TO_CAT } from '../types.ts';
+import type { Trip, Expense, PlanItem, Category, TripNotesData, AppState } from '../types.ts';
 
 let uidCounter = 0;
 export function uid(prefix: string): string {

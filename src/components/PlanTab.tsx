@@ -13,6 +13,7 @@ import {
 } from '../utils/helpers';
 import { ensureActualExpense, removeBlankActual } from '../utils/storage';
 import { formatCurrencyAmount } from '../utils/currency';
+import { sanitizeExternalUrl } from '../utils/security';
 
 interface PlanTabProps {
   onRenameSheet?: (from: string, to: string) => string | null;
@@ -624,19 +625,26 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                                   )}
                                   {i.links && i.links.length > 0 && (
                                     <div style={{ fontSize: '11px', marginTop: '2px' }}>
-                                      {i.links.map((link, idx) => (
-                                        <span key={link.id || idx}>
-                                          {idx > 0 && ' · '}
-                                          <a
-                                            href={link.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            style={{ color: 'var(--blue)' }}
-                                          >
-                                            {link.label || 'link'}
-                                          </a>
-                                        </span>
-                                      ))}
+                                      {i.links.map((link, idx) => {
+                                        const safeHref = sanitizeExternalUrl(link.url);
+                                        return (
+                                          <span key={link.id || idx}>
+                                            {idx > 0 && ' · '}
+                                            {safeHref ? (
+                                              <a
+                                                href={safeHref}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{ color: 'var(--blue)' }}
+                                              >
+                                                {link.label || 'link'}
+                                              </a>
+                                            ) : (
+                                              <span style={{ color: 'var(--ink-soft)' }}>{link.label || 'link'}</span>
+                                            )}
+                                          </span>
+                                        );
+                                      })}
                                     </div>
                                   )}
                                 </td>

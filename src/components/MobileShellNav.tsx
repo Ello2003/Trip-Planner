@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Briefcase, BarChart3, Plus, Settings } from 'lucide-react';
 
 interface MobileShellNavProps {
   active: 'trips' | 'charts' | 'settings';
@@ -39,7 +40,9 @@ export const MobileShellNav: React.FC<MobileShellNavProps> = ({
         className={`shell-tab ${active === 'trips' ? 'active' : ''}`}
         onClick={onTrips}
       >
-        <span className="shell-icon" aria-hidden="true">🧳</span>
+        <span className="shell-icon" aria-hidden="true">
+          <Briefcase size={18} strokeWidth={1.8} />
+        </span>
         <span>Trips</span>
       </button>
       <button
@@ -47,8 +50,10 @@ export const MobileShellNav: React.FC<MobileShellNavProps> = ({
         className={`shell-tab ${active === 'charts' ? 'active' : ''}`}
         onClick={onCharts}
       >
-        <span className="shell-icon" aria-hidden="true">📊</span>
-        <span>Charts</span>
+        <span className="shell-icon" aria-hidden="true">
+          <BarChart3 size={18} strokeWidth={1.8} />
+        </span>
+        <span>Finance</span>
       </button>
       <button
         type="button"
@@ -56,7 +61,9 @@ export const MobileShellNav: React.FC<MobileShellNavProps> = ({
         onClick={onNewTrip}
         aria-label="New trip"
       >
-        <span className="shell-fab-circle">+</span>
+        <span className="shell-fab-circle" aria-hidden="true">
+          <Plus size={18} strokeWidth={2.2} />
+        </span>
         <span>New</span>
       </button>
       <button
@@ -64,7 +71,9 @@ export const MobileShellNav: React.FC<MobileShellNavProps> = ({
         className={`shell-tab ${active === 'settings' ? 'active' : ''}`}
         onClick={onSettings}
       >
-        <span className="shell-icon" aria-hidden="true">⚙️</span>
+        <span className="shell-icon" aria-hidden="true">
+          <Settings size={18} strokeWidth={1.8} />
+        </span>
         <span>Settings</span>
       </button>
     </nav>

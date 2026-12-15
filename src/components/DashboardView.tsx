@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trip, Category, Sheet, Settings } from '../types';
+import { AppState, Trip, Category, Sheet, Settings } from '../types';
 import {
   fmt,
   budgetCountedTotal,
@@ -10,22 +10,48 @@ import {
   dateKeyToLocalDate,
   addDaysToDateKey
 } from '../utils/helpers';
+import { evaluateTripReadiness } from '../utils/tripReadinessEngine';
+import {
+  buildConsolidatedWarnings,
+  evaluateAutomationRules,
+  rankContextualRecommendations
+} from '../utils/personalIntelligence';
+import { uid } from '../utils/helpers';
+import type { TravelTask } from '../types';
 import { DashboardCharts } from './DashboardCharts';
 import { KPIBoard } from './KPIBoard';
 import { MobileShellNav } from './MobileShellNav';
+import type { DashNavTab } from '../utils/uiPrefs';
 
 interface DashboardViewProps {
   trips: Trip[];
   categories: Category[];
   sheets: Sheet[];
   settings: Settings;
-  activeDashTab: 'trips' | 'charts';
-  setActiveDashTab: (tab: 'trips' | 'charts') => void;
+  activeDashTab: DashNavTab;
+  setActiveDashTab: (tab: DashNavTab) => void;
   onOpenTrip: (tripId: string, initialTab?: string) => void;
   onNewTrip: () => void;
   onManageCategories: () => void;
   onUpdateTrip?: (updated: Trip, logAction?: { action: string; detail: string }) => void;
   onOpenSettings?: () => void;
+  onDismissRecommendation?: (recId: string) => void;
+  onCreateTask?: (task: TravelTask) => void;
+  appState?: AppState;
+  serviceCounts?: {
+    upcomingFlights: number;
+    expiringDocs: number;
+    pendingInbox: number;
+    insightsCount: number;
+    openTasks?: number;
+    overdueTasks?: number;
+    activeReminders?: number;
+    calendarConflicts?: number;
+    countriesVisited?: number;
+    financeWarnings?: number;
+    journalCount?: number;
+    archiveCount?: number;
+  };
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -39,7 +65,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNewTrip,
   onManageCategories,
   onUpdateTrip,
-  onOpenSettings
+  onOpenSettings,
+  onDismissRecommendation,
+  onCreateTask,
+  appState,
+  serviceCounts
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -117,14 +147,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   );
   const readinessTrips = [...commandTrips]
     .map(trip => {
+      if (appState) {
+        const assessment = evaluateTripReadiness(trip, appState);
+        const topDimensions = assessment.dimensions
+          .filter(d => d.mandatory)
+          .slice(0, 4)
+          .map(d => ({
+            label: d.label,
+            ready: d.state === 'ready' || d.state === 'completed',
+            tab: d.targetTripTab || 'plan',
+            dashTab: d.targetTab
+          }));
+        const nextWarning = assessment.warnings[0] || null;
+        return {
+          trip,
+          checks: topDimensions,
+          readyCount: assessment.mandatoryReadyCount,
+          mandatoryTotal: assessment.mandatoryTotalCount,
+          warningCount: assessment.warnings.length,
+          nextStep: nextWarning
+            ? { label: nextWarning.actionLabel, tab: nextWarning.targetTripTab || 'plan', dashTab: nextWarning.targetTab }
+            : null,
+          percent: assessment.score
+        };
+      }
       const checks = [
-        { label: 'Travel dates', ready: !!trip.startDate && !!trip.endDate, tab: 'plan' },
-        { label: 'Budget', ready: Number(trip.budget || 0) > 0, tab: 'budget' },
-        { label: 'Itinerary', ready: (trip.planItems || []).some(item => item.status !== 'cancelled'), tab: 'plan' }
+        { label: 'Travel dates', ready: !!trip.startDate && !!trip.endDate, tab: 'plan', dashTab: undefined as DashNavTab | undefined },
+        { label: 'Budget', ready: Number(trip.budget || 0) > 0, tab: 'budget', dashTab: undefined as DashNavTab | undefined },
+        { label: 'Itinerary', ready: (trip.planItems || []).some(item => item.status !== 'cancelled'), tab: 'plan', dashTab: undefined as DashNavTab | undefined }
       ];
       const readyCount = checks.filter(check => check.ready).length;
-      const nextStep = checks.find(check => !check.ready);
-      return { trip, checks, readyCount, nextStep, percent: Math.round((readyCount / checks.length) * 100) };
+      const nextStep = checks.find(check => !check.ready) || null;
+      return {
+        trip,
+        checks,
+        readyCount,
+        mandatoryTotal: checks.length,
+        warningCount: checks.length - readyCount,
+        nextStep,
+        percent: Math.round((readyCount / checks.length) * 100)
+      };
     })
     .sort((a, b) => {
       if (a.trip.startDate && b.trip.startDate) return a.trip.startDate.localeCompare(b.trip.startDate);
@@ -133,6 +195,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       return a.percent - b.percent;
     })
     .slice(0, 4);
+
+  const nextTripPacking = nextTrip?.packingList || [];
+  const nextTripPackedCount = nextTripPacking.filter(p => p.packed).length;
 
   const getSheetColor = (key: string) => {
     const s = sheets.find(sh => sh.key === key);
@@ -159,7 +224,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <p className="command-lede">Plan the details, watch the budget, and keep each trip moving from first idea to return home.</p>
           <div className="command-actions">
             <button className="btn-primary" onClick={onNewTrip}>Create a trip <span aria-hidden="true">↗</span></button>
-            <button className="command-link" onClick={() => setActiveDashTab('charts')}>View travel overview</button>
+            <button className="command-link" onClick={() => setActiveDashTab('travel_day')}>Travel Day</button>
+            <button className="command-link" onClick={() => setActiveDashTab('calendar')}>Calendar</button>
+            <button className="command-link" onClick={() => setActiveDashTab('assistant')}>Ask Assistant</button>
           </div>
         </div>
         <button
@@ -216,22 +283,353 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
+      {serviceCounts && (serviceCounts.upcomingFlights > 0 || serviceCounts.expiringDocs > 0 || serviceCounts.pendingInbox > 0 || serviceCounts.insightsCount > 0) && (
+        <section className="planning-signals" style={{ marginTop: 0 }} aria-label="Traveller Services summary">
+          <div className="signals-grid">
+            <button type="button" className="signal-card" onClick={() => setActiveDashTab('flights_transport')}>
+              <span className="signal-index">04 · FLIGHTS & TRANSIT</span>
+              <strong>{serviceCounts.upcomingFlights} active flight segment{serviceCounts.upcomingFlights === 1 ? '' : 's'}</strong>
+              <span>Review departures, connection buffers, and manual status history.</span>
+              <span className="signal-action">Flights & Transport →</span>
+            </button>
+            <button type="button" className={`signal-card ${serviceCounts.expiringDocs ? 'signal-alert' : ''}`} onClick={() => setActiveDashTab('wallet')}>
+              <span className="signal-index">05 · DOCUMENT WALLET</span>
+              <strong>{serviceCounts.expiringDocs ? `${serviceCounts.expiringDocs} document expiry alert${serviceCounts.expiringDocs === 1 ? '' : 's'}` : 'Travel Wallet'}</strong>
+              <span>{serviceCounts.expiringDocs ? 'Check passport validity & configured reminder lead times.' : 'Manage passports, visas, and insurance metadata.'}</span>
+              <span className="signal-action">Document Wallet →</span>
+            </button>
+            <button type="button" className={`signal-card ${serviceCounts.pendingInbox || serviceCounts.insightsCount ? 'signal-warn' : ''}`} onClick={() => setActiveDashTab(serviceCounts.pendingInbox > 0 ? 'inbox' : 'assistant')}>
+              <span className="signal-index">06 · ASSISTANT & INBOX</span>
+              <strong>{serviceCounts.pendingInbox > 0 ? `${serviceCounts.pendingInbox} inbox confirmation${serviceCounts.pendingInbox === 1 ? '' : 's'}` : `${serviceCounts.insightsCount} travel insight${serviceCounts.insightsCount === 1 ? '' : 's'}`}</strong>
+              <span>Inspect pending intake items and deterministic readiness checks.</span>
+              <span className="signal-action">{serviceCounts.pendingInbox > 0 ? 'Travel Inbox →' : 'Travel Assistant →'}</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section className="planning-signals" style={{ marginTop: 0 }} aria-label="Intelligent planning operations">
+        <div className="signals-grid">
+          <button
+            type="button"
+            className={`signal-card ${(serviceCounts?.calendarConflicts || 0) > 0 ? 'signal-warn' : ''}`}
+            onClick={() => setActiveDashTab('calendar')}
+          >
+            <span className="signal-index">CALENDAR &amp; SCHEDULE</span>
+            <strong>
+              {(serviceCounts?.calendarConflicts || 0) > 0
+                ? `${serviceCounts?.calendarConflicts} schedule alert${serviceCounts?.calendarConflicts === 1 ? '' : 's'}`
+                : 'Unified Travel Calendar'}
+            </strong>
+            <span>
+              {(serviceCounts?.calendarConflicts || 0) > 0
+                ? 'Review overlapping bookings, tight transfers, or missing segments.'
+                : 'Inspect monthly, weekly, daily, and timeline schedules across trips.'}
+            </span>
+            <span className="signal-action">Open Travel Calendar →</span>
+          </button>
+
+          <button
+            type="button"
+            className={`signal-card ${(serviceCounts?.overdueTasks || 0) > 0 ? 'signal-alert' : (serviceCounts?.activeReminders || 0) > 0 ? 'signal-warn' : ''}`}
+            onClick={() => setActiveDashTab('tasks')}
+          >
+            <span className="signal-index">TASKS &amp; IN-APP REMINDERS</span>
+            <strong>
+              {(serviceCounts?.overdueTasks || 0) > 0
+                ? `${serviceCounts?.overdueTasks} overdue task${serviceCounts?.overdueTasks === 1 ? '' : 's'}`
+                : `${serviceCounts?.openTasks || 0} open task${serviceCounts?.openTasks === 1 ? '' : 's'} · ${serviceCounts?.activeReminders || 0} alert${serviceCounts?.activeReminders === 1 ? '' : 's'}`}
+            </strong>
+            <span>
+              Track check-in windows, booking deadlines, and configurable in-app reminder rules.
+            </span>
+            <span className="signal-action">Tasks &amp; Reminders →</span>
+          </button>
+
+          <button
+            type="button"
+            className="signal-card"
+            onClick={() => setActiveDashTab(nextTrip ? 'packing' : 'travel_day')}
+          >
+            <span className="signal-index">TRAVEL DAY &amp; PACKING</span>
+            <strong>
+              {nextTrip && nextTripPacking.length > 0
+                ? `${nextTripPackedCount}/${nextTripPacking.length} packed · ${nextTrip.name}`
+                : nextTrip
+                  ? `Prepare ${nextTrip.name}`
+                  : 'Packing & Travel Day'}
+            </strong>
+            <span>
+              Generate contextual packing lists, reuse templates, or switch to Travel Day mode.
+            </span>
+            <span className="signal-action">{nextTrip ? 'Packing & Prep →' : 'Travel Day →'}</span>
+          </button>
+        </div>
+      </section>
+
+      <section className="planning-signals" style={{ marginTop: 0 }} aria-label="Atlas, Finance, Journal and Archive">
+        <div className="signals-grid">
+          <button type="button" className="signal-card" onClick={() => setActiveDashTab('atlas')}>
+            <span className="signal-index">TRAVEL ATLAS</span>
+            <strong>
+              {serviceCounts?.countriesVisited ?? 0} countr{(serviceCounts?.countriesVisited ?? 0) === 1 ? 'y' : 'ies'} visited
+            </strong>
+            <span>Explore your world map, destination profiles, and honest visited vs planned stats.</span>
+            <span className="signal-action">Open Travel Atlas →</span>
+          </button>
+
+          <button
+            type="button"
+            className={`signal-card ${(serviceCounts?.financeWarnings || 0) > 0 ? 'signal-alert' : ''}`}
+            onClick={() => setActiveDashTab('charts')}
+          >
+            <span className="signal-index">TRAVEL FINANCE</span>
+            <strong>
+              {(serviceCounts?.financeWarnings || 0) > 0
+                ? `${serviceCounts?.financeWarnings} budget alert${serviceCounts?.financeWarnings === 1 ? '' : 's'}`
+                : 'Finance Intelligence'}
+            </strong>
+            <span>Track actual vs committed vs estimated spend, currencies, and category targets.</span>
+            <span className="signal-action">Open Travel Finance →</span>
+          </button>
+
+          <button
+            type="button"
+            className="signal-card"
+            onClick={() => setActiveDashTab((serviceCounts?.journalCount || 0) > 0 ? 'journal' : 'archive')}
+          >
+            <span className="signal-index">MEMORIES &amp; ARCHIVE</span>
+            <strong>
+              {serviceCounts?.journalCount ?? 0} journal{(serviceCounts?.journalCount ?? 0) === 1 ? '' : 's'} · {serviceCounts?.archiveCount ?? 0} archived trip{(serviceCounts?.archiveCount ?? 0) === 1 ? '' : 's'}
+            </strong>
+            <span>Write travel reflections, store photos, generate retrospectives, or reuse past trips.</span>
+            <span className="signal-action">Open Journal &amp; Archive →</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Prompt 7: Cross-Application Intelligence, Consolidated Warnings & Automation Proposals */}
+      {appState && settings.showCommandCentreRecommendations !== false && (() => {
+        const consolidatedWarnings = buildConsolidatedWarnings(appState).slice(0, 4);
+        const recommendations = rankContextualRecommendations(appState).slice(0, 4);
+        const automationProposals = evaluateAutomationRules(appState).slice(0, 3);
+        const recentMemories = (appState.journalEntries || []).slice(0, 2);
+        const researchAttention = (appState.researchItems || []).filter(
+          r => r.status === 'shortlisted' || (r.sourceRefs || []).some(s => s.verificationRequired || s.conflictingInfo)
+        ).length;
+        if (
+          consolidatedWarnings.length === 0 &&
+          recommendations.length === 0 &&
+          automationProposals.length === 0 &&
+          recentMemories.length === 0 &&
+          researchAttention === 0
+        ) {
+          return null;
+        }
+        return (
+          <section className="planning-signals" style={{ marginTop: 0 }} aria-label="Cross-Application Travel Intelligence">
+            <div className="section-heading-row">
+              <div>
+                <p className="section-eyebrow">Personal Travel Intelligence · Deduplicated &amp; Explainable</p>
+                <h2>Recommended actions &amp; intelligence</h2>
+              </div>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setActiveDashTab('travellers')}>
+                Personal Profile &amp; Insights →
+              </button>
+            </div>
+            <div className="signals-grid">
+              {/* Consolidated Warnings Card */}
+              <div className="signal-card" style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                <span className="signal-index">CONSOLIDATED WARNINGS ({consolidatedWarnings.length})</span>
+                {consolidatedWarnings.length === 0 ? (
+                  <span>No cross-workspace alerts right now.</span>
+                ) : (
+                  <div style={{ display: 'grid', gap: '6px', width: '100%' }}>
+                    {consolidatedWarnings.map(w => (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => setActiveDashTab(w.targetTab)}
+                        style={{
+                          textAlign: 'left',
+                          background: 'var(--paper)',
+                          border: '1px solid var(--line)',
+                          borderRadius: '6px',
+                          padding: '7px 9px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <strong style={{ display: 'block', fontSize: '12px' }}>{w.title}</strong>
+                        <span style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>
+                          {w.workspace} · {w.explanation}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Personalised Recommendations Card */}
+              <div className="signal-card" style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                <span className="signal-index">PERSONALISED RECOMMENDATIONS ({recommendations.length})</span>
+                {recommendations.length === 0 ? (
+                  <span>
+                    Save explicit preferences in Travel Profile or shortlist items in Discover &amp; Research to see tailored matches.
+                  </span>
+                ) : (
+                  <div style={{ display: 'grid', gap: '6px', width: '100%' }}>
+                    {recommendations.map(rec => (
+                      <div
+                        key={rec.id}
+                        style={{
+                          background: 'var(--paper)',
+                          border: '1px solid var(--line)',
+                          borderRadius: '6px',
+                          padding: '7px 9px'
+                        }}
+                      >
+                        <strong style={{ display: 'block', fontSize: '12px' }}>{rec.title}</strong>
+                        <span style={{ fontSize: '11px', color: 'var(--ink-soft)', display: 'block', marginTop: '2px' }}>
+                          {rec.explanation}
+                        </span>
+                        <div style={{ display: 'flex', gap: '8px', marginTop: '6px', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            style={{ fontSize: '11px', padding: '2px 7px' }}
+                            onClick={() => setActiveDashTab(rec.targetTab)}
+                          >
+                            {rec.actionLabel} →
+                          </button>
+                          {onDismissRecommendation && (
+                            <button
+                              type="button"
+                              onClick={() => onDismissRecommendation(rec.id)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                fontSize: '11px',
+                                color: 'var(--ink-soft)',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Rule-Based Automation & Recent Memories Card */}
+              <div className="signal-card" style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                <span className="signal-index">AUTOMATION &amp; RESEARCH ({automationProposals.length})</span>
+                <div style={{ display: 'grid', gap: '6px', width: '100%' }}>
+                  {automationProposals.map(prop => (
+                    <div
+                      key={prop.id}
+                      style={{
+                        background: 'var(--paper)',
+                        border: '1px solid var(--line)',
+                        borderRadius: '6px',
+                        padding: '7px 9px'
+                      }}
+                    >
+                      <strong style={{ display: 'block', fontSize: '12px' }}>{prop.title}</strong>
+                      <span style={{ fontSize: '11px', color: 'var(--ink-soft)', display: 'block' }}>
+                        {prop.explanation}
+                      </span>
+                      <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
+                        {prop.taskDraft && onCreateTask ? (
+                          <button
+                            type="button"
+                            className="btn-primary btn-sm"
+                            style={{ fontSize: '10.5px', padding: '2px 8px' }}
+                            onClick={() =>
+                              onCreateTask({
+                                id: uid('task'),
+                                title: prop.taskDraft!.title,
+                                description: prop.taskDraft!.description,
+                                tripId: prop.taskDraft!.tripId || null,
+                                category: prop.taskDraft!.category,
+                                dueDate: prop.taskDraft!.dueDate || null,
+                                priority: prop.taskDraft!.priority,
+                                completed: false,
+                                createdAt: Date.now(),
+                                updatedAt: Date.now()
+                              })
+                            }
+                          >
+                            Approve Task
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            style={{ fontSize: '10.5px', padding: '2px 8px' }}
+                            onClick={() => setActiveDashTab(prop.targetTab)}
+                          >
+                            Review →
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {researchAttention > 0 && (
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      style={{ justifyContent: 'flex-start', fontSize: '11px' }}
+                      onClick={() => setActiveDashTab('discover')}
+                    >
+                      {researchAttention} shortlisted/unverified research item(s) → Discover &amp; Research
+                    </button>
+                  )}
+                  {recentMemories.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      style={{ justifyContent: 'flex-start', fontSize: '11px' }}
+                      onClick={() => setActiveDashTab('journal')}
+                    >
+                      Latest memory: “{recentMemories[0].title}” ({recentMemories[0].date}) →
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
       <section className="readiness-section" aria-labelledby="readiness-title">
         <div className="section-heading-row">
           <div>
-            <p className="section-eyebrow">A simple checklist from your saved plans</p>
+            <p className="section-eyebrow">12-dimension readiness from your saved records</p>
             <h2 id="readiness-title">Trip readiness</h2>
           </div>
-          <span className="signals-note">Dates · budget · itinerary</span>
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            onClick={() => setActiveDashTab('readiness')}
+          >
+            Open Readiness Centre →
+          </button>
         </div>
         {readinessTrips.length ? (
           <div className="readiness-grid">
-            {readinessTrips.map(({ trip, checks, readyCount, nextStep, percent }) => (
+            {readinessTrips.map(({ trip, checks, readyCount, mandatoryTotal, warningCount, nextStep, percent }) => (
               <article className="readiness-card" key={trip.id}>
                 <div className="readiness-card-head">
                   <div className="readiness-trip-copy">
                     <strong>{trip.name}</strong>
-                    <span>{trip.startDate ? shortDate(trip.startDate) : 'Dates to be set'}{trip.country ? ` · ${trip.country}` : ''}</span>
+                    <span>
+                      {trip.startDate ? shortDate(trip.startDate) : 'Dates to be set'}
+                      {trip.country ? ` · ${trip.country}` : ''}
+                      {` · ${readyCount}/${mandatoryTotal} mandatory`}
+                    </span>
                   </div>
                   <span className="readiness-percent">{percent}%</span>
                 </div>
@@ -255,15 +653,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   className="readiness-next"
                   type="button"
-                  onClick={() => onOpenTrip(trip.id, nextStep?.tab || 'plan')}
+                  onClick={() => {
+                    if (nextStep?.dashTab) {
+                      setActiveDashTab(nextStep.dashTab);
+                    } else {
+                      onOpenTrip(trip.id, nextStep?.tab || 'plan');
+                    }
+                  }}
                 >
-                  {nextStep ? `Add ${nextStep.label.toLowerCase()}` : 'Open trip overview'} <span aria-hidden="true">→</span>
+                  {nextStep ? nextStep.label : warningCount === 0 ? 'All checks ready · View trip' : 'Inspect readiness'} <span aria-hidden="true">→</span>
                 </button>
               </article>
             ))}
           </div>
         ) : (
-          <div className="readiness-empty">Create an upcoming trip to see its dates, budget and itinerary checklist here.</div>
+          <div className="readiness-empty">Create an upcoming trip to see its 12-dimension readiness score here.</div>
         )}
       </section>
 
@@ -277,6 +681,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={() => setActiveDashTab('trips')}
         >
           Trips
+        </button>
+        <button
+          role="tab"
+          id="dashboard-tab-reservations"
+          aria-controls="dashboard-panel"
+          aria-selected={activeDashTab === 'reservations'}
+          className={`tab-btn ${activeDashTab === 'reservations' ? 'active' : ''}`}
+          onClick={() => setActiveDashTab('reservations')}
+        >
+          Reservations
+        </button>
+        <button
+          role="tab"
+          id="dashboard-tab-inbox"
+          aria-controls="dashboard-panel"
+          aria-selected={activeDashTab === 'inbox'}
+          className={`tab-btn ${activeDashTab === 'inbox' ? 'active' : ''}`}
+          onClick={() => setActiveDashTab('inbox')}
+        >
+          Travel Inbox
+        </button>
+        <button
+          role="tab"
+          id="dashboard-tab-master_itinerary"
+          aria-controls="dashboard-panel"
+          aria-selected={activeDashTab === 'master_itinerary'}
+          className={`tab-btn ${activeDashTab === 'master_itinerary' ? 'active' : ''}`}
+          onClick={() => setActiveDashTab('master_itinerary')}
+        >
+          Master Itinerary
         </button>
         <button
           role="tab"

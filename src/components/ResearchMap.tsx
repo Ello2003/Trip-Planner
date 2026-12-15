@@ -13,6 +13,7 @@ import { Trip, ResearchItem, Sheet, Category, Settings } from '../types';
 import { fmt } from '../utils/helpers';
 import { buildPlaceQueries, searchPlaceLatLng } from '../utils/geocodePlace';
 import { getGoogleMapsApiKey } from '../utils/mapsHelper';
+import { sanitizeExternalUrl } from '../utils/security';
 
 interface ResearchMapProps {
   trip: Trip;
@@ -850,17 +851,21 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                   {/* Links */}
                   {selectedItem.item.links && selectedItem.item.links.length > 0 && (
                     <div style={{ fontSize: '11px', marginBottom: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      {selectedItem.item.links.map((link, idx) => (
-                        <a
-                          key={link.id || idx}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: '#35597a', textDecoration: 'underline' }}
-                        >
-                          {link.label || 'Link ↗'}
-                        </a>
-                      ))}
+                      {selectedItem.item.links.map((link, idx) => {
+                        const safeHref = sanitizeExternalUrl(link.url);
+                        if (!safeHref) return null;
+                        return (
+                          <a
+                            key={link.id || idx}
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#35597a', textDecoration: 'underline' }}
+                          >
+                            {link.label || 'Link ↗'}
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
 
