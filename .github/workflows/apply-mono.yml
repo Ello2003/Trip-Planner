@@ -1,0 +1,48 @@
+name: Apply monochrome emoji strip
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'import/mono-*.b64'
+      - '.github/workflows/apply-mono.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          cat import/mono-a.b64 import/mono-b.b64 > /tmp/all.b64
+          python3 - <<'PY'
+          import base64, pathlib
+          data = base64.b64decode(pathlib.Path('/tmp/all.b64').read_text())
+          pathlib.Path('/tmp/mono.patch').write_bytes(data)
+          print('patch', len(data))
+          PY
+          git apply --whitespace=nowarn /tmp/mono.patch || git apply -3 --whitespace=nowarn /tmp/mono.patch
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add -A
+          git status --short | head -30
+          git commit -m "style: monochrome — strip decorative emoji site-wide (flags kept)" || echo nochange
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll && head -5 dist/index.html
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true
