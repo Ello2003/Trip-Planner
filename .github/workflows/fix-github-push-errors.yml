@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'scripts/fix_github_push_errors.py'
       - '.github/workflows/fix-github-push-errors.yml'
 permissions:
   contents: write
@@ -13,52 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Python string replace on App.tsx
+      - name: Run fix script
         run: |
           set -euo pipefail
-          python3 << 'PY'
-          from pathlib import Path
-          p = Path('src/App.tsx')
-          t = p.read_text(encoding='utf-8')
-          if 'githubUserError' not in t:
-              t = t.replace(
-                  "githubFetchRemote\n} from './utils/githubSync';",
-                  "githubFetchRemote,\n  githubUserError\n} from './utils/githubSync';",
-                  1,
-              )
-          t = t.replace(
-              "setSyncStatus({ kind: 'error', text: 'Push failed' });",
-              "setSyncStatus({ kind: 'error', text: githubUserError('push', err) });",
-          )
-          t = t.replace(
-              "showToast('Push failed');",
-              "console.error('GitHub push failed', err); showToast(githubUserError('push', err));",
-          )
-          t = t.replace(
-              "text: err.message === 'github-auth-failed' ? 'Sync failed: check token' : 'Sync failed'",
-              "text: githubUserError('push', err)",
-          )
-          t = t.replace(
-              """    } catch (_) {
-      setSyncStatus({ kind: 'error', text: 'Pull failed' });
-      showToast('Pull failed');
-    }""",
-              """    } catch (err: any) {
-      const msg = githubUserError('pull', err);
-      console.error('GitHub pull failed', err);
-      setSyncStatus({ kind: 'error', text: msg });
-      showToast(msg);
-    }""",
-          )
-          # fallback if catch (_) pattern differs
-          t = t.replace("setSyncStatus({ kind: 'error', text: 'Pull failed' });", "setSyncStatus({ kind: 'error', text: githubUserError('pull', err) });")
-          t = t.replace("showToast('Pull failed');", "showToast(githubUserError('pull', err));")
-          t = t.replace('} catch (_) {\n      setSyncStatus({ kind: \'error\', text: githubUserError(\'pull\', err) });', '} catch (err: any) {\n      setSyncStatus({ kind: \'error\', text: githubUserError(\'pull\', err) });')
-          p.write_text(t)
-          assert 'githubUserError' in t
-          assert "showToast('Push failed')" not in t
-          print('OK')
-          PY
+          python3 scripts/fix_github_push_errors.py
           git config user.name "Ello2003"
           git config user.email "graeme.crazydiamond@gmail.com"
           git add src/App.tsx
