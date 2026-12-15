@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'import/patch_part_*.txt'
+      - 'import/mp*.txt'
       - '.github/workflows/apply-mono.yml'
 permissions:
   contents: write
@@ -17,13 +17,13 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat import/patch_part_0.txt import/patch_part_1.txt import/patch_part_2.txt import/patch_part_3.txt > /tmp/mono.patch
+          cat import/mp0.txt import/mp1.txt import/mp2.txt import/mp3.txt > /tmp/mono.patch
           wc -c /tmp/mono.patch
-          git apply --whitespace=nowarn /tmp/mono.patch || git apply -3 --whitespace=nowarn /tmp/mono.patch
+          git apply --whitespace=nowarn /tmp/mono.patch
           git config user.name "Ello2003"
           git config user.email "graeme.crazydiamond@gmail.com"
           git add -A
-          git status --short | head -30
+          git status --short | head -20
           git commit -m "style: monochrome — strip decorative emoji site-wide (flags kept)" || echo nochange
           git push origin HEAD:main
       - uses: actions/setup-node@v4
@@ -34,7 +34,7 @@ jobs:
         env:
           GITHUB_ACTIONS: 'true'
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
-      - run: touch dist/.nojekyll && head -5 dist/index.html
+      - run: touch dist/.nojekyll
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: dist
