@@ -437,7 +437,7 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
                             onClick={() => handleFullRestore(bk)}
                             title="Restore the entire ledger to this snapshot"
                           >
-                            ↺ Full restore
+                            Full restore
                           </button>
                           <button
                             type="button"
@@ -542,7 +542,7 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
                         }
                       }}
                     >
-                      ↺ Restore
+                      Restore
                     </button>
                   </div>
                 ))

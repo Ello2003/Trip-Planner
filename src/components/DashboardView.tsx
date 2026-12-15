@@ -206,7 +206,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const getStatusLabel = (t: Trip) => {
     if (t.status === 'archived' || t.isArchived) {
-      return { cls: 'status-archived', text: '📦 Archived' };
+      return { cls: 'status-archived', text: 'Archived' };
     }
     const spent = budgetCountedTotal(t);
     if (t.status === 'cancelled') return { cls: 'status-cancelled', text: 'Cancelled' };
@@ -773,7 +773,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
               {onOpenSettings && (
                 <button type="button" className="btn-ghost" onClick={onOpenSettings} title="Feature Customisation & Global Settings">
-                  ⚙️ Settings
+                  Settings
                 </button>
               )}
             </div>
@@ -792,7 +792,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 }}
                 title={showArchived ? 'Hide archived trips from view' : 'Show archived trips on dashboard'}
               >
-                <span>📦 {showArchived ? 'Hide Archived' : 'Show Archived'}</span>
+                <span>{showArchived ? 'Hide Archived' : 'Show Archived'}</span>
                 {archivedCount > 0 && (
                   <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', borderRadius: '10px', background: showArchived ? 'var(--brass)' : 'var(--paper-edge)', color: showArchived ? '#fff' : 'inherit' }}>
                     {archivedCount}
@@ -815,7 +815,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <option value="upcoming">Upcoming</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
-              <option value="archived">📦 Archived ({archivedCount})</option>
+              <option value="archived">Archived ({archivedCount})</option>
             </select>
             <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
               <option value="year-desc">Newest first</option>
@@ -875,7 +875,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             isArchived ? (
                               <button type="button" className="btn-ghost btn-sm" style={{ fontSize: '10px', padding: '1px 7px', background: 'var(--paper-raised)' }} onClick={(e) => { e.stopPropagation(); onUpdateTrip({ ...t, status: 'upcoming', isArchived: false, updatedAt: Date.now() }, { action: 'trip-unarchived', detail: `Restored "${t.name}" from archive` }); }} title="Unarchive and restore to active dashboard">Restore</button>
                             ) : (
-                              <button type="button" className="btn-ghost btn-sm" style={{ fontSize: '10px', padding: '1px 6px', opacity: 0.75 }} onClick={(e) => { e.stopPropagation(); onUpdateTrip({ ...t, status: 'archived', isArchived: true, updatedAt: Date.now() }, { action: 'trip-archived', detail: `Archived trip "${t.name}"` }); }} title="Archive trip to hide from dashboard">📦 Archive</button>
+                              <button type="button" className="btn-ghost btn-sm" style={{ fontSize: '10px', padding: '1px 6px', opacity: 0.75 }} onClick={(e) => { e.stopPropagation(); onUpdateTrip({ ...t, status: 'archived', isArchived: true, updatedAt: Date.now() }, { action: 'trip-archived', detail: `Archived trip "${t.name}"` }); }} title="Archive trip to hide from dashboard">Archive</button>
                             )
                           )}
                         </span>
@@ -887,13 +887,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {datesLine && <div className="pass-dates">{datesLine}</div>}
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '4px 0 6px' }}>
                         {settings.showLuggageBadges && t.luggageBags && t.luggageBags.length > 0 && (
-                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.luggageBags.length} luggage bag(s)`}>🧳 {t.luggageBags.length} bag{t.luggageBags.length === 1 ? '' : 's'}</span>
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.luggageBags.length} luggage bag(s)`}>{t.luggageBags.length} bag{t.luggageBags.length === 1 ? '' : 's'}</span>
                         )}
                         {settings.showAttireBadges && t.outfits && t.outfits.length > 0 && (
-                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.outfits.length} outfit(s)`}>👔 {t.outfits.length} outfit{t.outfits.length === 1 ? '' : 's'}</span>
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.outfits.length} outfit(s)`}>{t.outfits.length} outfit{t.outfits.length === 1 ? '' : 's'}</span>
                         )}
                         {settings.showHaulBadges && t.hauls && t.hauls.length > 0 && (
-                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.hauls.length} haul item(s)`}>🛍️ {t.hauls.length} haul{t.hauls.length === 1 ? '' : 's'}</span>
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.hauls.length} haul item(s)`}>{t.hauls.length} haul{t.hauls.length === 1 ? '' : 's'}</span>
                         )}
                       </div>
                       <div className="pass-figures">

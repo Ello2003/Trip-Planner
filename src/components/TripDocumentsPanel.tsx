@@ -16,11 +16,11 @@ const ACCEPT =
 function iconFor(mime: string, name: string): string {
   const m = (mime || '').toLowerCase();
   const n = name.toLowerCase();
-  if (m.includes('pdf') || n.endsWith('.pdf')) return '📄';
-  if (m.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic)$/.test(n)) return '🖼️';
-  if (m.includes('sheet') || m.includes('excel') || /\.(xlsx?|csv)$/.test(n)) return '📊';
-  if (m.includes('word') || /\.(docx?|rtf|pages)$/.test(n)) return '📝';
-  return '📎';
+  if (m.includes('pdf') || n.endsWith('.pdf')) return 'PDF';
+  if (m.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic)$/.test(n)) return 'IMG';
+  if (m.includes('sheet') || m.includes('excel') || /\.(xlsx?|csv)$/.test(n)) return 'XLS';
+  if (m.includes('word') || /\.(docx?|rtf|pages)$/.test(n)) return 'DOC';
+  return 'FILE';
 }
 
 function isPdf(doc: TripDoc): boolean {
@@ -317,7 +317,7 @@ export const TripDocumentsPanel: React.FC<TripDocumentsPanelProps> = ({
                   Download
                 </button>
                 <button type="button" className="exp-del" title="Remove" onClick={() => handleRemove(d.id)}>
-                  ✕
+                  ×
                 </button>
               </li>
             ))}

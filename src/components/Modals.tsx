@@ -227,7 +227,7 @@ export const TripModal: React.FC<{
               <option value="upcoming">Upcoming</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
-              <option value="archived">📦 Archived</option>
+              <option value="archived">Archived</option>
             </select>
           </div>
         </div>
@@ -330,7 +330,7 @@ export const AddEstimateModal: React.FC<{
                 }}
                 style={{ width: 'auto' }}
               />
-              💱 Convert from Foreign Currency
+              Convert from Foreign Currency
             </label>
             {useConversion && (
               <span style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
@@ -588,7 +588,7 @@ export const ExpenseModal: React.FC<{
                 }}
                 style={{ width: 'auto' }}
               />
-              💱 Convert from Foreign Currency
+              Convert from Foreign Currency
             </label>
             {useConversion && (
               <span style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
@@ -762,7 +762,7 @@ export const PlanItemModal: React.FC<{
       if (results.length > 0) {
         const best = results[0];
         setLocation(`${best.name ? best.name + ', ' : ''}${best.address} (${best.lat.toFixed(5)}, ${best.lng.toFixed(5)})`);
-        setLocationFeedback(`✅ Mapped: ${best.address}`);
+        setLocationFeedback(`Mapped: ${best.address}`);
       } else {
         setLocationFeedback('No exact location found. You can keep your custom entry.');
       }
@@ -955,7 +955,7 @@ export const PlanItemModal: React.FC<{
               onClick={handleFindPlanLocation}
               title="Search address & coordinates for map display"
             >
-              {isLocating ? 'Locating…' : '📍 Find Address'}
+              {isLocating ? 'Locating…' : 'Find Address'}
             </button>
           </div>
           {locationFeedback && (
@@ -990,7 +990,7 @@ export const PlanItemModal: React.FC<{
                   onClick={() => handleRemoveLink(l.id)}
                   title="Remove link"
                 >
-                  ✕
+                  ×
                 </button>
               </div>
             ))
@@ -1020,7 +1020,7 @@ export const PlanItemModal: React.FC<{
                 }}
                 style={{ width: 'auto' }}
               />
-              💱 Convert from Foreign Currency
+              Convert from Foreign Currency
             </label>
             {useConversion && (
               <span style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
@@ -1319,7 +1319,7 @@ export const ResearchItemModal: React.FC<{
               disabled={isSearching || !name.trim()}
               onClick={() => handleSearchPlaces(name)}
             >
-              {isSearching ? 'Searching…' : '🔍 Find Address'}
+              {isSearching ? 'Searching…' : 'Find Address'}
             </button>
           </div>
 
@@ -1358,7 +1358,7 @@ export const ResearchItemModal: React.FC<{
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
                   <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--ink)' }}>
-                    📍 {res.name}
+                    {res.name}
                   </div>
                   <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '2px' }}>
                     {res.address}
@@ -1392,7 +1392,7 @@ export const ResearchItemModal: React.FC<{
               onClick={handleGeocodeAddress}
               title="Locate coordinates for this address"
             >
-              📍 Locate
+              Locate
             </button>
           </div>
         </div>
@@ -1414,7 +1414,7 @@ export const ResearchItemModal: React.FC<{
             }}
           >
             <span>
-              ✅ <strong>Mapped Coordinates:</strong> {lat.toFixed(5)}, {lng.toFixed(5)} — Will display marker on map
+              <strong>Mapped Coordinates:</strong> {lat.toFixed(5)}, {lng.toFixed(5)} — Will display marker on map
             </span>
             <button
               type="button"
@@ -1489,7 +1489,7 @@ export const ResearchItemModal: React.FC<{
                   onClick={() => handleRemoveLink(l.id)}
                   title="Remove link"
                 >
-                  ✕
+                  ×
                 </button>
               </div>
             ))
@@ -2195,12 +2195,12 @@ export const ActivityLogModal: React.FC<{
   });
 
   const getActionBadge = (action: string) => {
-    if (action.startsWith('trip-')) return { label: 'Trip', color: '#1c2530', bg: '#f4efe2', icon: '✈️' };
-    if (action.startsWith('expense-')) return { label: 'Expense', color: '#35695c', bg: '#e8f3ef', icon: '💳' };
-    if (action.startsWith('plan-') || action.startsWith('research-')) return { label: 'Itinerary', color: '#35597a', bg: '#edf2f7', icon: '📌' };
-    if (action.includes('sync') || action.includes('cloud') || action.includes('backup')) return { label: 'Cloud/Sync', color: '#b8874f', bg: '#fbf4ea', icon: '☁️' };
-    if (action.includes('trash') || action.includes('delete')) return { label: 'Deletion', color: '#a63a2e', bg: '#faebea', icon: '🗑️' };
-    return { label: 'System', color: '#5b6672', bg: '#f0f2f5', icon: '⚙️' };
+    if (action.startsWith('trip-')) return { label: 'Trip', color: '#1c2530', bg: '#f4efe2', icon: '' };
+    if (action.startsWith('expense-')) return { label: 'Expense', color: '#35695c', bg: '#e8f3ef', icon: '' };
+    if (action.startsWith('plan-') || action.startsWith('research-')) return { label: 'Itinerary', color: '#35597a', bg: '#edf2f7', icon: '' };
+    if (action.includes('sync') || action.includes('cloud') || action.includes('backup')) return { label: 'Cloud/Sync', color: '#b8874f', bg: '#fbf4ea', icon: '' };
+    if (action.includes('trash') || action.includes('delete')) return { label: 'Deletion', color: '#a63a2e', bg: '#faebea', icon: '️' };
+    return { label: 'System', color: '#5b6672', bg: '#f0f2f5', icon: '' };
   };
 
   return (
@@ -2353,7 +2353,7 @@ export const BackupHistoryModal: React.FC<{
     <ModalWrapper title="Local Daily Snapshot Archive" wide onClose={onClose}>
       <div style={{ background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '6px', padding: '10px 14px', marginBottom: '14px' }}>
         <p style={{ fontSize: '12px', color: 'var(--ink-soft)', margin: 0, lineHeight: 1.5 }}>
-          🛡️ A snapshot is captured automatically once each day upon making your first edit (rolling 14 days retained). Restoring replaces current trips with the historical snapshot while moving existing data safely to Trash.
+          A snapshot is captured automatically once each day upon making your first edit (rolling 14 days retained). Restoring replaces current trips with the historical snapshot while moving existing data safely to Trash.
         </p>
       </div>
 
@@ -2389,7 +2389,7 @@ export const BackupHistoryModal: React.FC<{
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontWeight: 700, fontFamily: 'var(--font-display)', fontSize: '14px', color: 'var(--ink)' }}>
-                      📅 {entry.dateKey}
+                      {entry.dateKey}
                     </span>
                     <span
                       style={{
@@ -2418,7 +2418,7 @@ export const BackupHistoryModal: React.FC<{
                   onClick={() => onRestoreHistory(entry)}
                   style={{ fontWeight: 600, padding: '5px 12px', fontSize: '11px', whiteSpace: 'nowrap' }}
                 >
-                  ↺ Restore Snapshot
+                  Restore Snapshot
                 </button>
               </div>
             );
@@ -2603,7 +2603,7 @@ export const GithubSyncModal: React.FC<{
           disabled={isTesting || !token.trim() || !owner.trim() || !repo.trim()}
           style={{ fontSize: '11px', display: 'flex', alignItems: 'center', gap: '6px' }}
         >
-          {isTesting ? 'Testing connection…' : '🧪 Test GitHub Connection & Diagnostics'}
+          {isTesting ? 'Testing connection…' : 'Test GitHub Connection & Diagnostics'}
         </button>
 
         {testResult && (
@@ -2618,7 +2618,7 @@ export const GithubSyncModal: React.FC<{
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: testResult.ok ? 'var(--green)' : 'var(--red)', marginBottom: '6px' }}>
-              <span>{testResult.ok ? '✅' : '⚠️'}</span>
+              <span>{testResult.ok ? '' : ''}</span>
               <span>{testResult.ok ? 'GitHub Ready' : 'Configuration Issue'}</span>
             </div>
             <p style={{ margin: '0 0 8px', fontSize: '11.5px', color: 'var(--ink)' }}>
@@ -2627,7 +2627,7 @@ export const GithubSyncModal: React.FC<{
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {testResult.checks.map((chk, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
-                  <span>{chk.passed ? '✓' : '✗'}</span>
+                  <span>{chk.passed ? '✓' : '×'}</span>
                   <span style={{ fontWeight: 600 }}>{chk.name}:</span>
                   <span style={{ color: chk.passed ? 'var(--ink)' : 'var(--red)' }}>{chk.note}</span>
                 </div>
@@ -2887,12 +2887,12 @@ export const SettingsModal: React.FC<{
           }}
         >
           {[
-            { id: 'passes', label: '🎫 Boarding Passes', count: '4' },
-            { id: 'display', label: '🧭 Display & Maps', count: '4' },
-            { id: 'planning', label: '📅 Planning & Alerts', count: '7' },
-            { id: 'intelligence', label: '✨ Intelligence & Privacy', count: 'Rules' },
-            { id: 'currency', label: '💱 Currency & Finance', count: 'Rates' },
-            { id: 'cloud', label: '🗄️ Data & Sync', count: '7' }
+            { id: 'passes', label: 'Boarding Passes', count: '4' },
+            { id: 'display', label: 'Display & Maps', count: '4' },
+            { id: 'planning', label: 'Planning & Alerts', count: '7' },
+            { id: 'intelligence', label: 'Intelligence & Privacy', count: 'Rules' },
+            { id: 'currency', label: 'Currency & Finance', count: 'Rates' },
+            { id: 'cloud', label: '️ Data & Sync', count: '7' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -2946,7 +2946,7 @@ export const SettingsModal: React.FC<{
                 'Show lounge review count and shopping haul badges on the boarding pass header.',
                 !!form.showHaulBadges,
                 () => handleToggle('showHaulBadges'),
-                '✨ 2 hauls'
+                '2 hauls'
               )}
 
               {renderToggleCard(
@@ -2954,7 +2954,7 @@ export const SettingsModal: React.FC<{
                 'Display curated outfit count on the boarding pass card.',
                 !!form.showAttireBadges,
                 () => handleToggle('showAttireBadges'),
-                '👔 4 looks'
+                '4 looks'
               )}
 
               {renderToggleCard(
@@ -2962,7 +2962,7 @@ export const SettingsModal: React.FC<{
                 'Display luggage weight and baggage counter badge.',
                 !!form.showLuggageBadges,
                 () => handleToggle('showLuggageBadges'),
-                '💼 2 bags'
+                '2 bags'
               )}
 
               {renderToggleCard(
@@ -3023,7 +3023,7 @@ export const SettingsModal: React.FC<{
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                   <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>
-                    🗺️ Google Maps API Key
+                     Google Maps API Key
                   </span>
                   {(() => {
                     const hasCustom = !!(form.mapsApiKey && form.mapsApiKey.trim().length > 0);
@@ -3396,7 +3396,7 @@ export const SettingsModal: React.FC<{
 
               {onManageCategories &&
                 actionRow(
-                  '🏷️',
+                  '',
                   'Expense & Budget Categories',
                   'Add, rename, or recolour the shared categories used across Trip Budgets, Travel Finance, and Reports.',
                   <button type="button" className="btn-ghost btn-sm" onClick={goTo(onManageCategories)}>
@@ -3518,7 +3518,7 @@ export const SettingsModal: React.FC<{
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {sectionLabel('Backup & restore')}
               {actionRow(
-                '🗜️',
+                '️',
                 'Full ZIP Archive (Ledger + Wallet & Document Files)',
                 'Export or restore a complete ZIP archive containing all trips, reservations, flights, travellers, wallet docs, loyalty, and IndexedDB binary attachments.',
                 <>
@@ -3551,7 +3551,7 @@ export const SettingsModal: React.FC<{
                 </>
               )}
               {actionRow(
-                '📤',
+                '',
                 'Export JSON ledger',
                 'Download all trips, reservations, flights, profiles, categories, and settings as a JSON file.',
                 <button type="button" className="btn-ghost btn-sm" onClick={() => onExportBackup?.()}>
@@ -3559,7 +3559,7 @@ export const SettingsModal: React.FC<{
                 </button>
               )}
               {actionRow(
-                '📥',
+                '',
                 'Import JSON backup',
                 'Load a JSON backup. Your current trips are moved to Trash first, so nothing is lost.',
                 <>
@@ -3583,7 +3583,7 @@ export const SettingsModal: React.FC<{
                 </>
               )}
               {actionRow(
-                '💾',
+                '',
                 'Backup & Recovery Vault',
                 'Browse cloud and local snapshots, and restore everything or just one trip.',
                 <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenBackupManager)}>
@@ -3593,7 +3593,7 @@ export const SettingsModal: React.FC<{
 
               {sectionLabel('GitHub sync')}
               {actionRow(
-                '🐙',
+                '',
                 'GitHub repository',
                 <>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600, color: gitReady ? 'var(--green)' : 'var(--ink-soft)' }}>
@@ -3632,7 +3632,7 @@ export const SettingsModal: React.FC<{
 
               {sectionLabel('History & recovery')}
               {actionRow(
-                '🗑️',
+                '️',
                 'Trash',
                 'Restore trips and expenses you have deleted.',
                 <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenTrash)}>
@@ -3640,7 +3640,7 @@ export const SettingsModal: React.FC<{
                 </button>
               )}
               {actionRow(
-                '📜',
+                '',
                 'Activity log',
                 'See what changed and when, across all trips.',
                 <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenActivityLog)}>

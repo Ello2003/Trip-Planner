@@ -370,7 +370,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                             aria-label="Delete estimate"
                             title="Delete"
                           >
-                            ✕
+                            ×
                           </button>
                         </td>
                       </tr>
@@ -419,7 +419,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                 onClick={onOpenCurrencyConverter}
                 title="Open Currency Converter"
               >
-                💱 Currency Converter
+                Currency Converter
               </button>
             )}
           </div>
@@ -542,7 +542,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                             aria-label="Delete expense row"
                             title="Delete row"
                           >
-                            ✕
+                            ×
                           </button>
                         </td>
                       </tr>
@@ -577,7 +577,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                 onClick={onOpenCurrencyConverter}
                 title="Open Currency Converter"
               >
-                💱 Currency Converter
+                Currency Converter
               </button>
             )}
           </div>

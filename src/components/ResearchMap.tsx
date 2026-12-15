@@ -384,7 +384,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
   if (!effectiveApiKey) {
     return (
       <div className="card" style={{ padding: '24px', textAlign: 'center', margin: '14px 0' }}>
-        <div style={{ fontSize: '28px', marginBottom: '8px' }}>🗺️</div>
+        <div style={{ fontSize: '28px', marginBottom: '8px' }}></div>
         <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)' }}>Researched Places Map</h3>
         <p style={{ color: 'var(--ink-soft)', fontSize: '13px', maxWidth: '440px', margin: '0 auto 16px' }}>
           Connect a Google Maps Platform API key in Settings to view all your researched hotels, restaurants, sights, and hidden gems plotted on an interactive map with category badges.
@@ -433,7 +433,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               gap: '6px'
             }}
           >
-            <span>🗺️</span> Researched Places Map
+            <span></span> Researched Places Map
           </h3>
           <span
             style={{
@@ -507,7 +507,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
             title="Map key & settings"
             style={{ fontSize: '12px', padding: '4px 8px' }}
           >
-            ⚙️ Key
+            Key
           </button>
         </div>
       </div>
@@ -631,7 +631,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               color: selectedStatus === 'shortlisted' ? '#fff' : 'inherit'
             }}
           >
-            ⭐ Shortlisted
+            Shortlisted
           </button>
           <button
             type="button"
@@ -644,7 +644,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               color: selectedStatus === 'researching' ? '#fff' : 'inherit'
             }}
           >
-            🔍 Researching
+            Researching
           </button>
         </div>
 
@@ -697,7 +697,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
       <div style={{ position: 'relative', width: '100%', height: isMapError ? 'auto' : (isExpanded ? '580px' : '410px') }}>
         {isMapError ? (
           <div style={{ padding: '28px 20px', textAlign: 'center', background: 'var(--paper)' }}>
-            <div style={{ fontSize: '24px', marginBottom: '8px' }}>🗺️</div>
+            <div style={{ fontSize: '24px', marginBottom: '8px' }}></div>
             <h4 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '15px' }}>
               Google Maps Temporarily Unavailable
             </h4>
@@ -830,7 +830,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                   {/* Address */}
                   {selectedItem.item.address && (
                     <div style={{ fontSize: '12px', color: '#555', marginBottom: '6px', lineHeight: 1.3 }}>
-                      📍 {selectedItem.item.address}
+                      {selectedItem.item.address}
                     </div>
                   )}
 
@@ -902,7 +902,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                           }}
                           title="Add to Itinerary Plan"
                         >
-                          ✈️ Promote
+                          Promote
                         </button>
                       )}
 
@@ -942,7 +942,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                           }}
                           title="Edit place details"
                         >
-                          ✎
+                          Edit
                         </button>
                       )}
 
@@ -966,7 +966,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                           }}
                           title="Delete research item"
                         >
-                          ✕
+                          ×
                         </button>
                       )}
                     </div>

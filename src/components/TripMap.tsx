@@ -398,7 +398,7 @@ export const TripMap: React.FC<TripMapProps> = ({
   if (!effectiveApiKey) {
     return (
       <div className="card" style={{ padding: '24px', textAlign: 'center', margin: '20px 0' }}>
-        <div style={{ fontSize: '28px', marginBottom: '8px' }}>🗺️</div>
+        <div style={{ fontSize: '28px', marginBottom: '8px' }}></div>
         <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)' }}>Itinerary Map View</h3>
         <p style={{ color: 'var(--ink-soft)', maxWidth: '460px', margin: '0 auto 16px', fontSize: '13px', lineHeight: 1.5 }}>
           Explore your itinerary, booked stays, and dining stops geographically. Configure your Google Maps API Key to render interactive maps.
@@ -436,7 +436,7 @@ export const TripMap: React.FC<TripMapProps> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '16px' }}>🗺️</span>
+          <span style={{ fontSize: '16px' }}></span>
           <span style={{ fontWeight: 600, fontSize: '14px', fontFamily: 'var(--font-display)', letterSpacing: '0.2px' }}>
             Itinerary Route Map
           </span>
@@ -500,7 +500,7 @@ export const TripMap: React.FC<TripMapProps> = ({
             title="Map key & settings"
             style={{ fontSize: '12px', padding: '4px 8px' }}
           >
-            ⚙️ Key
+            Key
           </button>
         </div>
       </div>
@@ -619,7 +619,7 @@ export const TripMap: React.FC<TripMapProps> = ({
       <div style={{ position: 'relative', width: '100%', height: isMapError ? 'auto' : (isExpanded ? '580px' : '390px') }}>
         {isMapError ? (
           <div style={{ padding: '28px 20px', textAlign: 'center', background: 'var(--paper)' }}>
-            <div style={{ fontSize: '24px', marginBottom: '8px' }}>🗺️</div>
+            <div style={{ fontSize: '24px', marginBottom: '8px' }}></div>
             <h4 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '15px' }}>
               Google Maps Temporarily Unavailable
             </h4>
@@ -739,7 +739,7 @@ export const TripMap: React.FC<TripMapProps> = ({
 
                   {selectedItem.item.location && (
                     <div style={{ fontSize: '12px', color: '#555', marginBottom: '6px', lineHeight: 1.3 }}>
-                      📍 {selectedItem.item.location}
+                      {selectedItem.item.location}
                     </div>
                   )}
 

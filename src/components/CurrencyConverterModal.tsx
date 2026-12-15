@@ -389,7 +389,7 @@ export const CurrencyConverterModal: React.FC<CurrencyConverterModalProps> = ({
                 disabled={isFetchingRates}
                 style={{ fontSize: '11px', padding: '3px 8px' }}
               >
-                {isFetchingRates ? 'Fetching…' : '🔄 Refresh Live Rate'}
+                {isFetchingRates ? 'Fetching…' : 'Refresh Live Rate'}
               </button>
             </div>
           </div>

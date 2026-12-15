@@ -314,7 +314,7 @@ export const VisitedTab: React.FC<VisitedTabProps> = ({
                               title="Remove from Visited"
                               aria-label="Remove from Visited"
                             >
-                              ✕
+                              ×
                             </button>
                           </td>
                         </tr>

@@ -243,7 +243,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '18px' }}>📦</span>
+            <span style={{ fontSize: '18px' }}></span>
             <span>
               <strong>Archived Trip:</strong> This trip is currently hidden from the main dashboard.
             </span>
@@ -289,7 +289,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                   fontWeight: 500
                 }}
               >
-                📦 Archived
+                Archived
               </span>
             )}
           </div>
@@ -335,7 +335,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
             }}
             style={{ borderColor: showMapBanner ? 'var(--brass)' : undefined }}
           >
-            🗺️ {showMapBanner ? 'Hide Map Banner' : 'Itinerary Map'}
+             {showMapBanner ? 'Hide Map Banner' : 'Itinerary Map'}
           </button>
         )}
         {settings.enableCurrencyConverter !== false && onOpenCurrencyConverter && (
@@ -345,7 +345,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
             onClick={onOpenCurrencyConverter}
             title="Open Currency Converter"
           >
-            💱 Currency
+            Currency
           </button>
         )}
         <button
@@ -369,7 +369,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           }}
           title={trip.status === 'archived' ? 'Restore to active trips' : 'Archive and hide from main dashboard'}
         >
-          📦 {trip.status === 'archived' || trip.isArchived ? 'Unarchive Trip' : 'Archive Trip'}
+          {trip.status === 'archived' || trip.isArchived ? 'Unarchive Trip' : 'Archive Trip'}
         </button>
         <button className="btn-ghost" onClick={onEditTrip}>
           Edit Trip Details
@@ -466,7 +466,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
             gap: '4px'
           }}
         >
-          ⚙️ Tabs
+          Tabs
         </button>
       </div>
 
@@ -523,7 +523,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                     color: planViewMode === 'both' ? '#fff' : 'inherit'
                   }}
                 >
-                  🔀 Map & Timeline
+                  Map & Timeline
                 </button>
                 <button
                   type="button"
@@ -536,7 +536,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                     color: planViewMode === 'timeline' ? '#fff' : 'inherit'
                   }}
                 >
-                  📋 Timeline Only
+                  Timeline Only
                 </button>
                 <button
                   type="button"
@@ -549,7 +549,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                     color: planViewMode === 'map' ? '#fff' : 'inherit'
                   }}
                 >
-                  🗺️ Map Only
+                  Map Only
                 </button>
               </div>
             </div>
@@ -561,7 +561,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
               title="Configure Google Maps API Key"
               style={{ fontSize: '11px', padding: '3px 8px', fontFamily: 'var(--font-mono)' }}
             >
-              ⚙️ Maps Key
+              Maps Key
             </button>
           </div>
 

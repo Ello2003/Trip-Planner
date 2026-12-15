@@ -144,7 +144,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({ isOpen
                 color: 'var(--ink-soft)'
               }}
             >
-              ✕
+              ×
             </button>
           )}
         </div>

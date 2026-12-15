@@ -342,7 +342,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({
           </button>
           {onOpenCurrencyConverter && (
             <button className="btn-ghost" onClick={onOpenCurrencyConverter} title="Open Currency Converter">
-              💱 Currency
+              Currency
             </button>
           )}
           <button className="btn-ghost" onClick={onExportPDF}>
@@ -470,7 +470,7 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                               onClick={() => handleDeleteItem(item)}
                               title="Delete"
                             >
-                              ✕
+                              ×
                             </button>
                           </div>
                         </SortableRow>
@@ -708,14 +708,14 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                                     onClick={() => onOpenEditPlanModal(i)}
                                     title="Edit item"
                                   >
-                                    ✎
+                                    Edit
                                   </button>
                                   <button
                                     className="exp-del"
                                     onClick={() => handleDeleteItem(i)}
                                     title="Delete item"
                                   >
-                                    ✕
+                                    ×
                                   </button>
                                 </td>
                               </tr>

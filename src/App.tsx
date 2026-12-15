@@ -220,9 +220,9 @@ export const App: React.FC = () => {
       // Trigger debounced github sync if configured
       if (githubConfigured(nextState.settings)) {
         if (githubSyncTimerRef.current) clearTimeout(githubSyncTimerRef.current);
-        setSyncStatus({ kind: 'syncing', text: '☁ sync pending…' });
+        setSyncStatus({ kind: 'syncing', text: 'Sync pending…' });
         githubSyncTimerRef.current = setTimeout(async () => {
-          setSyncStatus({ kind: 'syncing', text: '☁ syncing…' });
+          setSyncStatus({ kind: 'syncing', text: 'Syncing…' });
           try {
             const sha = await githubPushRemote(nextState);
             nextState.settings.githubSha = sha;
@@ -232,11 +232,11 @@ export const App: React.FC = () => {
               hour: '2-digit',
               minute: '2-digit'
             });
-            setSyncStatus({ kind: '', text: `☁ synced ${timeStr}` });
+            setSyncStatus({ kind: '', text: `Synced ${timeStr}` });
           } catch (err: any) {
             setSyncStatus({
               kind: 'error',
-              text: err.message === 'github-auth-failed' ? '☁ sync failed: check token' : '☁ sync failed'
+              text: err.message === 'github-auth-failed' ? 'Sync failed: check token' : 'Sync failed'
             });
           }
         }, 4000);
@@ -257,7 +257,7 @@ export const App: React.FC = () => {
         activityLog: initialState.activityLog
       });
       if (githubConfigured(initialState.settings)) {
-        setSyncStatus({ kind: '', text: '☁ GitHub Sync enabled' });
+        setSyncStatus({ kind: '', text: 'GitHub Sync enabled' });
       }
     });
   }, []);
@@ -912,12 +912,12 @@ export const App: React.FC = () => {
   // GitHub sync actions (used from Settings > Data & Sync)
   const handleGithubPush = async () => {
             try {
-              setSyncStatus({ kind: 'syncing', text: '☁ pushing…' });
+              setSyncStatus({ kind: 'syncing', text: 'Pushing…' });
               await githubPushRemote(state);
-              setSyncStatus({ kind: '', text: '☁ pushed successfully' });
+              setSyncStatus({ kind: '', text: 'Pushed successfully' });
               showToast('Pushed to GitHub');
             } catch (err: any) {
-              setSyncStatus({ kind: 'error', text: '☁ push failed' });
+              setSyncStatus({ kind: 'error', text: 'Push failed' });
               showToast('Push failed');
             }
   };
@@ -947,11 +947,11 @@ export const App: React.FC = () => {
 
   const handleGithubPull = async () => {
     try {
-      setSyncStatus({ kind: 'syncing', text: '☁ pulling…' });
+      setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
       const pulled = await pullGithubRemote();
-      if (pulled) setSyncStatus({ kind: '', text: '☁ pulled successfully' });
+      if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
     } catch (_) {
-      setSyncStatus({ kind: 'error', text: '☁ pull failed' });
+      setSyncStatus({ kind: 'error', text: 'Pull failed' });
       showToast('Pull failed');
     }
   };
