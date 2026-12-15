@@ -1,0 +1,7 @@
+/* Scoped utility bridge — partial stub; full styles land with complete v1.32.0 sync */
+#travel-ledger-root .flex { display: flex; }
+#travel-ledger-root .hidden { display: none; }
+#travel-ledger-root .items-center { align-items: center; }
+#travel-ledger-root .justify-between { justify-content: space-between; }
+#travel-ledger-root .gap-2 { gap: 8px; }
+#travel-ledger-root .w-full { width: 100%; }
