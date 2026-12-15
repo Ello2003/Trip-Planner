@@ -54,7 +54,8 @@ import { buildArchiveRecords, completeTripSafely } from './utils/tripArchive';
 import {
   githubConfigured,
   githubPushRemote,
-  githubFetchRemote
+  githubFetchRemote,
+  githubUserError
 } from './utils/githubSync';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -236,7 +237,7 @@ export const App: React.FC = () => {
           } catch (err: any) {
             setSyncStatus({
               kind: 'error',
-              text: err.message === 'github-auth-failed' ? 'Sync failed: check token' : 'Sync failed'
+              text: githubUserError('push', err)
             });
           }
         }, 4000);
@@ -917,8 +918,8 @@ export const App: React.FC = () => {
               setSyncStatus({ kind: '', text: 'Pushed successfully' });
               showToast('Pushed to GitHub');
             } catch (err: any) {
-              setSyncStatus({ kind: 'error', text: 'Push failed' });
-              showToast('Push failed');
+              setSyncStatus({ kind: 'error', text: githubUserError('push', err) });
+              console.error('GitHub push failed', err); showToast(githubUserError('push', err));
             }
   };
 
@@ -950,9 +951,9 @@ export const App: React.FC = () => {
       setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
       const pulled = await pullGithubRemote();
       if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
-    } catch (_) {
-      setSyncStatus({ kind: 'error', text: 'Pull failed' });
-      showToast('Pull failed');
+    } catch (err: any) {
+      setSyncStatus({ kind: 'error', text: githubUserError('pull', err) });
+      showToast(githubUserError('pull', err));
     }
   };
 
