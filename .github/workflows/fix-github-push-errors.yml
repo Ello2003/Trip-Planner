@@ -1,0 +1,159 @@
+name: Fix GitHub push error messages
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fix-github-push-errors.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch App.tsx to use githubUserError
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          from pathlib import Path
+          p = Path('src/App.tsx')
+          t = p.read_text(encoding='utf-8')
+          old_import = """import {
+  githubConfigured,
+  githubPushRemote,
+  githubFetchRemote
+} from './utils/githubSync';"""
+          new_import = """import {
+  githubConfigured,
+  githubPushRemote,
+  githubFetchRemote,
+  githubUserError
+} from './utils/githubSync';"""
+          if 'githubUserError' not in t:
+              if old_import not in t:
+                  raise SystemExit('import block not found')
+              t = t.replace(old_import, new_import, 1)
+
+          old_push = """  const handleGithubPush = async () => {
+            try {
+              setSyncStatus({ kind: 'syncing', text: 'Pushing…' });
+              await githubPushRemote(state);
+              setSyncStatus({ kind: '', text: 'Pushed successfully' });
+              showToast('Pushed to GitHub');
+            } catch (err: any) {
+              setSyncStatus({ kind: 'error', text: 'Push failed' });
+              showToast('Push failed');
+            }
+  };"""
+          new_push = """  const handleGithubPush = async () => {
+            try {
+              setSyncStatus({ kind: 'syncing', text: 'Pushing…' });
+              const sha = await githubPushRemote(state);
+              updateState(prev => ({
+                ...prev,
+                settings: {
+                  ...prev.settings,
+                  githubSha: sha,
+                  githubLastSyncAt: Date.now()
+                }
+              }));
+              setSyncStatus({ kind: '', text: 'Pushed successfully' });
+              showToast('Pushed to GitHub');
+            } catch (err: any) {
+              const msg = githubUserError('push', err);
+              console.error('GitHub push failed', err);
+              setSyncStatus({ kind: 'error', text: msg });
+              showToast(msg);
+            }
+  };"""
+          if old_push in t:
+              t = t.replace(old_push, new_push, 1)
+          elif "showToast('Push failed')" in t:
+              t = t.replace(
+                  """            } catch (err: any) {
+              setSyncStatus({ kind: 'error', text: 'Push failed' });
+              showToast('Push failed');
+            }""",
+                  """            } catch (err: any) {
+              const msg = githubUserError('push', err);
+              console.error('GitHub push failed', err);
+              setSyncStatus({ kind: 'error', text: msg });
+              showToast(msg);
+            }""",
+                  1,
+              )
+          else:
+              print('push handler pattern not exact; trying flexible replace')
+
+          old_pull = """  const handleGithubPull = async () => {
+    try {
+      setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
+      const pulled = await pullGithubRemote();
+      if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
+    } catch (_) {
+      setSyncStatus({ kind: 'error', text: 'Pull failed' });
+      showToast('Pull failed');
+    }
+  };"""
+          new_pull = """  const handleGithubPull = async () => {
+    try {
+      setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
+      const pulled = await pullGithubRemote();
+      if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
+    } catch (err: any) {
+      const msg = githubUserError('pull', err);
+      console.error('GitHub pull failed', err);
+      setSyncStatus({ kind: 'error', text: msg });
+      showToast(msg);
+    }
+  };"""
+          if old_pull in t:
+              t = t.replace(old_pull, new_pull, 1)
+          elif "showToast('Pull failed')" in t:
+              t = t.replace(
+                  """    } catch (_) {
+      setSyncStatus({ kind: 'error', text: 'Pull failed' });
+      showToast('Pull failed');
+    }""",
+                  """    } catch (err: any) {
+      const msg = githubUserError('pull', err);
+      console.error('GitHub pull failed', err);
+      setSyncStatus({ kind: 'error', text: msg });
+      showToast(msg);
+    }""",
+                  1,
+              )
+
+          # Auto-sync status text
+          t = t.replace(
+              "text: err.message === 'github-auth-failed' ? 'Sync failed: check token' : 'Sync failed'",
+              "text: githubUserError('push', err)",
+          )
+
+          p.write_text(t)
+          print('patched App.tsx')
+          if 'githubUserError' not in p.read_text():
+              raise SystemExit('githubUserError missing after patch')
+          PY
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add src/App.tsx
+          git commit -m "fix: surface real GitHub push/pull errors in toast and status" || echo nochange
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true
