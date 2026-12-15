@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'import/mono-*.b64'
+      - 'import/patch_part_*.txt'
       - '.github/workflows/apply-mono.yml'
 permissions:
   contents: write
@@ -17,13 +17,8 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
-          cat import/mono-a.b64 import/mono-b.b64 > /tmp/all.b64
-          python3 - <<'PY'
-          import base64, pathlib
-          data = base64.b64decode(pathlib.Path('/tmp/all.b64').read_text())
-          pathlib.Path('/tmp/mono.patch').write_bytes(data)
-          print('patch', len(data))
-          PY
+          cat import/patch_part_0.txt import/patch_part_1.txt import/patch_part_2.txt import/patch_part_3.txt > /tmp/mono.patch
+          wc -c /tmp/mono.patch
           git apply --whitespace=nowarn /tmp/mono.patch || git apply -3 --whitespace=nowarn /tmp/mono.patch
           git config user.name "Ello2003"
           git config user.email "graeme.crazydiamond@gmail.com"
