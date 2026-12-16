@@ -21,13 +21,32 @@ export type DashNavTab =
   | 'journal'
   | 'packing'
   | 'atlas'
-  | 'archive';
+  | 'archive'
+  | 'settings';
 
 export type GlobalUiPrefs = {
   activeDashTab?: DashNavTab;
   activeTripId?: string | null;
   activeTripTab?: string;
   sidebarCollapsed?: boolean;
+  recentDashTabs?: DashNavTab[];
+  calendarReturnTrip?: { tripId: string; tripTab: string } | null;
+  originTrip?: { tripId: string; tripTab: string } | null;
+  workspaceStates?: Record<
+    string,
+    {
+      subView?: string;
+      detailId?: string;
+      detailLabel?: string;
+      searchQuery?: string;
+      tripFilter?: string;
+      categoryFilter?: string;
+      statusFilter?: string;
+      calendarDate?: string;
+      calendarView?: string;
+      scrollY?: number;
+    }
+  >;
 };
 
 export type TripUiPrefs = {
@@ -40,6 +59,7 @@ export type TripUiPrefs = {
   researchExpandedMaps?: Record<string, boolean>;
   notesCollapsed?: Record<string, boolean>;
   notesHiddenSections?: string[];
+  lastActiveTab?: string;
 };
 
 const GLOBAL_KEY = 'travel-ledger-ui-global-v1';
@@ -71,6 +91,24 @@ export function loadGlobalUi(): GlobalUiPrefs {
 
 export function saveGlobalUi(patch: Partial<GlobalUiPrefs>): void {
   writeJson(GLOBAL_KEY, { ...loadGlobalUi(), ...patch });
+}
+
+export function loadWorkspaceUi(scopeKey: string): NonNullable<GlobalUiPrefs['workspaceStates']>[string] {
+  const all = loadGlobalUi().workspaceStates || {};
+  return all[scopeKey] || {};
+}
+
+export function saveWorkspaceUi(
+  scopeKey: string,
+  patch: NonNullable<GlobalUiPrefs['workspaceStates']>[string]
+): void {
+  if (!scopeKey) return;
+  const global = loadGlobalUi();
+  const prevMap = global.workspaceStates || {};
+  const nextEntry = { ...(prevMap[scopeKey] || {}), ...patch };
+  // Bound stored workspace snapshots to avoid localStorage bloat
+  const entries = Object.entries({ ...prevMap, [scopeKey]: nextEntry }).slice(-25);
+  writeJson(GLOBAL_KEY, { ...global, workspaceStates: Object.fromEntries(entries) });
 }
 
 export function loadTripUi(tripId: string): TripUiPrefs {

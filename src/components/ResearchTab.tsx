@@ -6,6 +6,7 @@ import { Trip, Sheet, ResearchItem, Settings, Category } from '../types';
 import { fmt, extractMapEmbedUrl } from '../utils/helpers';
 import { sanitizeExternalUrl } from '../utils/security';
 import { ResearchMap } from './ResearchMap';
+import { ChevronRight, ChevronDown, CornerUpLeft, Pencil, X } from 'lucide-react';
 
 interface ResearchTabProps {
   onRenameSheet?: (from: string, to: string) => string | null;
@@ -221,7 +222,7 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
         </div>
       )}
 
-      {(researchView === 'both' || researchView === 'map') && (
+      {(researchView === 'both' || researchView === 'map') && settings.showResearchMap !== false && (
         <ResearchMap
           trip={trip}
           sheets={sheets}
@@ -259,7 +260,9 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
                 <div className="sheet-header">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }} onClick={() => toggleSheet(s.key)}>
                     {onReorderSheets ? <DragHandle /> : null}
-                    <span>{isCollapsed ? '\u25B8' : '\u25BE'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      {isCollapsed ? <ChevronRight size={13} strokeWidth={1.75} /> : <ChevronDown size={13} strokeWidth={1.75} />}
+                    </span>
                     {onRecolorSheet ? (
                       <InlineColor color={s.color} onCommit={c => onRecolorSheet(s.key, c)} />
                     ) : (
@@ -390,14 +393,15 @@ export const ResearchTab: React.FC<ResearchTabProps> = ({
                                           className="btn-ghost btn-sm"
                                           onClick={() => onPromoteToPlan(r)}
                                           title="Promote to Plan (edit details)"
-                                          style={{ marginRight: '6px' }}
+                                          style={{ marginRight: '6px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                                         >
-                                          ↩ Plan
+                                          <CornerUpLeft size={12} strokeWidth={1.75} />
+                                          <span>Plan</span>
                                         </button>
                                       </>
                                     )}
-                                    <button className="exp-del" onClick={() => onOpenEditResearchModal(r)} title="Edit">{'\u270E'}</button>
-                                    <button className="exp-del" onClick={() => handleDeleteItem(r)} title="Delete">{'\u2715'}</button>
+                                    <button className="exp-del" onClick={() => onOpenEditResearchModal(r)} title="Edit" aria-label={`Edit ${r.name}`}><Pencil size={13} strokeWidth={1.75} /></button>
+                                    <button className="exp-del" onClick={() => handleDeleteItem(r)} title="Delete" aria-label={`Delete ${r.name}`}><X size={13} strokeWidth={1.75} /></button>
                                   </td>
                                 </SortableRow>
                               ))}

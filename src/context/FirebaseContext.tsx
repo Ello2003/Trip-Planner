@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDoc, query, orderBy, limit, runTransaction } from 'firebase/firestore';
-import { auth, db, googleProvider, testFirestoreConnection } from '../lib/firebase';
+import { auth, db, googleProvider, isTransientFirestoreError, testFirestoreConnection } from '../lib/firebase';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrors';
 import { validateFirestorePayloadSize } from '../utils/firebaseSyncHelpers';
 import { sanitizeSettingsForExport } from '../utils/security';
@@ -88,6 +88,11 @@ export const FirebaseProvider: React.FC<{
   // 1. Browser network status & Firestore connectivity probe
   useEffect(() => {
     const checkConn = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setIsOnline(false);
+        setIsCloudConnected(false);
+        return;
+      }
       testFirestoreConnection().then(ok => {
         setIsCloudConnected(ok);
       });
@@ -102,11 +107,18 @@ export const FirebaseProvider: React.FC<{
       setIsOnline(false);
       setIsCloudConnected(false);
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        checkConn();
+      }
+    };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -146,6 +158,10 @@ export const FirebaseProvider: React.FC<{
         setLastSyncTime(Date.now());
       },
       error => {
+        if (isTransientFirestoreError(error)) {
+          setIsCloudConnected(false);
+          return;
+        }
         console.error('Firestore snapshot error:', error);
         setHasError(true);
         setErrorMessage(error.message);
@@ -373,6 +389,11 @@ export const FirebaseProvider: React.FC<{
         setLastSyncTime(Date.now());
         return true;
       } catch (error: any) {
+        if (isTransientFirestoreError(error)) {
+          setIsCloudConnected(false);
+          updatePendingQueue(prev => enqueuePendingOperation(prev, { kind: 'delete_trip', tripId }));
+          return false;
+        }
         setHasError(true);
         setErrorMessage(error.message || 'Failed to delete trip from cloud');
         handleFirestoreError(error, OperationType.DELETE, docPath);
@@ -408,6 +429,10 @@ export const FirebaseProvider: React.FC<{
         setLastSyncTime(Date.now());
         return true;
       } catch (error: any) {
+        if (isTransientFirestoreError(error)) {
+          setIsCloudConnected(false);
+          return false;
+        }
         setHasError(true);
         setErrorMessage(error.message || 'Failed to sync settings');
         handleFirestoreError(error, OperationType.WRITE, docPath);
@@ -468,6 +493,10 @@ export const FirebaseProvider: React.FC<{
       }
       return { trips, settings, categories, sheets };
     } catch (error) {
+      if (isTransientFirestoreError(error)) {
+        setIsCloudConnected(false);
+        return null;
+      }
       handleFirestoreError(error, OperationType.LIST, tripsColPath);
       return null;
     }
@@ -524,6 +553,11 @@ export const FirebaseProvider: React.FC<{
         setLastSyncTime(Date.now());
         return snapshotDoc;
       } catch (error: any) {
+        if (isTransientFirestoreError(error)) {
+          setIsCloudConnected(false);
+          setErrorMessage('Cloud backup temporarily unavailable while offline.');
+          return null;
+        }
         console.error('Failed to create cloud backup:', error);
         handleFirestoreError(error, OperationType.WRITE, docPath);
         return null;
@@ -545,6 +579,10 @@ export const FirebaseProvider: React.FC<{
       });
       return list;
     } catch (error: any) {
+      if (isTransientFirestoreError(error)) {
+        setIsCloudConnected(false);
+        return [];
+      }
       console.error('Failed to list cloud backups:', error);
       handleFirestoreError(error, OperationType.LIST, backupsColPath);
       return [];
@@ -560,6 +598,10 @@ export const FirebaseProvider: React.FC<{
         await deleteDoc(doc(db, 'users', user.uid, 'backups', backupId));
         return true;
       } catch (error: any) {
+        if (isTransientFirestoreError(error)) {
+          setIsCloudConnected(false);
+          return false;
+        }
         console.error('Failed to delete cloud backup:', error);
         handleFirestoreError(error, OperationType.DELETE, docPath);
         return false;

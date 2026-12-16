@@ -290,7 +290,7 @@ export const TripSharingTab: React.FC<TripSharingTabProps> = ({
               margin: 0,
               padding: '14px',
               borderRadius: '8px',
-              background: '#fff',
+              background: 'var(--paper)',
               border: '1px solid var(--paper-edge)',
               fontFamily: 'var(--font-mono)',
               fontSize: '11.5px',

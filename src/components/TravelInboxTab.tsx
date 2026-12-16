@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
-import { InboxItem, ReservationItem, Trip } from '../types';
-import { extractBookingFromText, detectInboxDuplicates } from '../utils/inboxExtraction';
+import { InboxItem, ReservationItem, Settings, Trip } from '../types';
+import {
+  extractBookingFromText,
+  detectInboxDuplicates,
+  isLowConfidenceReview,
+  formatImportedRecordName,
+  suggestTripForInboxItem
+} from '../utils/inboxExtraction';
 import { uid } from '../utils/helpers';
 import { putDocBlob } from '../utils/docStore';
 import {
@@ -18,6 +24,7 @@ interface TravelInboxTabProps {
   inbox: InboxItem[];
   trips: Trip[];
   reservations: ReservationItem[];
+  settings?: Settings;
   onUpdateInbox: (nextInbox: InboxItem[]) => void;
   onCreateReservation: (res: ReservationItem) => void;
   onUpdateReservations?: (nextRes: ReservationItem[]) => void;
@@ -28,11 +35,16 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
   inbox,
   trips,
   reservations,
+  settings,
   onUpdateInbox,
   onCreateReservation,
   onUpdateReservations,
   onShowToast
 }) => {
+  const dupSensitivity = settings?.inboxDuplicateSensitivity || 'balanced';
+  const confThreshold = settings?.inboxExtractionConfidenceThreshold ?? 0.75;
+  const shouldSuggestTrip = settings?.inboxSuggestTripAssociation !== false;
+  const namingFormat = settings?.inboxAutoNamingFormat || 'supplier_dest';
   const [selectedItem, setSelectedItem] = useState<InboxItem | null>(null);
   const [pastedText, setPastedText] = useState('');
   const [activeTabFilter, setActiveTabFilter] = useState<string>('all');
@@ -55,9 +67,10 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
         content = await file.text();
       }
       const extraction = extractBookingFromText(content || file.name, file.name);
+      const suggestedTripId = shouldSuggestTrip ? suggestTripForInboxItem(extraction, trips) : null;
       const item: InboxItem = {
         id: uid('inbox'),
-        tripId: trips[0]?.id || null,
+        tripId: suggestedTripId || trips[0]?.id || null,
         fileName: file.name,
         fileType: file.type.includes('pdf') ? 'pdf' : file.type.startsWith('image/') ? 'image' : 'text',
         mimeType: file.type,
@@ -69,7 +82,7 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
         createdAt: Date.now(),
         updatedAt: Date.now()
       };
-      const dup = detectInboxDuplicates(item, reservations);
+      const dup = detectInboxDuplicates(item, reservations, dupSensitivity);
       if (dup) item.lifecycle = 'duplicate_suspected';
       createdItems.push(item);
     }
@@ -96,10 +109,15 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
   const handlePasteConfirmation = () => {
     if (!pastedText.trim()) return;
     const extraction = extractBookingFromText(pastedText, 'pasted-confirmation.txt');
+    const suggestedTripId = shouldSuggestTrip ? suggestTripForInboxItem(extraction, trips) : null;
+    const displayFileName =
+      namingFormat === 'filename'
+        ? 'Pasted Confirmation.txt'
+        : formatImportedRecordName(extraction, 'Pasted Confirmation.txt', namingFormat);
     const newItem: InboxItem = {
       id: uid('inbox'),
-      tripId: trips[0]?.id || null,
-      fileName: 'Pasted Confirmation.txt',
+      tripId: suggestedTripId || trips[0]?.id || null,
+      fileName: displayFileName,
       fileType: 'text',
       fileSize: pastedText.length,
       extractedText: pastedText,
@@ -108,7 +126,7 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
-    const dup = detectInboxDuplicates(newItem, reservations);
+    const dup = detectInboxDuplicates(newItem, reservations, dupSensitivity);
     if (dup) newItem.lifecycle = 'duplicate_suspected';
 
     onUpdateInbox([newItem, ...inbox]);
@@ -191,7 +209,7 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
     return i.lifecycle === activeTabFilter;
   });
 
-  const duplicateMatch = selectedItem ? detectInboxDuplicates(selectedItem, reservations) : null;
+  const duplicateMatch = selectedItem ? detectInboxDuplicates(selectedItem, reservations, dupSensitivity) : null;
 
   return (
     <div className="trip-workspace">
@@ -284,19 +302,36 @@ export const TravelInboxTab: React.FC<TravelInboxTabProps> = ({
             </thead>
             <tbody>
               {filteredItems.map(item => {
-                const dup = detectInboxDuplicates(item, reservations);
+                const dup = detectInboxDuplicates(item, reservations, dupSensitivity);
                 const conf = item.extractedFields.confidence ?? 0.6;
+                const lowConf = isLowConfidenceReview(item, confThreshold);
                 return (
                   <tr key={item.id}>
-                    <td style={{ fontWeight: 550 }}>{item.fileName}</td>
+                    <td style={{ fontWeight: 550 }}>
+                      {formatImportedRecordName(
+                        {
+                          supplier: item.extractedFields.supplier || item.fileName,
+                          category: item.extractedFields.category || 'other',
+                          bookingReference: item.extractedFields.bookingReference || '',
+                          location: item.extractedFields.location || ''
+                        },
+                        item.fileName,
+                        namingFormat
+                      )}
+                    </td>
                     <td>
                       {item.extractedFields.supplier || 'Unparsed'} <span style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>({item.extractedFields.category || 'other'})</span>
                     </td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{item.extractedFields.bookingReference || '—'}</td>
                     <td>
-                      <span style={{ color: conf > 0.8 ? '#35695c' : '#9a5800', fontWeight: 600 }}>
+                      <span style={{ color: !lowConf && conf >= confThreshold ? '#35695c' : '#9a5800', fontWeight: 600 }}>
                         {Math.round(conf * 100)}%
                       </span>
+                      {lowConf && item.lifecycle !== 'approved' && item.lifecycle !== 'filed' && (
+                        <span style={{ marginLeft: '6px', fontSize: '10.5px', color: '#9a5800' }}>
+                          Review
+                        </span>
+                      )}
                       {dup && item.lifecycle !== 'approved' && item.lifecycle !== 'filed' && (
                         <span title={`Matches existing booking ${dup.bookingReference}`} style={{ marginLeft: '6px', color: 'var(--red)' }}>
                           <AlertTriangle size={14} style={{ display: 'inline' }} />

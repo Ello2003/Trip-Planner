@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Trip, TripNotesData } from '../types';
+import { Settings, Trip, TripNotesData } from '../types';
 import { uid, emptyTripNotes, siteNameFromUrl, normalizeWebUrl } from '../utils/helpers';
 import { sanitizeExternalUrl } from '../utils/security';
 import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { TripDocumentsPanel } from './TripDocumentsPanel';
+import { ChevronRight, ChevronDown } from 'lucide-react';
 
 interface NotesTabProps {
   trip: Trip;
+  settings?: Settings;
   onUpdateTrip: (updated: Trip, logAction?: { action: string; detail: string }) => void;
   onShowToast: (msg: string) => void;
 }
@@ -58,8 +60,8 @@ const SectionHead: React.FC<{
 }> = ({ title, count, collapsed, onToggle, onDelete, deleteLabel }) => (
   <div className="notes-card-head">
     <button type="button" className="notes-collapse-btn" onClick={onToggle} aria-expanded={!collapsed}>
-      <span className="notes-chevron" aria-hidden>
-        {collapsed ? '▸' : '▾'}
+      <span className="notes-chevron" aria-hidden style={{ display: 'inline-flex', alignItems: 'center' }}>
+        {collapsed ? <ChevronRight size={14} strokeWidth={1.75} /> : <ChevronDown size={14} strokeWidth={1.75} />}
       </span>
       <h3>
         {title}
@@ -468,18 +470,18 @@ const ClipsSection: React.FC<{
   );
 };
 
-export const NotesTab: React.FC<NotesTabProps> = ({ trip, onUpdateTrip, onShowToast }) => {
+export const NotesTab: React.FC<NotesTabProps> = ({ trip, settings, onUpdateTrip, onShowToast }) => {
   const notes = trip.tripNotes ?? emptyTripNotes();
   const prefs = loadTripUi(trip.id);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => prefs.notesCollapsed || {});
   const [hidden, setHidden] = useState<string[]>(() => prefs.notesHiddenSections || []);
+  const emergencyFirst = settings?.notesPracticalOrder === 'emergency_first';
 
   useEffect(() => {
     const p = loadTripUi(trip.id);
     setCollapsed(p.notesCollapsed || {});
     setHidden(p.notesHiddenSections || []);
   }, [trip.id]);
-
 
   const save: SaveFn = patch => {
     onUpdateTrip({ ...trip, tripNotes: { ...notes, ...patch }, updatedAt: Date.now() });
@@ -514,8 +516,57 @@ export const NotesTab: React.FC<NotesTabProps> = ({ trip, onUpdateTrip, onShowTo
   const showClips = !hidden.includes('clips');
   const showDocs = !hidden.includes('documents');
 
+  const practicalCard = (
+    <section className="notes-card" style={{ borderColor: emergencyFirst ? 'var(--brass)' : undefined }}>
+      <div className="notes-card-head">
+        <div className="notes-collapse-btn" style={{ cursor: 'default' }}>
+          <h3>Practical &amp; Emergency Info</h3>
+        </div>
+        {emergencyFirst && (
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--brass-dark)' }}>
+            Emergency-First Order Active
+          </span>
+        )}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px', padding: '4px 0 6px' }}>
+        <div className="field" style={{ margin: 0 }}>
+          <label>Emergency Contacts &amp; Embassy</label>
+          <input
+            type="text"
+            placeholder="e.g., 112 / Embassy +33…"
+            value={notes.practical?.emergency || ''}
+            onChange={e => save({ practical: { ...notes.practical, emergency: e.target.value } })}
+          />
+        </div>
+        <div className="field" style={{ margin: 0 }}>
+          <label>Local Currency &amp; Cash Notes</label>
+          <input
+            type="text"
+            placeholder="e.g., EUR · Cards widely accepted"
+            value={notes.practical?.currency || ''}
+            onChange={e => save({ practical: { ...notes.practical, currency: e.target.value } })}
+          />
+        </div>
+        <div className="field" style={{ margin: 0 }}>
+          <label>Safety Posture</label>
+          <select
+            value={notes.practical?.safety || ''}
+            onChange={e => save({ practical: { ...notes.practical, safety: e.target.value as any } })}
+          >
+            <option value="">Not specified</option>
+            <option value="low">Standard precautions (Low risk)</option>
+            <option value="medium">Moderate vigilance</option>
+            <option value="high">Elevated safety caution</option>
+          </select>
+        </div>
+      </div>
+    </section>
+  );
+
   return (
     <div className="notes-tab">
+      {emergencyFirst && practicalCard}
+
       {showDocs && (
         <section className={`notes-card notes-docs-wrap ${collapsed.documents ? 'is-collapsed' : ''}`}>
           <SectionHead
@@ -563,6 +614,8 @@ export const NotesTab: React.FC<NotesTabProps> = ({ trip, onUpdateTrip, onShowTo
           onRemove={() => hideSection('clips')}
         />
       )}
+
+      {!emergencyFirst && practicalCard}
 
       {(hidden.includes('journal') || hidden.includes('clips') || hidden.includes('documents')) && (
         <div className="notes-restore">

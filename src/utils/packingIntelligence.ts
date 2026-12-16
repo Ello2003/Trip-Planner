@@ -172,6 +172,7 @@ export function generatePackingSuggestions(
     });
   }
 
+  const defaultQty = Math.max(1, Number(state.settings?.packingDefaultQuantity || 1));
   // Filter out duplicates against existing list and within candidates
   const seen = new Set(existingNames);
   const suggestions: PackingItem[] = [];
@@ -183,7 +184,7 @@ export function generatePackingSuggestions(
       id: uid('pack'),
       category: c.category,
       name: c.name,
-      qty: c.qty,
+      qty: Math.max(c.qty, defaultQty),
       packed: false, // NEVER auto-assume packed
       isSuggested: true,
       suggestionReason: c.reason,
@@ -191,11 +192,15 @@ export function generatePackingSuggestions(
     });
   }
 
+  const tempUnit = state.settings?.packingTempUnit === 'F' ? '°F' : '°C';
+  const showWeather = state.settings?.packingIncludeWeatherGuidance !== false;
+
   return {
     suggestions,
     basisSummary,
-    weatherNotice:
-      'Live weather forecasts are not fetched in local-first £0 mode. Check destination weather 5–7 days prior to departure before finalising seasonal layers.'
+    weatherNotice: showWeather
+      ? `Live weather forecasts are not fetched in local-first £0 mode. Check destination forecast (${tempUnit}) 5–7 days prior to departure before finalising seasonal layers.`
+      : ''
   };
 }
 

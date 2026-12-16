@@ -1,19 +1,28 @@
 import React from 'react';
-import { Trip, Category, CUR } from '../types';
-import { fmt, budgetCountedTotal, tripCategoryTotals, tripDuration } from '../utils/helpers';
+import type { Trip, Category, Settings } from '../types';
+import { budgetCountedTotal, tripCategoryTotals, tripDuration } from '../utils/helpers';
+import { convertTripAmount, getTripBudget } from '../utils/budget';
+import { formatCurrencyAmount, getCurrencyInfo } from '../utils/currency';
 
 interface DashboardChartsProps {
   trips: Trip[];
   categories: Category[];
+  settings?: Settings;
 }
 
-export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categories }) => {
-  // 1. Spend by Category
+export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categories, settings }) => {
+  const baseCurrency = (settings?.homeCurrency || 'GBP').toUpperCase();
+  const baseSymbol = getCurrencyInfo(baseCurrency).symbol;
+  const fmtBase = (n: number) => formatCurrencyAmount(n, baseCurrency, settings);
+
+  // 1. Spend by Category (converted into portfolio base currency)
   const totals: Record<string, number> = {};
   categories.forEach(c => (totals[c.name] = 0));
   trips.filter(t => t.status !== 'cancelled').forEach(t => {
     const ct = tripCategoryTotals(t, categories);
-    categories.forEach(c => (totals[c.name] += ct[c.name] || 0));
+    categories.forEach(c => {
+      totals[c.name] += convertTripAmount(ct[c.name] || 0, t, baseCurrency, settings);
+    });
   });
   const maxCat = Math.max(1, ...Object.values(totals));
   const activeCategoryNames = categories
@@ -21,13 +30,13 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
     .filter(n => totals[n] > 0)
     .sort((a, b) => totals[b] - totals[a]);
 
-  // 2. Year over Year
+  // 2. Year over Year (converted into portfolio base currency)
   const years: Record<string, { budget: number; spent: number; count: number }> = {};
   trips.forEach(t => {
     if (t.status === 'cancelled') return;
     if (!years[t.year]) years[t.year] = { budget: 0, spent: 0, count: 0 };
-    years[t.year].budget += Number(t.budget || 0);
-    years[t.year].spent += budgetCountedTotal(t);
+    years[t.year].budget += convertTripAmount(getTripBudget(t) ?? 0, t, baseCurrency, settings);
+    years[t.year].spent += convertTripAmount(budgetCountedTotal(t), t, baseCurrency, settings);
     years[t.year].count += 1;
   });
   const yearKeys = Object.keys(years).sort();
@@ -35,9 +44,17 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
 
   // 3. Trend SVG
   const sortedTrips = [...trips].sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
-  const w = 900, h = 200, padL = 46, padB = 34, padT = 10, padR = 10;
+  const w = 900, h = 200, padL = 56, padB = 34, padT = 10, padR = 10;
   const chartW = w - padL - padR, chartH = h - padT - padB;
-  const maxVal = Math.max(1, ...sortedTrips.map(t => Math.max(Number(t.budget || 0), budgetCountedTotal(t))));
+  const maxVal = Math.max(
+    1,
+    ...sortedTrips.map(t =>
+      Math.max(
+        convertTripAmount(getTripBudget(t) ?? 0, t, baseCurrency, settings),
+        convertTripAmount(budgetCountedTotal(t), t, baseCurrency, settings)
+      )
+    )
+  );
   const bw = sortedTrips.length ? chartW / sortedTrips.length : 0;
 
   // 4. Trip Daily Spend
@@ -45,7 +62,8 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
     .filter(t => t.status !== 'cancelled' && tripDuration(t))
     .map(t => {
       const days = tripDuration(t) || 1;
-      return { trip: t, days, perDay: budgetCountedTotal(t) / days };
+      const convertedSpent = convertTripAmount(budgetCountedTotal(t), t, baseCurrency, settings);
+      return { trip: t, days, perDay: convertedSpent / days };
     })
     .sort((a, b) => b.perDay - a.perDay);
   const topDaily = comparable.slice(0, 10);
@@ -67,7 +85,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
                   <div className="cat-bar-track">
                     <div className="cat-bar-fill" style={{ width: `${pct.toFixed(1)}%`, background: color }} />
                   </div>
-                  <div className="cat-bar-val">{fmt(totals[name])}</div>
+                  <div className="cat-bar-val">{fmtBase(totals[name])}</div>
                 </div>
               );
             })
@@ -96,7 +114,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
                     />
                   </div>
                   <div className="year-val">
-                    {fmt(row.spent)} / {fmt(row.budget)}
+                    {fmtBase(row.spent)} / {fmtBase(row.budget)}
                   </div>
                 </div>
               );
@@ -109,7 +127,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
 
       <div className="charts-row" style={{ gridTemplateColumns: '1fr' }}>
         <div className="chart-card">
-          <h3>Budget vs. Actual by Trip</h3>
+          <h3>Budget vs. Actual by Trip ({baseCurrency})</h3>
           {sortedTrips.length ? (
             <svg viewBox={`0 0 ${w} ${h}`} className="trend-svg">
               {[0, 1, 2, 3, 4].map(i => {
@@ -128,12 +146,12 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
                     <text
                       x={padL - 6}
                       y={y + 3}
-                      fontFamily="ui-monospace, Menlo, Consolas, monospace"
+                      fontFamily="var(--font-mono)"
                       fontSize="9"
-                      fill="#37455a"
+                      fill="var(--ink-soft)"
                       textAnchor="end"
                     >
-                      {CUR}
+                      {baseSymbol}
                       {Math.round((maxVal * i) / 4)}
                     </text>
                   </g>
@@ -141,8 +159,8 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
               })}
 
               {sortedTrips.map((t, i) => {
-                const spent = budgetCountedTotal(t);
-                const budget = Number(t.budget || 0);
+                const spent = convertTripAmount(budgetCountedTotal(t), t, baseCurrency, settings);
+                const budget = convertTripAmount(getTripBudget(t) ?? 0, t, baseCurrency, settings);
                 const groupX = padL + i * bw;
                 const bH1 = (budget / maxVal) * chartH;
                 const bH2 = (spent / maxVal) * chartH;
@@ -158,22 +176,22 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
                       y={padT + chartH - bH1}
                       width={bwEach}
                       height={bH1}
-                      fill="#b8874f"
+                      fill="var(--brass)"
                     />
                     <rect
                       x={x2}
                       y={padT + chartH - bH2}
                       width={bwEach}
                       height={bH2}
-                      fill="#1c2530"
+                      fill="var(--navy-900)"
                       opacity={spent > budget ? 0.85 : 1}
                     />
                     <text
                       x={groupX + bw / 2}
                       y={h - 10}
-                      fontFamily="ui-monospace, Menlo, Consolas, monospace"
+                      fontFamily="var(--font-mono)"
                       fontSize="9"
-                      fill="#37455a"
+                      fill="var(--ink-soft)"
                       textAnchor="middle"
                     >
                       {shortTitle}
@@ -212,7 +230,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({ trips, categor
                   <div className="trip-chart-track">
                     <div className="trip-chart-fill" style={{ width: `${pct.toFixed(1)}%`, background: 'var(--blue)' }} />
                   </div>
-                  <div className="trip-chart-value">{fmt(row.perDay)} / day</div>
+                  <div className="trip-chart-value">{fmtBase(row.perDay)} / day</div>
                 </div>
               );
             })

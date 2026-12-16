@@ -8,6 +8,7 @@ import {
   fetchLiveRates
 } from '../utils/currency';
 import { ModalWrapper } from './Modals';
+import { RefreshCw, Check, ArrowLeftRight } from 'lucide-react';
 
 interface CurrencyConverterModalProps {
   trip?: Trip | null;
@@ -216,10 +217,12 @@ export const CurrencyConverterModal: React.FC<CurrencyConverterModalProps> = ({
                 marginBottom: '2px',
                 padding: '8px 12px',
                 borderRadius: '50%',
-                fontWeight: 'bold'
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
-              ⇄
+              <ArrowLeftRight size={15} strokeWidth={1.75} />
             </button>
 
             {/* To Currency (Home) */}
@@ -387,9 +390,10 @@ export const CurrencyConverterModal: React.FC<CurrencyConverterModalProps> = ({
                 className="btn-ghost btn-sm"
                 onClick={handleFetchLiveRates}
                 disabled={isFetchingRates}
-                style={{ fontSize: '11px', padding: '3px 8px' }}
+                style={{ fontSize: '11px', padding: '3px 8px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
-                {isFetchingRates ? 'Fetching…' : '🔄 Refresh Live Rate'}
+                <RefreshCw size={12} strokeWidth={1.75} className={isFetchingRates ? 'animate-spin' : undefined} />
+                <span>{isFetchingRates ? 'Fetching…' : 'Refresh Live Rate'}</span>
               </button>
             </div>
           </div>
@@ -430,8 +434,10 @@ export const CurrencyConverterModal: React.FC<CurrencyConverterModalProps> = ({
                   });
                   onClose();
                 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                ✓ Apply to Item ({formatCurrencyAmount(convertedAmount, toInfo.code)})
+                <Check size={14} strokeWidth={1.75} />
+                <span>Apply to Item ({formatCurrencyAmount(convertedAmount, toInfo.code)})</span>
               </button>
             </div>
           )}
@@ -539,10 +545,15 @@ export const CurrencyConverterModal: React.FC<CurrencyConverterModalProps> = ({
               borderRadius: '4px',
               fontSize: '12px',
               textAlign: 'center',
-              fontWeight: 600
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px'
             }}
           >
-            ✓ {savedSuccessMsg}
+            <Check size={14} strokeWidth={1.75} />
+            <span>{savedSuccessMsg}</span>
           </div>
         )}
       </div>

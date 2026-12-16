@@ -53,7 +53,7 @@
     font-size: 11px;
   }
 
-  #travel-ledger-root .hdr-btn:has(.ico-ochre),
+  #travel-ledger-root .hdr-btn.hdr-currency,
   #travel-ledger-root .hdr-btn.version,
   #travel-ledger-root .hdr-btn.settings {
     display: none;

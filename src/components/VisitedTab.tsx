@@ -12,6 +12,7 @@ import {
 } from '../utils/helpers';
 import { resolveExpenseCategory } from '../utils/storage';
 import { SHEET_TO_CAT } from '../types';
+import { Check, X } from 'lucide-react';
 
 interface VisitedTabProps {
   onRenameSheet?: (from: string, to: string) => string | null;
@@ -154,7 +155,9 @@ export const VisitedTab: React.FC<VisitedTabProps> = ({
 
       {visited.length === 0 ? (
         <div className="empty-state">
-          Nothing marked as visited yet. In the Plan tab, click the ✓ button on an item to add it here.
+          Nothing marked as visited yet. In the Plan tab, click the{' '}
+          <Check size={12} strokeWidth={2} style={{ display: 'inline', verticalAlign: '-2px' }} aria-label="visited checkmark" />{' '}
+          button on an item to add it here.
         </div>
       ) : (
         sheets.map(s => {
@@ -314,7 +317,7 @@ export const VisitedTab: React.FC<VisitedTabProps> = ({
                               title="Remove from Visited"
                               aria-label="Remove from Visited"
                             >
-                              ✕
+                              <X size={13} strokeWidth={1.75} />
                             </button>
                           </td>
                         </tr>

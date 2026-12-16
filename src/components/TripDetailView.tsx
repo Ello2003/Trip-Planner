@@ -2,12 +2,21 @@ import React, { useEffect } from 'react';
 import { loadTripUi, saveTripUi } from '../utils/uiPrefs';
 import { Trip, Category, Sheet, Settings, PlanItem, ResearchItem, TravellerProfile } from '../types';
 import {
-  fmt,
   budgetCountedTotal,
   tripDuration,
   countryFlagForTrip,
-  daysUntil
+  daysUntil,
+  formatUserDate
 } from '../utils/helpers';
+import {
+  Archive,
+  ArrowLeft,
+  Coins,
+  Columns,
+  List,
+  Map as MapIcon,
+  Settings as SettingsIcon
+} from 'lucide-react';
 import { BudgetTab } from './BudgetTab';
 import { TripChartsTab } from './TripChartsTab';
 import { PlanTab } from './PlanTab';
@@ -20,6 +29,9 @@ import { NotesTab } from './NotesTab';
 import { MobileBottomTabs } from './MobileBottomTabs';
 import { TripMap } from './TripMap';
 import { ensureActualExpense } from '../utils/storage';
+import { formatCurrencyAmount } from '../utils/currency';
+import { getTripBudgetBreakdown } from '../utils/budget';
+import { resolveTripSettings } from '../utils/settingsRegistry';
 import type { DashNavTab } from '../utils/uiPrefs';
 
 interface TripDetailViewProps {
@@ -129,10 +141,19 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
     );
   };
 
-  const budgetSpent = budgetCountedTotal(trip);
-  const budget = Math.max(0, Number(trip.budget) || 0);
-  const diff = budget - budgetSpent;
-  const perPerson = trip.travelers > 1 ? budgetSpent / trip.travelers : null;
+  const effSettings = React.useMemo(() => resolveTripSettings(settings, trip), [settings, trip]);
+  const budgetBreakdown = React.useMemo(
+    () => getTripBudgetBreakdown(trip, settings),
+    [trip, settings]
+  );
+  const tripCurrency = budgetBreakdown.currency;
+  const hasTripOverrides = Boolean(
+    trip.settingsOverride && Object.values(trip.settingsOverride).some(v => v !== undefined)
+  );
+
+  const budgetSpent = budgetBreakdown.actualSpend;
+  const diff = budgetBreakdown.remaining ?? 0;
+  const perPerson = budgetBreakdown.spentPerPerson;
 
   const flag = countryFlagForTrip(trip);
   const flagTitle = trip.countryGuessed
@@ -141,7 +162,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
 
   let dateSub = `${trip.year} · ${trip.status}`;
   if (trip.startDate) {
-    dateSub += ` · ${trip.startDate}${trip.endDate ? ' → ' + trip.endDate : ''}`;
+    dateSub += ` · ${formatUserDate(trip.startDate, effSettings)}${trip.endDate ? ' → ' + formatUserDate(trip.endDate, effSettings) : ''}`;
   }
   const detailDays = tripDuration(trip);
   if (detailDays) {
@@ -157,7 +178,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
     : '';
 
   const KNOWN_TABS = new Set(['budget', 'charts', 'plan', 'research', 'notes', 'posttrip', 'packing', 'attire', 'hauls']);
-  const disabledTabsSet = new Set(settings.disabledTabs || ['attire', 'hauls']);
+  const disabledTabsSet = new Set(effSettings.disabledTabs || ['attire', 'hauls']);
   // Only real modules, enabled, unique — drops orphans / duplicates left in saved order
   const visibleTabs = Array.from(
     new Set((settings.tripTabOrder || []).filter(k => KNOWN_TABS.has(k) && !disabledTabsSet.has(k)))
@@ -223,8 +244,9 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
 
   return (
     <main>
-      <button className="btn-ghost back-btn" onClick={onBackToDashboard}>
-        ← All Trips
+      <button className="btn-ghost back-btn" onClick={onBackToDashboard} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+        <ArrowLeft size={14} strokeWidth={1.75} />
+        <span>All Trips</span>
       </button>
 
       {(trip.status === 'archived' || trip.isArchived) && (
@@ -243,7 +265,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '18px' }}>📦</span>
+            <Archive size={16} strokeWidth={1.75} style={{ flexShrink: 0 }} />
             <span>
               <strong>Archived Trip:</strong> This trip is currently hidden from the main dashboard.
             </span>
@@ -286,46 +308,73 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                   background: 'var(--paper-edge)',
                   color: 'var(--ink-soft)',
                   verticalAlign: 'middle',
-                  fontWeight: 500
+                  fontWeight: 500,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px'
                 }}
               >
-                📦 Archived
+                <Archive size={11} strokeWidth={1.75} />
+                <span>Archived</span>
               </span>
             )}
           </div>
-          <div className="detail-sub">{dateSub}</div>
+          <div className="detail-sub">
+            {dateSub}
+            {hasTripOverrides && (
+              <span style={{ marginLeft: '10px', fontFamily: 'var(--font-mono)', fontSize: '11px', opacity: 0.85 }}>
+                · Custom Trip Overrides Active
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="detail-figs">
           <div className="detail-fig">
             <div className="label">Budget</div>
-            <div className="value">{fmt(budget)}</div>
+            <div className="value tabular-nums">
+              {budgetBreakdown.hasExplicitBudget
+                ? formatCurrencyAmount(budgetBreakdown.budgetAmount, tripCurrency, effSettings)
+                : 'Not set'}
+            </div>
           </div>
           <div className="detail-fig">
-            <div className="label">Spent</div>
-            <div className="value">{fmt(budgetSpent)}</div>
+            <div className="label">Confirmed Spend</div>
+            <div className="value tabular-nums">{formatCurrencyAmount(budgetSpent, tripCurrency, effSettings)}</div>
           </div>
           <div className="detail-fig">
-            <div className="label">Variance</div>
+            <div className="label">{budgetBreakdown.isOverBudget ? 'Over Budget' : 'Remaining'}</div>
             <div
-              className="value"
-              style={{ color: diff < 0 ? '#e0897c' : '#8fd6c3' }}
+              className="value tabular-nums"
+              style={{
+                color: !budgetBreakdown.hasExplicitBudget
+                  ? 'inherit'
+                  : budgetBreakdown.isOverBudget
+                  ? '#e0897c'
+                  : '#8fd6c3'
+              }}
             >
-              {diff < 0 ? '-' : ''}
-              {fmt(Math.abs(diff))}
+              {budgetBreakdown.hasExplicitBudget ? (
+                <>
+                  {budgetBreakdown.isOverBudget ? '-' : ''}
+                  {formatCurrencyAmount(Math.abs(diff), tripCurrency, effSettings)}
+                </>
+              ) : (
+                '—'
+              )}
             </div>
           </div>
           {perPerson != null && (
             <div className="detail-fig">
-              <div className="label">Per Person ({trip.travelers})</div>
-              <div className="value">{fmt(perPerson)}</div>
+              <div className="label">Spent / Person ({trip.travelers})</div>
+              <div className="value tabular-nums">{formatCurrencyAmount(perPerson, tripCurrency, effSettings)}</div>
             </div>
           )}
         </div>
       </div>
 
       <div className="toolbar">
-        {settings.showItineraryMap !== false && (
+        {effSettings.showItineraryMap !== false && (
           <button
             className={`btn-ghost ${showMapBanner ? 'active' : ''}`}
             onClick={() => {
@@ -333,19 +382,22 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
               setShowMapBanner(next);
               saveTripUi(trip.id, { showMapBanner: next });
             }}
-            style={{ borderColor: showMapBanner ? 'var(--brass)' : undefined }}
+            style={{ borderColor: showMapBanner ? 'var(--brass)' : undefined, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            🗺️ {showMapBanner ? 'Hide Map Banner' : 'Itinerary Map'}
+            <MapIcon size={14} strokeWidth={1.75} />
+            <span>{showMapBanner ? 'Hide Map Banner' : 'Itinerary Map'}</span>
           </button>
         )}
-        {settings.enableCurrencyConverter !== false && onOpenCurrencyConverter && (
+        {effSettings.enableCurrencyConverter !== false && onOpenCurrencyConverter && (
           <button
             type="button"
             className="btn-ghost"
             onClick={onOpenCurrencyConverter}
             title="Open Currency Converter"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            💱 Currency
+            <Coins size={14} strokeWidth={1.75} />
+            <span>Currency</span>
           </button>
         )}
         <button
@@ -368,8 +420,10 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
             );
           }}
           title={trip.status === 'archived' ? 'Restore to active trips' : 'Archive and hide from main dashboard'}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          📦 {trip.status === 'archived' || trip.isArchived ? 'Unarchive Trip' : 'Archive Trip'}
+          <Archive size={14} strokeWidth={1.75} />
+          <span>{trip.status === 'archived' || trip.isArchived ? 'Unarchive Trip' : 'Archive Trip'}</span>
         </button>
         <button className="btn-ghost" onClick={onEditTrip}>
           Edit Trip Details
@@ -441,7 +495,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           trip={trip}
           sheets={sheets}
           categories={categories}
-          settings={settings}
+          settings={effSettings}
           onOpenMapSettings={onOpenMapSettings}
           onUpdateTrip={onUpdateTrip}
           onToggleVisited={handleToggleVisited}
@@ -463,10 +517,11 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
             marginLeft: 'auto',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '4px'
+            gap: '5px'
           }}
         >
-          ⚙️ Tabs
+          <SettingsIcon size={13} strokeWidth={1.75} />
+          <span>Tabs</span>
         </button>
       </div>
 
@@ -480,15 +535,17 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
         <BudgetTab
           trip={trip}
           categories={categories}
+          settings={settings}
           onUpdateTrip={onUpdateTrip}
           onOpenAddExpenseModal={onOpenAddExpenseModal}
           onOpenAddEstimateModal={onOpenAddEstimateModal}
           onOpenCurrencyConverter={onOpenCurrencyConverter}
+          onEditTrip={onEditTrip}
         />
       )}
 
       {activeTripTab === 'charts' && (
-        <TripChartsTab trip={trip} categories={categories} />
+        <TripChartsTab trip={trip} categories={categories} settings={settings} />
       )}
 
       {activeTripTab === 'plan' && (
@@ -520,10 +577,14 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                     fontSize: '11px',
                     padding: '3px 8px',
                     background: planViewMode === 'both' ? 'var(--brass)' : 'transparent',
-                    color: planViewMode === 'both' ? '#fff' : 'inherit'
+                    color: planViewMode === 'both' ? '#fff' : 'inherit',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
                   }}
                 >
-                  🔀 Map & Timeline
+                  <Columns size={12} strokeWidth={1.75} />
+                  <span>Map &amp; Timeline</span>
                 </button>
                 <button
                   type="button"
@@ -533,10 +594,14 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                     fontSize: '11px',
                     padding: '3px 8px',
                     background: planViewMode === 'timeline' ? 'var(--brass)' : 'transparent',
-                    color: planViewMode === 'timeline' ? '#fff' : 'inherit'
+                    color: planViewMode === 'timeline' ? '#fff' : 'inherit',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
                   }}
                 >
-                  📋 Timeline Only
+                  <List size={12} strokeWidth={1.75} />
+                  <span>Timeline Only</span>
                 </button>
                 <button
                   type="button"
@@ -546,10 +611,14 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
                     fontSize: '11px',
                     padding: '3px 8px',
                     background: planViewMode === 'map' ? 'var(--brass)' : 'transparent',
-                    color: planViewMode === 'map' ? '#fff' : 'inherit'
+                    color: planViewMode === 'map' ? '#fff' : 'inherit',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
                   }}
                 >
-                  🗺️ Map Only
+                  <MapIcon size={12} strokeWidth={1.75} />
+                  <span>Map Only</span>
                 </button>
               </div>
             </div>
@@ -559,9 +628,10 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
               className="btn-ghost btn-sm"
               onClick={onOpenMapSettings}
               title="Configure Google Maps API Key"
-              style={{ fontSize: '11px', padding: '3px 8px', fontFamily: 'var(--font-mono)' }}
+              style={{ fontSize: '11px', padding: '3px 8px', fontFamily: 'var(--font-mono)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
             >
-              ⚙️ Maps Key
+              <SettingsIcon size={12} strokeWidth={1.75} />
+              <span>Maps Key</span>
             </button>
           </div>
 
@@ -570,7 +640,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
               trip={trip}
               sheets={sheets}
               categories={categories}
-              settings={settings}
+              settings={effSettings}
               onOpenMapSettings={onOpenMapSettings}
               onUpdateTrip={onUpdateTrip}
               onToggleVisited={handleToggleVisited}
@@ -611,7 +681,7 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
           trip={trip}
           sheets={sheets}
           categories={categories}
-          settings={settings}
+          settings={effSettings}
           onRenameSheet={onRenameSheet}
           onRecolorSheet={onRecolorSheet}
           onReorderSheets={onReorderSheets}
@@ -637,12 +707,13 @@ export const TripDetailView: React.FC<TripDetailViewProps> = ({
       )}
 
       {activeTripTab === 'notes' && (
-        <NotesTab trip={trip} onUpdateTrip={onUpdateTrip} onShowToast={onShowToast} />
+        <NotesTab trip={trip} settings={effSettings} onUpdateTrip={onUpdateTrip} onShowToast={onShowToast} />
       )}
 
       {activeTripTab === 'packing' && (
         <PackingTab
           trip={trip}
+          settings={effSettings}
           onUpdateTrip={onUpdateTrip}
           onOpenAddPackingModal={onOpenAddPackingModal}
           onShowToast={onShowToast}

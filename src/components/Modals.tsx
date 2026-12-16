@@ -28,7 +28,29 @@ import {
   GithubTestResult
 } from '../utils/githubSync';
 import { getDefaultExchangeRate, getCurrencyInfo, formatCurrencyAmount } from '../utils/currency';
+import {
+  AlertTriangle,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Cloud,
+  Coins,
+  CreditCard,
+  FlaskConical,
+  MapPin,
+  Plane,
+  RotateCcw,
+  Search,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Trash2,
+  X
+} from 'lucide-react';
+import { formatBudgetInputValue, parseBudgetInput, resolveTripCurrency } from '../utils/budget';
 import { searchPlaceOrAddress, ResolvedPlace, getGoogleMapsApiKey } from '../utils/mapsHelper';
+import { SettingsCentreModal } from './SettingsCentreModal';
 
 // Base Modal Wrapper
 export const ModalWrapper: React.FC<{
@@ -61,22 +83,42 @@ export const ModalWrapper: React.FC<{
 // 1. TripModal
 export const TripModal: React.FC<{
   existing?: Trip | null;
+  settings?: Settings;
   onClose: () => void;
   onSave: (tripData: Partial<Trip>) => void;
-}> = ({ existing, onClose, onSave }) => {
+}> = ({ existing, settings, onClose, onSave }) => {
   const [name, setName] = useState(existing?.name || '');
   const [country, setCountry] = useState(existing?.country || '');
   const [startDate, setStartDate] = useState(existing?.startDate || '');
   const [endDate, setEndDate] = useState(existing?.endDate || '');
   const [year, setYear] = useState(existing?.year || new Date().getFullYear());
-  const [travelers, setTravelers] = useState(existing?.travelers || 2);
-  const [budget, setBudget] = useState(existing ? String(existing.budget) : '');
+  const [travelers, setTravelers] = useState(
+    existing?.travelers ?? (settings?.defaultTripTravelers || 2)
+  );
+  const [budget, setBudget] = useState(() => formatBudgetInputValue(existing));
+  const [budgetError, setBudgetError] = useState<string | null>(null);
   const [status, setStatus] = useState<Trip['status']>(
-    existing?.status || 'upcoming'
+    existing?.status || settings?.defaultTripStatus || 'upcoming'
   );
 
-  const [homeCurrency, setHomeCurrency] = useState(existing?.homeCurrency || 'GBP');
+  const [homeCurrency, setHomeCurrency] = useState(
+    existing?.homeCurrency || settings?.homeCurrency || 'GBP'
+  );
   const [defaultExpenseCurrency, setDefaultExpenseCurrency] = useState(existing?.defaultExpenseCurrency || '');
+
+  useEffect(() => {
+    setName(existing?.name || '');
+    setCountry(existing?.country || '');
+    setStartDate(existing?.startDate || '');
+    setEndDate(existing?.endDate || '');
+    setYear(existing?.year || new Date().getFullYear());
+    setTravelers(existing?.travelers ?? (settings?.defaultTripTravelers || 2));
+    setBudget(formatBudgetInputValue(existing));
+    setBudgetError(null);
+    setStatus(existing?.status || settings?.defaultTripStatus || 'upcoming');
+    setHomeCurrency(existing?.homeCurrency || settings?.homeCurrency || 'GBP');
+    setDefaultExpenseCurrency(existing?.defaultExpenseCurrency || '');
+  }, [existing?.id, existing?.budget, existing?.homeCurrency, existing?.travelers]);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -93,17 +135,25 @@ export const TripModal: React.FC<{
     }
   };
 
+  const parsedBudgetPreview = parseBudgetInput(budget, { allowEmpty: false });
+  const safeTravelersCount = Math.max(1, Number(travelers) || 1);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const parsedBudget = parseBudgetInput(budget, { allowEmpty: false });
+    if (!parsedBudget.valid || parsedBudget.value == null) {
+      setBudgetError(parsedBudget.error || 'Enter a valid trip budget.');
+      return;
+    }
     onSave({
       name: singleLine(name),
       country: singleLine(country),
       countryGuessed: false,
       year: Number(year) || new Date().getFullYear(),
-      budget: Math.max(0, Number(budget) || 0),
+      budget: parsedBudget.value,
       status,
-      travelers: Math.max(1, Number(travelers) || 1),
+      travelers: safeTravelersCount,
       startDate: startDate || null,
       endDate: endDate || null,
       homeCurrency,
@@ -209,14 +259,28 @@ export const TripModal: React.FC<{
 
         <div className="field-row">
           <div className="field">
-            <label>Total Budget</label>
+            <label>Total Budget ({homeCurrency})</label>
             <input
               type="number"
+              min="0"
               step="any"
               placeholder="0.00"
               value={budget}
-              onChange={e => setBudget(e.target.value)}
+              onChange={e => {
+                setBudget(e.target.value);
+                if (budgetError) setBudgetError(null);
+              }}
             />
+            {budgetError && (
+              <div style={{ marginTop: '4px', fontSize: '11.5px', color: 'var(--red)', fontWeight: 600 }}>
+                {budgetError}
+              </div>
+            )}
+            {!budgetError && parsedBudgetPreview.valid && parsedBudgetPreview.value != null && safeTravelersCount > 1 && (
+              <div style={{ marginTop: '4px', fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
+                Per person ({safeTravelersCount}): {formatCurrencyAmount(parsedBudgetPreview.value / safeTravelersCount, homeCurrency, settings)}
+              </div>
+            )}
           </div>
           <div className="field">
             <label>Status</label>
@@ -227,7 +291,7 @@ export const TripModal: React.FC<{
               <option value="upcoming">Upcoming</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
-              <option value="archived">📦 Archived</option>
+              <option value="archived">Archived</option>
             </select>
           </div>
         </div>
@@ -250,6 +314,7 @@ export const TripModal: React.FC<{
 export const AddEstimateModal: React.FC<{
   trip?: Trip | null;
   categories: Category[];
+  settings?: Settings;
   onClose: () => void;
   onSave: (estimate: {
     description: string;
@@ -261,8 +326,8 @@ export const AddEstimateModal: React.FC<{
     exchangeRate?: number | null;
     homeCurrency?: string;
   }) => void;
-}> = ({ trip, categories, onClose, onSave }) => {
-  const homeCode = trip?.homeCurrency || 'GBP';
+}> = ({ trip, categories, settings, onClose, onSave }) => {
+  const homeCode = resolveTripCurrency(trip, settings);
   const defaultExpenseCode = trip?.defaultExpenseCurrency || (homeCode === 'GBP' ? 'EUR' : 'GBP');
 
   const [desc, setDesc] = useState('');
@@ -330,7 +395,10 @@ export const AddEstimateModal: React.FC<{
                 }}
                 style={{ width: 'auto' }}
               />
-              💱 Convert from Foreign Currency
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Coins size={14} strokeWidth={1.75} />
+                Convert from Foreign Currency
+              </span>
             </label>
             {useConversion && (
               <span style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
@@ -459,6 +527,7 @@ export const AddEstimateModal: React.FC<{
 export const ExpenseModal: React.FC<{
   trip?: Trip | null;
   categories: Category[];
+  settings?: Settings;
   onClose: () => void;
   onSave: (expense: {
     description: string;
@@ -471,8 +540,8 @@ export const ExpenseModal: React.FC<{
     homeCurrency?: string;
   }) => void;
   onAddNewCategory: (name: string, color: string) => void;
-}> = ({ trip, categories, onClose, onSave, onAddNewCategory }) => {
-  const homeCode = trip?.homeCurrency || 'GBP';
+}> = ({ trip, categories, settings, onClose, onSave, onAddNewCategory }) => {
+  const homeCode = resolveTripCurrency(trip, settings);
   const defaultExpenseCode = trip?.defaultExpenseCurrency || (homeCode === 'GBP' ? 'EUR' : 'GBP');
 
   const [desc, setDesc] = useState('');
@@ -588,7 +657,10 @@ export const ExpenseModal: React.FC<{
                 }}
                 style={{ width: 'auto' }}
               />
-              💱 Convert from Foreign Currency
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Coins size={14} strokeWidth={1.75} />
+                Convert from Foreign Currency
+              </span>
             </label>
             {useConversion && (
               <span style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
@@ -762,7 +834,7 @@ export const PlanItemModal: React.FC<{
       if (results.length > 0) {
         const best = results[0];
         setLocation(`${best.name ? best.name + ', ' : ''}${best.address} (${best.lat.toFixed(5)}, ${best.lng.toFixed(5)})`);
-        setLocationFeedback(`✅ Mapped: ${best.address}`);
+        setLocationFeedback(`Mapped: ${best.address}`);
       } else {
         setLocationFeedback('No exact location found. You can keep your custom entry.');
       }
@@ -778,7 +850,7 @@ export const PlanItemModal: React.FC<{
   const [notes, setNotes] = useState(existing?.notes || '');
   const [links, setLinks] = useState<LinkItem[]>(existing?.links || []);
 
-  const homeCode = trip?.homeCurrency || 'GBP';
+  const homeCode = resolveTripCurrency(trip, settings);
   const defaultExpenseCode = existing?.currency || trip?.defaultExpenseCurrency || (homeCode === 'GBP' ? 'EUR' : 'GBP');
 
   const [useConversion, setUseConversion] = useState(
@@ -950,17 +1022,19 @@ export const PlanItemModal: React.FC<{
             <button
               type="button"
               className="btn-ghost btn-sm"
-              style={{ whiteSpace: 'nowrap', padding: '0 12px' }}
+              style={{ whiteSpace: 'nowrap', padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               disabled={isLocating || (!location.trim() && !name.trim())}
               onClick={handleFindPlanLocation}
               title="Search address & coordinates for map display"
             >
-              {isLocating ? 'Locating…' : '📍 Find Address'}
+              <MapPin size={13} strokeWidth={1.75} />
+              <span>{isLocating ? 'Locating…' : 'Find Address'}</span>
             </button>
           </div>
           {locationFeedback && (
-            <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '4px' }}>
-              {locationFeedback}
+            <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+              {locationFeedback.startsWith('Mapped:') && <CheckCircle2 size={13} strokeWidth={1.75} />}
+              <span>{locationFeedback}</span>
             </div>
           )}
         </div>
@@ -989,8 +1063,9 @@ export const PlanItemModal: React.FC<{
                   className="exp-del link-remove"
                   onClick={() => handleRemoveLink(l.id)}
                   title="Remove link"
+                  aria-label="Remove link"
                 >
-                  ✕
+                  <X size={13} strokeWidth={1.75} />
                 </button>
               </div>
             ))
@@ -1020,7 +1095,10 @@ export const PlanItemModal: React.FC<{
                 }}
                 style={{ width: 'auto' }}
               />
-              💱 Convert from Foreign Currency
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Coins size={14} strokeWidth={1.75} />
+                Convert from Foreign Currency
+              </span>
             </label>
             {useConversion && (
               <span style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
@@ -1315,11 +1393,12 @@ export const ResearchItemModal: React.FC<{
             <button
               type="button"
               className="btn-primary btn-sm"
-              style={{ whiteSpace: 'nowrap', padding: '0 14px' }}
+              style={{ whiteSpace: 'nowrap', padding: '0 14px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               disabled={isSearching || !name.trim()}
               onClick={() => handleSearchPlaces(name)}
             >
-              {isSearching ? 'Searching…' : '🔍 Find Address'}
+              <Search size={13} strokeWidth={1.75} />
+              <span>{isSearching ? 'Searching…' : 'Find Address'}</span>
             </button>
           </div>
 
@@ -1357,8 +1436,9 @@ export const ResearchItemModal: React.FC<{
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--paper)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
-                  <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--ink)' }}>
-                    📍 {res.name}
+                  <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <MapPin size={13} strokeWidth={1.75} />
+                    <span>{res.name}</span>
                   </div>
                   <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '2px' }}>
                     {res.address}
@@ -1387,12 +1467,13 @@ export const ResearchItemModal: React.FC<{
             <button
               type="button"
               className="btn-ghost btn-sm"
-              style={{ whiteSpace: 'nowrap', padding: '0 12px' }}
+              style={{ whiteSpace: 'nowrap', padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               disabled={isSearching || !address.trim()}
               onClick={handleGeocodeAddress}
               title="Locate coordinates for this address"
             >
-              📍 Locate
+              <MapPin size={13} strokeWidth={1.75} />
+              <span>Locate</span>
             </button>
           </div>
         </div>
@@ -1413,8 +1494,9 @@ export const ResearchItemModal: React.FC<{
               color: '#1c2530'
             }}
           >
-            <span>
-              ✅ <strong>Mapped Coordinates:</strong> {lat.toFixed(5)}, {lng.toFixed(5)} — Will display marker on map
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <CheckCircle2 size={14} strokeWidth={1.75} />
+              <span><strong>Mapped Coordinates:</strong> {lat.toFixed(5)}, {lng.toFixed(5)} — Will display marker on map</span>
             </span>
             <button
               type="button"
@@ -1488,8 +1570,9 @@ export const ResearchItemModal: React.FC<{
                   className="exp-del link-remove"
                   onClick={() => handleRemoveLink(l.id)}
                   title="Remove link"
+                  aria-label="Remove link"
                 >
-                  ✕
+                  <X size={13} strokeWidth={1.75} />
                 </button>
               </div>
             ))
@@ -1528,12 +1611,18 @@ export const ResearchItemModal: React.FC<{
 // 6. PackingItemModal
 export const PackingItemModal: React.FC<{
   defaultCategory?: string;
+  settings?: Settings;
   onClose: () => void;
   onSave: (item: { name: string; category: string; qty: number }) => void;
-}> = ({ defaultCategory, onClose, onSave }) => {
+}> = ({ defaultCategory, settings, onClose, onSave }) => {
+  const categoryOptions = React.useMemo(() => {
+    const base = PACKING_CATEGORIES.map(c => c.key);
+    const custom = (settings?.packingCustomCategories || []).filter(c => c.trim() && !base.includes(c));
+    return [...base, ...custom];
+  }, [settings?.packingCustomCategories]);
   const [name, setName] = useState('');
-  const [category, setCategory] = useState(defaultCategory || PACKING_CATEGORIES[0].key);
-  const [qty, setQty] = useState('1');
+  const [category, setCategory] = useState(defaultCategory || categoryOptions[0] || PACKING_CATEGORIES[0].key);
+  const [qty, setQty] = useState(String(Math.max(1, Number(settings?.packingDefaultQuantity) || 1)));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1563,9 +1652,9 @@ export const PackingItemModal: React.FC<{
           <div className="field">
             <label>Category</label>
             <select value={category} onChange={e => setCategory(e.target.value)}>
-              {PACKING_CATEGORIES.map(c => (
-                <option key={c.key} value={c.key}>
-                  {c.key}
+              {categoryOptions.map(cat => (
+                <option key={cat} value={cat}>
+                  {cat}
                 </option>
               ))}
             </select>
@@ -1825,8 +1914,9 @@ export const ManageSheetsModal: React.FC<{
                 disabled={i === 0}
                 onClick={() => handleMove(i, -1)}
                 title="Move up"
+                aria-label="Move up"
               >
-                ▲
+                <ChevronUp size={13} strokeWidth={1.75} />
               </button>
               <button
                 type="button"
@@ -1834,8 +1924,9 @@ export const ManageSheetsModal: React.FC<{
                 disabled={i === sheetList.length - 1}
                 onClick={() => handleMove(i, 1)}
                 title="Move down"
+                aria-label="Move down"
               >
-                ▼
+                <ChevronDown size={13} strokeWidth={1.75} />
               </button>
             </div>
             <input
@@ -2035,8 +2126,9 @@ export const ReorderTabsModal: React.FC<{
                   disabled={i === 0}
                   onClick={() => handleMove(i, -1)}
                   title="Move up"
+                  aria-label="Move up"
                 >
-                  ▲
+                  <ChevronUp size={13} strokeWidth={1.75} />
                 </button>
                 <button
                   type="button"
@@ -2044,8 +2136,9 @@ export const ReorderTabsModal: React.FC<{
                   disabled={i === order.length - 1}
                   onClick={() => handleMove(i, 1)}
                   title="Move down"
+                  aria-label="Move down"
                 >
-                  ▼
+                  <ChevronDown size={13} strokeWidth={1.75} />
                 </button>
               </div>
 
@@ -2195,12 +2288,12 @@ export const ActivityLogModal: React.FC<{
   });
 
   const getActionBadge = (action: string) => {
-    if (action.startsWith('trip-')) return { label: 'Trip', color: '#1c2530', bg: '#f4efe2', icon: '✈️' };
-    if (action.startsWith('expense-')) return { label: 'Expense', color: '#35695c', bg: '#e8f3ef', icon: '💳' };
-    if (action.startsWith('plan-') || action.startsWith('research-')) return { label: 'Itinerary', color: '#35597a', bg: '#edf2f7', icon: '📌' };
-    if (action.includes('sync') || action.includes('cloud') || action.includes('backup')) return { label: 'Cloud/Sync', color: '#b8874f', bg: '#fbf4ea', icon: '☁️' };
-    if (action.includes('trash') || action.includes('delete')) return { label: 'Deletion', color: '#a63a2e', bg: '#faebea', icon: '🗑️' };
-    return { label: 'System', color: '#5b6672', bg: '#f0f2f5', icon: '⚙️' };
+    if (action.startsWith('trip-')) return { label: 'Trip', color: '#1c2530', bg: '#f4efe2', Icon: Plane };
+    if (action.startsWith('expense-')) return { label: 'Expense', color: '#35695c', bg: '#e8f3ef', Icon: CreditCard };
+    if (action.startsWith('plan-') || action.startsWith('research-')) return { label: 'Itinerary', color: '#35597a', bg: '#edf2f7', Icon: MapPin };
+    if (action.includes('sync') || action.includes('cloud') || action.includes('backup')) return { label: 'Cloud/Sync', color: '#b8874f', bg: '#fbf4ea', Icon: Cloud };
+    if (action.includes('trash') || action.includes('delete')) return { label: 'Deletion', color: '#a63a2e', bg: '#faebea', Icon: Trash2 };
+    return { label: 'System', color: '#5b6672', bg: '#f0f2f5', Icon: SettingsIcon };
   };
 
   return (
@@ -2304,10 +2397,14 @@ export const ActivityLogModal: React.FC<{
                       color: badge.color,
                       border: `1px solid ${badge.color}30`,
                       whiteSpace: 'nowrap',
-                      flexShrink: 0
+                      flexShrink: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px'
                     }}
                   >
-                    {badge.icon} {badge.label}
+                    <badge.Icon size={11} strokeWidth={1.75} />
+                    <span>{badge.label}</span>
                   </span>
                   <span style={{ color: 'var(--ink)', fontWeight: 500 }}>
                     {item.detail}
@@ -2352,8 +2449,9 @@ export const BackupHistoryModal: React.FC<{
   return (
     <ModalWrapper title="Local Daily Snapshot Archive" wide onClose={onClose}>
       <div style={{ background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '6px', padding: '10px 14px', marginBottom: '14px' }}>
-        <p style={{ fontSize: '12px', color: 'var(--ink-soft)', margin: 0, lineHeight: 1.5 }}>
-          🛡️ A snapshot is captured automatically once each day upon making your first edit (rolling 14 days retained). Restoring replaces current trips with the historical snapshot while moving existing data safely to Trash.
+        <p style={{ fontSize: '12px', color: 'var(--ink-soft)', margin: 0, lineHeight: 1.5, display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+          <ShieldCheck size={15} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '2px' }} />
+          <span>A snapshot is captured automatically once each day upon making your first edit (rolling 14 days retained). Restoring replaces current trips with the historical snapshot while moving existing data safely to Trash.</span>
         </p>
       </div>
 
@@ -2388,8 +2486,9 @@ export const BackupHistoryModal: React.FC<{
               >
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontWeight: 700, fontFamily: 'var(--font-display)', fontSize: '14px', color: 'var(--ink)' }}>
-                      📅 {entry.dateKey}
+                    <span style={{ fontWeight: 700, fontFamily: 'var(--font-display)', fontSize: '14px', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <Calendar size={14} strokeWidth={1.75} />
+                      <span>{entry.dateKey}</span>
                     </span>
                     <span
                       style={{
@@ -2416,9 +2515,10 @@ export const BackupHistoryModal: React.FC<{
                   type="button"
                   className="btn-secondary btn-sm"
                   onClick={() => onRestoreHistory(entry)}
-                  style={{ fontWeight: 600, padding: '5px 12px', fontSize: '11px', whiteSpace: 'nowrap' }}
+                  style={{ fontWeight: 600, padding: '5px 12px', fontSize: '11px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
-                  ↺ Restore Snapshot
+                  <RotateCcw size={12} strokeWidth={1.75} />
+                  <span>Restore Snapshot</span>
                 </button>
               </div>
             );
@@ -2601,9 +2701,10 @@ export const GithubSyncModal: React.FC<{
           className="btn-secondary btn-sm"
           onClick={handleTestConnection}
           disabled={isTesting || !token.trim() || !owner.trim() || !repo.trim()}
-          style={{ fontSize: '11px', display: 'flex', alignItems: 'center', gap: '6px' }}
+          style={{ fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          {isTesting ? 'Testing connection…' : '🧪 Test GitHub Connection & Diagnostics'}
+          <FlaskConical size={13} strokeWidth={1.75} />
+          <span>{isTesting ? 'Testing connection…' : 'Test GitHub Connection & Diagnostics'}</span>
         </button>
 
         {testResult && (
@@ -2618,7 +2719,7 @@ export const GithubSyncModal: React.FC<{
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: testResult.ok ? 'var(--green)' : 'var(--red)', marginBottom: '6px' }}>
-              <span>{testResult.ok ? '✅' : '⚠️'}</span>
+              {testResult.ok ? <CheckCircle2 size={14} strokeWidth={1.75} /> : <AlertTriangle size={14} strokeWidth={1.75} />}
               <span>{testResult.ok ? 'GitHub Ready' : 'Configuration Issue'}</span>
             </div>
             <p style={{ margin: '0 0 8px', fontSize: '11.5px', color: 'var(--ink)' }}>
@@ -2627,7 +2728,7 @@ export const GithubSyncModal: React.FC<{
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {testResult.checks.map((chk, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
-                  <span>{chk.passed ? '✓' : '✗'}</span>
+                  {chk.passed ? <Check size={12} strokeWidth={1.75} style={{ marginTop: '2px', flexShrink: 0 }} /> : <X size={12} strokeWidth={1.75} style={{ marginTop: '2px', flexShrink: 0 }} />}
                   <span style={{ fontWeight: 600 }}>{chk.name}:</span>
                   <span style={{ color: chk.passed ? 'var(--ink)' : 'var(--red)' }}>{chk.note}</span>
                 </div>
@@ -2665,1015 +2766,8 @@ export const GithubSyncModal: React.FC<{
   );
 };
 
-// 13.5. SettingsModal (Feature Customisation & Global Preferences)
-// 13.5. SettingsModal (Feature Customisation & Global Preferences)
-export const SettingsModal: React.FC<{
-  settings: Settings;
-  onClose: () => void;
-  onSaveSettings: (settings: Settings) => void;
-  onOpenReorderTabs?: () => void;
-  onOpenGithubSync?: () => void;
-  onOpenBackupManager?: () => void;
-  onExportBackup?: () => void;
-  onImportBackup?: (file: File) => void;
-  onExportZipArchive?: () => void;
-  onRestoreZipArchive?: (file: File) => void;
-  onOpenTrash?: () => void;
-  onOpenActivityLog?: () => void;
-  onManageCategories?: () => void;
-  githubConfigured?: boolean;
-  onGithubPush?: () => void;
-  onGithubPull?: () => void;
-}> = ({
-  settings,
-  onClose,
-  onSaveSettings,
-  onOpenReorderTabs,
-  onOpenGithubSync,
-  onOpenBackupManager,
-  onExportBackup,
-  onImportBackup,
-  onExportZipArchive,
-  onRestoreZipArchive,
-  onOpenTrash,
-  onOpenActivityLog,
-  onManageCategories,
-  githubConfigured: gitReady,
-  onGithubPush,
-  onGithubPull
-}) => {
-  const [form, setForm] = useState<Settings>({ ...settings });
-  const importInputRef = useRef<HTMLInputElement>(null);
-  const zipInputRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState<'passes' | 'display' | 'planning' | 'intelligence' | 'currency' | 'cloud'>('passes');
-
-  const handleToggle = (key: keyof Settings) => {
-    setForm(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const handleSave = () => {
-    onSaveSettings(form);
-    onClose();
-  };
-
-  // ---- Data & Sync tab helpers ----
-  const sectionLabel = (text: string) => (
-    <div
-      style={{
-        fontFamily: 'var(--font-mono)',
-        fontSize: '10px',
-        letterSpacing: '1px',
-        textTransform: 'uppercase',
-        color: 'var(--ink-soft)',
-        margin: '6px 0 -4px'
-      }}
-    >
-      {text}
-    </div>
-  );
-
-  const actionRow = (icon: string, title: string, desc: React.ReactNode, actions: React.ReactNode) => (
-    <div
-      style={{
-        padding: '12px 14px',
-        background: 'var(--paper)',
-        border: '1px solid var(--paper-edge)',
-        borderRadius: '6px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '12px',
-        flexWrap: 'wrap'
-      }}
-    >
-      <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span>{icon}</span>
-          <span>{title}</span>
-        </div>
-        <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '2px', lineHeight: 1.45 }}>{desc}</div>
-      </div>
-      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>{actions}</div>
-    </div>
-  );
-
-  // Close Settings, then open another dialog
-  const goTo = (fn?: () => void) => () => {
-    onClose();
-    fn?.();
-  };
-
-  const renderToggleCard = (
-    title: string,
-    description: string,
-    checked: boolean,
-    onChange: () => void,
-    previewBadge?: string
-  ) => (
-    <div
-      onClick={onChange}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 14px',
-        background: checked ? 'var(--paper-warm)' : 'var(--paper)',
-        border: `1px solid ${checked ? 'var(--brass)' : 'var(--paper-edge)'}`,
-        borderRadius: '6px',
-        cursor: 'pointer',
-        transition: 'all 0.15s ease',
-        boxShadow: checked ? '0 1px 3px rgba(184, 135, 79, 0.12)' : 'none'
-      }}
-    >
-      <div style={{ flex: 1, paddingRight: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
-          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>{title}</span>
-          {previewBadge && (
-            <span
-              style={{
-                fontSize: '10px',
-                fontFamily: 'var(--font-mono)',
-                padding: '1px 6px',
-                borderRadius: '3px',
-                background: checked ? 'var(--brass-soft)' : 'var(--line)',
-                color: checked ? 'var(--brass-dark)' : 'var(--ink-soft)',
-                border: '1px solid var(--paper-edge)'
-              }}
-            >
-              {previewBadge}
-            </span>
-          )}
-        </div>
-        <p style={{ margin: 0, fontSize: '11.5px', color: 'var(--ink-soft)', lineHeight: 1.35 }}>
-          {description}
-        </p>
-      </div>
-
-      <div
-        style={{
-          width: '38px',
-          height: '22px',
-          borderRadius: '11px',
-          background: checked ? 'var(--brass)' : 'var(--line)',
-          position: 'relative',
-          transition: 'background 0.2s ease',
-          flexShrink: 0
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: '2px',
-            left: checked ? '18px' : '2px',
-            width: '18px',
-            height: '18px',
-            borderRadius: '50%',
-            background: '#ffffff',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-            transition: 'left 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
-          }}
-        />
-      </div>
-    </div>
-  );
-
-  return (
-    <ModalWrapper title="Trip Planner Settings & Preferences" wide onClose={onClose}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {/* Subtitle Banner */}
-        <div
-          style={{
-            padding: '10px 14px',
-            background: 'var(--paper-warm)',
-            border: '1px solid var(--brass-soft)',
-            borderRadius: '6px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px'
-          }}
-        >
-          <div>
-            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)' }}>
-              Precision Travel Ledger Customization
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>
-              Configure boarding ticket badges, map engines, default currency rates, and cloud vaults.
-            </div>
-          </div>
-          <span
-            style={{
-              fontSize: '11px',
-              fontFamily: 'var(--font-mono)',
-              padding: '2px 7px',
-              borderRadius: '4px',
-              background: 'var(--paper)',
-              border: '1px solid var(--paper-edge)',
-              color: 'var(--brass-dark)'
-            }}
-          >
-            Preferences
-          </span>
-        </div>
-
-        {/* Segmented Nav Tabs */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            borderBottom: '1px solid var(--line)',
-            gap: '4px',
-            paddingBottom: '2px'
-          }}
-        >
-          {[
-            { id: 'passes', label: '🎫 Boarding Passes', count: '4' },
-            { id: 'display', label: '🧭 Display & Maps', count: '4' },
-            { id: 'planning', label: '📅 Planning & Alerts', count: '7' },
-            { id: 'intelligence', label: '✨ Intelligence & Privacy', count: 'Rules' },
-            { id: 'currency', label: '💱 Currency & Finance', count: 'Rates' },
-            { id: 'cloud', label: '🗄️ Data & Sync', count: '7' }
-          ].map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                background: activeTab === tab.id ? 'var(--paper)' : 'transparent',
-                border: '1px solid',
-                borderColor: activeTab === tab.id ? 'var(--paper-edge) var(--paper-edge) var(--paper)' : 'transparent',
-                borderTop: activeTab === tab.id ? '2px solid var(--brass)' : '2px solid transparent',
-                borderRadius: '6px 6px 0 0',
-                padding: '8px 12px',
-                fontSize: '12px',
-                fontWeight: activeTab === tab.id ? 600 : 500,
-                color: activeTab === tab.id ? 'var(--ink)' : 'var(--ink-soft)',
-                cursor: 'pointer',
-                marginBottom: '-1px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                transition: 'all 0.15s'
-              }}
-            >
-              <span>{tab.label}</span>
-              <span
-                style={{
-                  fontSize: '9.5px',
-                  fontFamily: 'var(--font-mono)',
-                  padding: '1px 5px',
-                  borderRadius: '3px',
-                  background: activeTab === tab.id ? 'var(--brass-soft)' : 'var(--line)',
-                  color: activeTab === tab.id ? 'var(--brass-dark)' : 'var(--ink-soft)'
-                }}
-              >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Tab Content Body */}
-        <div style={{ maxHeight: '55vh', overflowY: 'auto', paddingRight: '4px' }}>
-          {activeTab === 'passes' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginBottom: '4px' }}>
-                Select which badge chips and indicators appear on your dashboard boarding pass tickets:
-              </div>
-
-              {renderToggleCard(
-                'Lounge & Specialty Haul Badges',
-                'Show lounge review count and shopping haul badges on the boarding pass header.',
-                !!form.showHaulBadges,
-                () => handleToggle('showHaulBadges'),
-                '✨ 2 hauls'
-              )}
-
-              {renderToggleCard(
-                'Wardrobe / Attire Badges',
-                'Display curated outfit count on the boarding pass card.',
-                !!form.showAttireBadges,
-                () => handleToggle('showAttireBadges'),
-                '👔 4 looks'
-              )}
-
-              {renderToggleCard(
-                'Luggage & Bags Badges',
-                'Display luggage weight and baggage counter badge.',
-                !!form.showLuggageBadges,
-                () => handleToggle('showLuggageBadges'),
-                '💼 2 bags'
-              )}
-
-              {renderToggleCard(
-                'Departure Countdown Chip',
-                'Display live countdown chip (e.g. "In 5d", "Tomorrow", "Ongoing").',
-                form.showCountdownBadge !== false,
-                () => handleToggle('showCountdownBadge'),
-                '⏳ In 5d'
-              )}
-            </div>
-          )}
-
-          {activeTab === 'display' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginBottom: '4px' }}>
-                Configure modules, dashboard layout, and interactive Google Maps views:
-              </div>
-
-              {renderToggleCard(
-                '"Up Next" Dashboard Strip',
-                'Display the upcoming activities ticker directly on the main dashboard for immediate itinerary context.',
-                form.showUpNextStrip !== false,
-                () => handleToggle('showUpNextStrip')
-              )}
-
-              {renderToggleCard(
-                'Show Archived Trips By Default',
-                'Always display archived trips on the dashboard without needing to toggle the archive view button.',
-                !!form.defaultShowArchived,
-                () => handleToggle('defaultShowArchived')
-              )}
-
-              {renderToggleCard(
-                'Interactive Itinerary Route Map',
-                'Display the Google Map route banner inside trip detail views with day filtering.',
-                form.showItineraryMap !== false,
-                () => handleToggle('showItineraryMap'),
-                'Google Maps'
-              )}
-
-              {renderToggleCard(
-                'Research Places Interactive Map',
-                'Enable map view alongside notes, sights, and recommendations in the Research tab.',
-                form.showResearchMap !== false,
-                () => handleToggle('showResearchMap'),
-                'Places API'
-              )}
-
-              {/* Map API Key Configuration Card */}
-              <div
-                style={{
-                  marginTop: '8px',
-                  padding: '14px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--paper-edge)',
-                  borderRadius: '6px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)' }}>
-                    🗺️ Google Maps API Key
-                  </span>
-                  {(() => {
-                    const hasCustom = !!(form.mapsApiKey && form.mapsApiKey.trim().length > 0);
-                    const hasAny = hasCustom || !!getGoogleMapsApiKey();
-                    return (
-                      <span
-                        style={{
-                          fontSize: '10px',
-                          fontFamily: 'var(--font-mono)',
-                          padding: '2px 6px',
-                          borderRadius: '3px',
-                          background: hasCustom ? 'var(--brass-soft)' : hasAny ? '#e6f4ea' : 'var(--paper-edge)',
-                          color: hasCustom ? 'var(--brass-dark)' : hasAny ? '#137333' : 'var(--ink-soft)',
-                          border: '1px solid var(--paper-edge)'
-                        }}
-                      >
-                        {hasCustom ? 'Custom Key Active' : hasAny ? 'Env Key Active' : 'Not Configured'}
-                      </span>
-                    );
-                  })()}
-                </div>
-                <div className="field" style={{ margin: 0 }}>
-                  <input
-                    type="text"
-                    placeholder="AIzaSy… (Enter custom key or leave empty to use VITE_GOOGLE_MAPS_API_KEY)"
-                    value={form.mapsApiKey || ''}
-                    onChange={e => setForm(prev => ({ ...prev, mapsApiKey: e.target.value }))}
-                    style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}
-                  />
-                  <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '4px', lineHeight: 1.45 }}>
-                    Optional: enables interactive Maps JavaScript API, Places API (New), and Geocoding. Restrict any browser key by HTTP referrer and permitted APIs in Google Cloud Console.
-                  </div>
-                </div>
-              </div>
-
-              {onOpenReorderTabs && (
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    background: 'var(--paper-warm)',
-                    border: '1px solid var(--brass-soft)',
-                    borderRadius: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)' }}>
-                      Reorder &amp; Enable/Disable Itinerary Tabs
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>
-                      Customize order of Budget, Charts, Plan, Attire, Lounges, Research, and Packing.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-ghost btn-sm"
-                    onClick={() => {
-                      onClose();
-                      onOpenReorderTabs();
-                    }}
-                  >
-                    Customize Tabs →
-                  </button>
-                </div>
-              )}
-
-              <div
-                style={{
-                  marginTop: '4px',
-                  padding: '14px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--paper-edge)',
-                  borderRadius: '6px'
-                }}
-              >
-                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
-                  Document Expiry Reminder Lead Times (Days)
-                </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginBottom: '10px' }}>
-                  Configure when Document Wallet and Travel Assistant flag upcoming passport/visa expiries. Always verify 3–6 month destination rules officially.
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div className="field" style={{ margin: 0 }}>
-                    <label>Primary Warning Window (days)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={730}
-                      value={form.documentExpiryReminderDays ?? 180}
-                      onChange={e => setForm(prev => ({ ...prev, documentExpiryReminderDays: Math.max(1, Number(e.target.value) || 180) }))}
-                    />
-                  </div>
-                  <div className="field" style={{ margin: 0 }}>
-                    <label>Urgent Warning Window (days)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={365}
-                      value={form.secondaryReminderDays ?? 30}
-                      onChange={e => setForm(prev => ({ ...prev, secondaryReminderDays: Math.max(1, Number(e.target.value) || 30) }))}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'planning' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginBottom: '2px' }}>
-                Configure Travel Calendar defaults, in-app reminders, packing guidance, readiness dimensions, and Travel Assistant safeguards:
-              </div>
-
-              <div
-                style={{
-                  padding: '14px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--paper-edge)',
-                  borderRadius: '6px',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                  gap: '12px'
-                }}
-              >
-                <div className="field" style={{ margin: 0 }}>
-                  <label>Default Travel Calendar View</label>
-                  <select
-                    value={form.defaultCalendarView || 'month'}
-                    onChange={e =>
-                      setForm(prev => ({
-                        ...prev,
-                        defaultCalendarView: e.target.value as Settings['defaultCalendarView']
-                      }))
-                    }
-                  >
-                    <option value="month">Monthly Calendar</option>
-                    <option value="week">Weekly Schedule</option>
-                    <option value="day">Daily Agenda</option>
-                    <option value="timeline">Chronological Timeline</option>
-                    <option value="upcoming">Upcoming Overview</option>
-                  </select>
-                </div>
-
-                <div className="field" style={{ margin: 0 }}>
-                  <label>Default Priority for New Tasks</label>
-                  <select
-                    value={form.defaultTaskPriority || 'medium'}
-                    onChange={e =>
-                      setForm(prev => ({
-                        ...prev,
-                        defaultTaskPriority: e.target.value as Settings['defaultTaskPriority']
-                      }))
-                    }
-                  >
-                    <option value="urgent">Urgent Priority</option>
-                    <option value="high">High Priority</option>
-                    <option value="medium">Medium Priority</option>
-                    <option value="low">Low Priority</option>
-                  </select>
-                </div>
-              </div>
-
-              {renderToggleCard(
-                'Enable In-App Travel Reminders',
-                'Evaluate relative reminder rules (check-in, departures, deadlines, document expiries) inside Trip Planner. In-app only — device push and background OS alerts are not active in local £0 mode.',
-                form.inAppRemindersEnabled !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    inAppRemindersEnabled: prev.inAppRemindersEnabled === false ? true : false
-                  })),
-                'In-App Only'
-              )}
-
-              {renderToggleCard(
-                'Contextual Packing Weather & Climate Guidance',
-                'Show destination/season packing notices alongside generated packing suggestions. Live weather feeds are not connected; review forecasts separately before departure.',
-                form.packingIncludeWeatherGuidance !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    packingIncludeWeatherGuidance: prev.packingIncludeWeatherGuidance === false ? true : false
-                  })),
-                'Advisory'
-              )}
-
-              {renderToggleCard(
-                'Display Optional Readiness Dimensions',
-                'Include optional checks (activities, luggage, packing, financial balance) alongside mandatory checks in Trip Readiness Centre.',
-                form.readinessShowOptionalDimensions !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    readinessShowOptionalDimensions: prev.readinessShowOptionalDimensions === false ? true : false
-                  })),
-                '12 Dimensions'
-              )}
-
-              {renderToggleCard(
-                'Require Confirmation Before Travel Assistant Actions',
-                'Always prompt for explicit confirmation before Travel Assistant creates tasks or applies suggested changes to saved records.',
-                form.assistantConfirmActions !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    assistantConfirmActions: prev.assistantConfirmActions === false ? true : false
-                  })),
-                'Safeguard'
-              )}
-
-              {renderToggleCard(
-                'Show Assistant Evidence & Missing-Data Breakdown',
-                'Display recorded facts, inferred guidance, missing data disclosures, and uncertainty notes in every Travel Assistant response.',
-                form.assistantShowEvidenceDetails !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    assistantShowEvidenceDetails: prev.assistantShowEvidenceDetails === false ? true : false
-                  })),
-                'Transparent'
-              )}
-
-              {sectionLabel('Atlas, Journal & Trip Archive')}
-
-              <div
-                style={{
-                  padding: '12px 14px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--paper-edge)',
-                  borderRadius: '6px'
-                }}
-              >
-                <div className="field" style={{ margin: 0 }}>
-                  <label>Default Status for New Journal Entries</label>
-                  <select
-                    value={form.journalDefaultStatus || 'published'}
-                    onChange={e =>
-                      setForm(prev => ({
-                        ...prev,
-                        journalDefaultStatus: e.target.value as 'draft' | 'published'
-                      }))
-                    }
-                  >
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                  </select>
-                </div>
-              </div>
-
-              {renderToggleCard(
-                'Show Researched Destinations in Travel Atlas',
-                'Include saved wishlist and researched destinations alongside visited, booked, and planned places in the Travel Atlas.',
-                form.atlasShowResearchedDestinations !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    atlasShowResearchedDestinations: prev.atlasShowResearchedDestinations === false ? true : false
-                  })),
-                'Atlas'
-              )}
-
-              {renderToggleCard(
-                'Show Atlas Incomplete-Data Disclosures',
-                'Surface notices whenever completed trips lack dates, countries, or coordinates so travel statistics remain transparent.',
-                form.atlasShowIncompleteDataNotices !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    atlasShowIncompleteDataNotices: prev.atlasShowIncompleteDataNotices === false ? true : false
-                  })),
-                'Honest Stats'
-              )}
-
-              {renderToggleCard(
-                'Include Cancelled Trips in Trip Archive',
-                'Display cancelled trips alongside completed and archived journeys in the Trip Archive workspace by default.',
-                form.archiveIncludeCancelled !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    archiveIncludeCancelled: prev.archiveIncludeCancelled === false ? true : false
-                  })),
-                'Archive'
-              )}
-            </div>
-          )}
-
-          {activeTab === 'currency' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginBottom: '2px' }}>
-                Define default base ledger currency and multi-currency exchange parameters:
-              </div>
-
-              {renderToggleCard(
-                'Multi-Currency Exchange Engine',
-                'Enable automatic live/fixed currency conversions and multi-currency expense inputs across foreign destinations.',
-                form.enableCurrencyConverter !== false,
-                () => handleToggle('enableCurrencyConverter'),
-                '25+ Currencies'
-              )}
-
-              <div
-                style={{
-                  padding: '14px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--paper-edge)',
-                  borderRadius: '6px'
-                }}
-              >
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
-                  Default Ledger Home Currency
-                </label>
-                <p style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: 0, marginBottom: '10px' }}>
-                  Used as the baseline currency for dashboard aggregates, charts, and budget breakdowns.
-                </p>
-                <select
-                  value={form.homeCurrency || 'GBP'}
-                  onChange={e => setForm(prev => ({ ...prev, homeCurrency: e.target.value }))}
-                  style={{ fontSize: '13px', padding: '8px 10px' }}
-                >
-                  {SUPPORTED_CURRENCIES.map(c => (
-                    <option key={c.code} value={c.code}>
-                      {c.flag} {c.code} — {c.name} ({c.symbol}) [Rate: {c.rateToGbp.toFixed(3)} to GBP]
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div
-                style={{
-                  padding: '14px',
-                  background: 'var(--paper)',
-                  border: '1px solid var(--paper-edge)',
-                  borderRadius: '6px'
-                }}
-              >
-                <div className="field" style={{ margin: 0 }}>
-                  <label>Budget Warning Threshold (%)</label>
-                  <input
-                    type="number"
-                    min={50}
-                    max={100}
-                    value={form.financeWarningThresholdPct ?? 85}
-                    onChange={e =>
-                      setForm(prev => ({
-                        ...prev,
-                        financeWarningThresholdPct: Math.max(50, Math.min(100, Number(e.target.value) || 85))
-                      }))
-                    }
-                  />
-                  <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '4px' }}>
-                    Travel Finance and Travel Assistant warn when a trip&apos;s actual + committed spend reaches this percentage of its budget.
-                  </div>
-                </div>
-              </div>
-
-              {renderToggleCard(
-                'Show Estimated Future Expenditure Card in Finance Summary',
-                'Display estimated future costs in a separate dashed card inside Travel Finance (never merged into confirmed actual expenditure).',
-                form.financeShowEstimatesInSummary !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    financeShowEstimatesInSummary: prev.financeShowEstimatesInSummary === false ? true : false
-                  })),
-                'Estimates Separate'
-              )}
-
-              {onManageCategories &&
-                actionRow(
-                  '🏷️',
-                  'Expense & Budget Categories',
-                  'Add, rename, or recolour the shared categories used across Trip Budgets, Travel Finance, and Reports.',
-                  <button type="button" className="btn-ghost btn-sm" onClick={goTo(onManageCategories)}>
-                    Manage Categories →
-                  </button>
-                )}
-            </div>
-          )}
-
-          {activeTab === 'intelligence' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {sectionLabel('Personalisation & Preference Learning')}
-              {renderToggleCard(
-                'Enable Personal Travel Intelligence',
-                'Match explicit Traveller Profile preferences against Discover & Research items, Travel Atlas destinations, and Command Centre insights.',
-                form.personalisationEnabled !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    personalisationEnabled: prev.personalisationEnabled === false ? true : false
-                  })),
-                'Local £0'
-              )}
-              {renderToggleCard(
-                'Show Unconfirmed Inferred Preferences',
-                'Display behavioural patterns observed from trips, flights, and research in Travel Profile for your explicit confirmation or dismissal. Inferred signals are never silently promoted.',
-                form.showInferredPreferences !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    showInferredPreferences: prev.showInferredPreferences === false ? true : false
-                  })),
-                'Review Only'
-              )}
-              {renderToggleCard(
-                'Show Command Centre Intelligence & Recommendations',
-                'Display deduplicated cross-workspace warnings, personalised recommendations, and rule-based task proposals on the Command Centre.',
-                form.showCommandCentreRecommendations !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    showCommandCentreRecommendations:
-                      prev.showCommandCentreRecommendations === false ? true : false
-                  })),
-                'Command Centre'
-              )}
-
-              {sectionLabel('Privacy & Sensitive Data Masking')}
-              {renderToggleCard(
-                'Mask Sensitive Wallet & Loyalty Numbers by Default',
-                'Hide passport, visa, ID, insurance policy, and loyalty numbers behind •••• masks until you click Reveal.',
-                form.maskSensitiveWalletInUI !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    maskSensitiveWalletInUI: prev.maskSensitiveWalletInUI === false ? true : false
-                  })),
-                'Protected'
-              )}
-              {renderToggleCard(
-                'Exclude Sensitive Identifiers from Global Search & AI Assistant',
-                'Guarantee passport/ID references and loyalty membership numbers are never matched in Cmd+K search or surfaced in Travel Assistant summaries.',
-                form.excludePrivateDataFromSearchAndAI !== false,
-                () =>
-                  setForm(prev => ({
-                    ...prev,
-                    excludePrivateDataFromSearchAndAI:
-                      prev.excludePrivateDataFromSearchAndAI === false ? true : false
-                  })),
-                'Strict Privacy'
-              )}
-
-              {sectionLabel('In-App Rule-Based Automation (Zero-Cost · Explicit Approval Only)')}
-              <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', lineHeight: 1.45 }}>
-                Rules below evaluate your saved records locally in-app and propose actionable tasks for your confirmation. No external push notifications, SMS, or emails are sent.
-              </div>
-              {(form.automationRules || []).map(rule => (
-                <div
-                  key={rule.id}
-                  onClick={() =>
-                    setForm(prev => ({
-                      ...prev,
-                      automationRules: (prev.automationRules || []).map(r =>
-                        r.id === rule.id ? { ...r, enabled: !r.enabled } : r
-                      )
-                    }))
-                  }
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 12px',
-                    background: rule.enabled ? 'var(--paper-warm)' : 'var(--paper)',
-                    border: `1px solid ${rule.enabled ? 'var(--brass)' : 'var(--paper-edge)'}`,
-                    borderRadius: '6px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ paddingRight: '12px' }}>
-                    <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)' }}>{rule.label}</div>
-                    <div style={{ fontSize: '11px', color: 'var(--ink-soft)', marginTop: '2px' }}>{rule.description}</div>
-                  </div>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '10px',
-                      textTransform: 'uppercase',
-                      color: rule.enabled ? 'var(--navy)' : 'var(--ink-soft)'
-                    }}
-                  >
-                    {rule.enabled ? 'Active' : 'Paused'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'cloud' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {sectionLabel('Backup & restore')}
-              {actionRow(
-                '🗜️',
-                'Full ZIP Archive (Ledger + Wallet & Document Files)',
-                'Export or restore a complete ZIP archive containing all trips, reservations, flights, travellers, wallet docs, loyalty, and IndexedDB binary attachments.',
-                <>
-                  {onExportZipArchive && (
-                    <button type="button" className="btn-primary btn-sm" onClick={() => onExportZipArchive()}>
-                      Export ZIP
-                    </button>
-                  )}
-                  {onRestoreZipArchive && (
-                    <>
-                      <button type="button" className="btn-ghost btn-sm" onClick={() => zipInputRef.current?.click()}>
-                        Restore ZIP…
-                      </button>
-                      <input
-                        ref={zipInputRef}
-                        type="file"
-                        hidden
-                        accept=".zip,application/zip"
-                        onChange={e => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            onClose();
-                            onRestoreZipArchive(file);
-                          }
-                          e.target.value = '';
-                        }}
-                      />
-                    </>
-                  )}
-                </>
-              )}
-              {actionRow(
-                '📤',
-                'Export JSON ledger',
-                'Download all trips, reservations, flights, profiles, categories, and settings as a JSON file.',
-                <button type="button" className="btn-ghost btn-sm" onClick={() => onExportBackup?.()}>
-                  Export
-                </button>
-              )}
-              {actionRow(
-                '📥',
-                'Import JSON backup',
-                'Load a JSON backup. Your current trips are moved to Trash first, so nothing is lost.',
-                <>
-                  <button type="button" className="btn-ghost btn-sm" onClick={() => importInputRef.current?.click()}>
-                    Choose file…
-                  </button>
-                  <input
-                    ref={importInputRef}
-                    type="file"
-                    hidden
-                    accept="application/json"
-                    onChange={e => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        onClose();
-                        onImportBackup?.(file);
-                      }
-                      e.target.value = '';
-                    }}
-                  />
-                </>
-              )}
-              {actionRow(
-                '💾',
-                'Backup & Recovery Vault',
-                'Browse cloud and local snapshots, and restore everything or just one trip.',
-                <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenBackupManager)}>
-                  Open Vault →
-                </button>
-              )}
-
-              {sectionLabel('GitHub sync')}
-              {actionRow(
-                '🐙',
-                'GitHub repository',
-                <>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600, color: gitReady ? 'var(--green)' : 'var(--ink-soft)' }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: gitReady ? 'var(--green)' : 'var(--slate)' }} />
-                    {gitReady ? 'Connected' : 'Not configured'}
-                  </span>
-                  <br />
-                  {gitReady
-                    ? 'Push sends your ledger to the repo. Pull replaces local trips with the repo copy.'
-                    : 'Add a personal access token, repository and branch to enable push and pull.'}
-                </>,
-                <>
-                  <button
-                    type="button"
-                    className="btn-ghost btn-sm"
-                    disabled={!gitReady}
-                    onClick={() => onGithubPush?.()}
-                    title="Send your ledger to GitHub"
-                  >
-                    ⬆ Push
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-ghost btn-sm"
-                    disabled={!gitReady}
-                    onClick={() => onGithubPull?.()}
-                    title="Fetch the ledger from GitHub"
-                  >
-                    ⬇ Pull
-                  </button>
-                  <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenGithubSync)}>
-                    {gitReady ? 'Settings →' : 'Set up →'}
-                  </button>
-                </>
-              )}
-
-              {sectionLabel('History & recovery')}
-              {actionRow(
-                '🗑️',
-                'Trash',
-                'Restore trips and expenses you have deleted.',
-                <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenTrash)}>
-                  Open Trash →
-                </button>
-              )}
-              {actionRow(
-                '📜',
-                'Activity log',
-                'See what changed and when, across all trips.',
-                <button type="button" className="btn-ghost btn-sm" onClick={goTo(onOpenActivityLog)}>
-                  View log →
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Modal Actions */}
-        <div
-          className="modal-actions"
-          style={{
-            margin: 0,
-            paddingTop: '12px',
-            borderTop: '1px solid var(--line)',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            gap: '8px'
-          }}
-        >
-          <button type="button" className="btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" className="btn-primary" onClick={handleSave}>
-            Save Preferences
-          </button>
-        </div>
-      </div>
-    </ModalWrapper>
-  );
-};
+// 13.5. SettingsModal (Personalisation & Control Centre)
+export const SettingsModal = SettingsCentreModal;
 
 // 14. MapSettingsModal
 export const MapSettingsModal: React.FC<{

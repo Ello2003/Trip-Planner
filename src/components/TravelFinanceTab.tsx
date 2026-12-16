@@ -17,7 +17,8 @@ import type { AppState, Expense, Trip } from '../types';
 import { SUPPORTED_CURRENCIES } from '../types';
 import { buildFinanceIntelligence, type TripFinanceSummary } from '../utils/financeIntelligence';
 import { convertCurrency, formatCurrencyAmount } from '../utils/currency';
-import { uid } from '../utils/helpers';
+import { uid, formatUserDate } from '../utils/helpers';
+import { formatBudgetInputValue, getTripBudget, parseBudgetInput, resolveTripCurrency } from '../utils/budget';
 import { DashboardCharts } from './DashboardCharts';
 
 interface TravelFinanceTabProps {
@@ -67,16 +68,22 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
   const [expIsRefund, setExpIsRefund] = useState(false);
   const [expReservationId, setExpReservationId] = useState('');
 
-  const fmtBase = (n: number) => formatCurrencyAmount(n, report.baseCurrency);
+  const fmtBase = (n: number) => formatCurrencyAmount(n, report.baseCurrency, state.settings);
   const showEstimates = state.settings.financeShowEstimatesInSummary !== false;
+  const showConverterBtn = state.settings.enableCurrencyConverter !== false;
+  const showRateSource = state.settings.financeShowExchangeRateSource !== false;
+  const showCategoryBreakdown = state.settings.financeShowCostBreakdownByCategory !== false;
+
+  const [budgetEditError, setBudgetEditError] = useState<string | null>(null);
 
   const openBudgetEditor = (summary: TripFinanceSummary) => {
     const trip = state.trips.find(t => t.id === summary.tripId);
     if (!trip) return;
     setEditingBudgetTripId(trip.id);
-    setBudgetAmountInput(String(trip.budget || 0));
+    setBudgetAmountInput(formatBudgetInputValue(trip));
     setDailyTargetInput(trip.dailySpendTarget != null ? String(trip.dailySpendTarget) : '');
     setBudgetReasonInput('');
+    setBudgetEditError(null);
     const draft: Record<string, string> = {};
     (state.categories || []).forEach(c => {
       const val = trip.categoryBudgets?.[c.name];
@@ -91,7 +98,14 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
     const trip = state.trips.find(t => t.id === editingBudgetTripId);
     if (!trip) return;
 
-    const nextBudget = Math.max(0, Number(budgetAmountInput) || 0);
+    const parsed = parseBudgetInput(budgetAmountInput, { allowEmpty: false });
+    if (!parsed.valid || parsed.value == null) {
+      setBudgetEditError(parsed.error || 'Enter a valid budget amount.');
+      return;
+    }
+
+    const tripHome = resolveTripCurrency(trip, state.settings);
+    const nextBudget = parsed.value;
     const nextDaily = dailyTargetInput.trim() ? Math.max(0, Number(dailyTargetInput) || 0) : null;
     const nextCatBudgets: Record<string, number> = {};
     Object.entries(catBudgetDraft).forEach(([cat, raw]) => {
@@ -101,7 +115,7 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
       }
     });
 
-    const prevBudget = Number(trip.budget || 0);
+    const prevBudget = getTripBudget(trip) ?? 0;
     const nextHistory = [...(trip.budgetHistory || [])];
     if (nextBudget !== prevBudget || budgetReasonInput.trim()) {
       nextHistory.unshift({
@@ -124,10 +138,11 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
       },
       {
         action: 'trip-budget-updated',
-        detail: `Updated budget & targets for "${trip.name}" (${fmtBase(nextBudget)})`
+        detail: `Updated budget & targets for "${trip.name}" (${formatCurrencyAmount(nextBudget, tripHome, state.settings)})`
       }
     );
     setEditingBudgetTripId(null);
+    setBudgetEditError(null);
     onShowToast(`Saved budget targets for ${trip.name}`);
   };
 
@@ -270,10 +285,12 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className="btn-ghost btn-sm" onClick={onOpenCurrencyConverter}>
-            <Coins size={14} style={{ marginRight: '5px', verticalAlign: '-2px' }} />
-            Currency Converter
-          </button>
+          {showConverterBtn && (
+            <button type="button" className="btn-ghost btn-sm" onClick={onOpenCurrencyConverter}>
+              <Coins size={14} style={{ marginRight: '5px', verticalAlign: '-2px' }} />
+              Currency Converter
+            </button>
+          )}
           <button type="button" className="btn-ghost btn-sm" onClick={onManageCategories}>
             <Sliders size={14} style={{ marginRight: '5px', verticalAlign: '-2px' }} />
             Categories
@@ -355,22 +372,24 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
       </section>
 
       {/* Rate Disclosure */}
-      <div
-        style={{
-          background: 'var(--paper-warm)',
-          border: '1px solid var(--paper-edge)',
-          borderRadius: '8px',
-          padding: '10px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          fontSize: '12px',
-          color: 'var(--ink-soft)'
-        }}
-      >
-        <Info size={14} style={{ flexShrink: 0, color: 'var(--brass-dark)' }} />
-        <span>{report.rateDisclosure}</span>
-      </div>
+      {showRateSource && (
+        <div
+          style={{
+            background: 'var(--paper-warm)',
+            border: '1px solid var(--paper-edge)',
+            borderRadius: '8px',
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '12px',
+            color: 'var(--ink-soft)'
+          }}
+        >
+          <Info size={14} style={{ flexShrink: 0, color: 'var(--brass-dark)' }} />
+          <span>{report.rateDisclosure}</span>
+        </div>
+      )}
 
       {/* Finance Threshold Warnings */}
       {report.warnings.length > 0 && (
@@ -530,7 +549,14 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                   )}
 
                   {/* Inline Budget, Category Targets & History Editor */}
-                  {isEditing && tripObj && (
+                  {isEditing && tripObj && (() => {
+                    const tripHome = resolveTripCurrency(tripObj, state.settings);
+                    const parsedEditBudget = parseBudgetInput(budgetAmountInput, { allowEmpty: true });
+                    const baseConvertedPreview =
+                      tripHome !== report.baseCurrency && parsedEditBudget.valid && parsedEditBudget.value != null
+                        ? convertCurrency(parsedEditBudget.value, tripHome, report.baseCurrency).converted
+                        : null;
+                    return (
                     <form
                       onSubmit={handleSaveTripBudgets}
                       style={{
@@ -544,20 +570,29 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                     >
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                         <div className="field" style={{ margin: 0 }}>
-                          <label>Overall Trip Budget ({report.baseCurrency})</label>
+                          <label>Overall Trip Budget ({tripHome})</label>
                           <input
                             type="number"
-                            step="0.01"
+                            step="any"
                             min={0}
+                            placeholder="0.00"
                             value={budgetAmountInput}
-                            onChange={e => setBudgetAmountInput(e.target.value)}
+                            onChange={e => {
+                              setBudgetAmountInput(e.target.value);
+                              if (budgetEditError) setBudgetEditError(null);
+                            }}
                           />
+                          {baseConvertedPreview != null && (
+                            <div style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', marginTop: '3px' }}>
+                              ≈ {fmtBase(baseConvertedPreview)} in {report.baseCurrency}
+                            </div>
+                          )}
                         </div>
                         <div className="field" style={{ margin: 0 }}>
-                          <label>Daily Spend Target ({report.baseCurrency}/day)</label>
+                          <label>Daily Spend Target ({tripHome}/day)</label>
                           <input
                             type="number"
-                            step="0.01"
+                            step="any"
                             min={0}
                             value={dailyTargetInput}
                             onChange={e => setDailyTargetInput(e.target.value)}
@@ -575,9 +610,15 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                         </div>
                       </div>
 
+                      {budgetEditError && (
+                        <div style={{ fontSize: '12px', color: 'var(--red)', fontWeight: 600 }}>
+                          {budgetEditError}
+                        </div>
+                      )}
+
                       <div>
                         <div style={{ fontSize: '11.5px', fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)', marginBottom: '6px' }}>
-                          CATEGORY BUDGET TARGETS (OPTIONAL)
+                          CATEGORY BUDGET TARGETS ({tripHome} · OPTIONAL)
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))', gap: '8px' }}>
                           {(state.categories || []).map(cat => (
@@ -585,7 +626,7 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                               <label style={{ fontSize: '11.5px' }}>{cat.name}</label>
                               <input
                                 type="number"
-                                step="0.01"
+                                step="any"
                                 min={0}
                                 value={catBudgetDraft[cat.name] || ''}
                                 onChange={e => setCatBudgetDraft(prev => ({ ...prev, [cat.name]: e.target.value }))}
@@ -601,7 +642,7 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                           <strong>Recent budget history:</strong>{' '}
                           {tripObj.budgetHistory!.slice(0, 3).map(h => (
                             <span key={h.id} style={{ display: 'inline-block', marginRight: '12px' }}>
-                              {new Date(h.ts).toISOString().slice(0, 10)}: {fmtBase(h.previousBudget)} → {fmtBase(h.newBudget)}{h.note ? ` (${h.note})` : ''}
+                              {new Date(h.ts).toISOString().slice(0, 10)}: {formatCurrencyAmount(h.previousBudget, tripHome, state.settings)} → {formatCurrencyAmount(h.newBudget, tripHome, state.settings)}{h.note ? ` (${h.note})` : ''}
                             </span>
                           ))}
                         </div>
@@ -615,7 +656,8 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                         </button>
                       </div>
                     </form>
-                  )}
+                    );
+                  })()}
                 </article>
               );
             })
@@ -795,9 +837,9 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                         </div>
                         <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '2px' }}>
                           {trip.name} · {exp.category}
-                          {exp.date ? ` · ${exp.date}` : ''}
+                          {exp.date ? ` · ${formatUserDate(exp.date, state.settings)}` : ''}
                           {exp.currency && exp.originalCost != null && exp.currency !== report.baseCurrency
-                            ? ` · Original: ${formatCurrencyAmount(exp.originalCost, exp.currency)}${exp.exchangeRate ? ` @ ${exp.exchangeRate}` : ''}`
+                            ? ` · Original: ${formatCurrencyAmount(exp.originalCost, exp.currency, state.settings)}${exp.exchangeRate ? ` @ ${exp.exchangeRate}` : ''}`
                             : ''}
                           {exp.reservationId ? ' · Linked booking' : ''}
                         </div>
@@ -838,7 +880,7 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong style={{ fontSize: '14px', color: 'var(--ink)' }}>{row.currency}</strong>
                       <span style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', fontWeight: 600 }}>
-                        {formatCurrencyAmount(row.originalTotal, row.currency)} → {fmtBase(row.baseEquivalent)}
+                        {formatCurrencyAmount(row.originalTotal, row.currency, state.settings)} → {fmtBase(row.baseEquivalent)}
                       </span>
                     </div>
                     <div style={{ fontSize: '11.5px', color: 'var(--ink-soft)', marginTop: '3px' }}>
@@ -870,7 +912,7 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
                     <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: '12.5px', fontWeight: 600 }}>
                       <div>{fmtBase(item.amountBase)}</div>
                       {item.currency !== report.baseCurrency && (
-                        <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>{formatCurrencyAmount(item.originalAmount, item.currency)}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>{formatCurrencyAmount(item.originalAmount, item.currency, state.settings)}</div>
                       )}
                     </div>
                   </div>
@@ -912,20 +954,22 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
             </div>
 
             {/* By Category */}
-            <div style={{ background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '10px', padding: '16px' }}>
-              <div style={{ fontSize: '11.5px', fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)', marginBottom: '10px' }}>
-                BY CATEGORY (ACTUAL + COMMITTED)
-              </div>
-              {report.byCategory.slice(0, 8).map(row => (
-                <div key={row.category} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: row.color }} />
-                    {row.category}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-mono)' }}>{fmtBase(row.actual + row.committed)}</span>
+            {showCategoryBreakdown && (
+              <div style={{ background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '10px', padding: '16px' }}>
+                <div style={{ fontSize: '11.5px', fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)', marginBottom: '10px' }}>
+                  BY CATEGORY (ACTUAL + COMMITTED)
                 </div>
-              ))}
-            </div>
+                {report.byCategory.slice(0, 8).map(row => (
+                  <div key={row.category} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', padding: '6px 0', borderBottom: '1px solid var(--line)' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: row.color }} />
+                      {row.category}
+                    </span>
+                    <span style={{ fontFamily: 'var(--font-mono)' }}>{fmtBase(row.actual + row.committed)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* By Period */}
             <div style={{ background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '10px', padding: '16px' }}>
@@ -950,7 +994,7 @@ export const TravelFinanceTab: React.FC<TravelFinanceTabProps> = ({
             <div style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)', marginBottom: '12px' }}>
               INTERACTIVE BUDGET &amp; SPEND VISUALISATIONS
             </div>
-            <DashboardCharts trips={state.trips} categories={state.categories} />
+            <DashboardCharts trips={state.trips} categories={state.categories} settings={state.settings} />
           </div>
         </section>
       )}

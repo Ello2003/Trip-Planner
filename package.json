@@ -1,7 +1,7 @@
 {
   "name": "travel-ledger",
   "private": true,
-  "version": "1.32.0",
+  "version": "1.33.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
@@ -15,6 +15,9 @@
     "test:prompt6": "node --experimental-strip-types --test tests/prompt6AtlasFinanceJournalArchive.test.ts",
     "test:prompt7": "node --experimental-strip-types --test tests/prompt7PersonalIntelligence.test.ts",
     "test:prompt8": "node --experimental-strip-types --test tests/prompt8FinalAcceptance.test.ts",
+    "test:settings": "node --experimental-strip-types --test tests/settingsTransformation.test.ts",
+    "test:niggles": "node --experimental-strip-types --test tests/nigglesAndConsistency.test.ts",
+    "test:resilience": "node --experimental-strip-types --test tests/dataResilience.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

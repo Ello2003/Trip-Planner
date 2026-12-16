@@ -1,0 +1,24 @@
+/* Monochrome icon scheme. Currency/country flags unchanged. */
+#travel-ledger-root svg.lucide,
+#travel-ledger-root .m-icon svg,
+#travel-ledger-root .shell-icon svg,
+#travel-ledger-root .rail-nav-icon svg {
+  color: currentColor;
+  stroke: currentColor;
+  fill: none;
+}
+#travel-ledger-root .m-icon,
+#travel-ledger-root .shell-icon,
+#travel-ledger-root .icon-mono {
+  color: var(--ink-soft, #657286);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+#travel-ledger-root .m-tab.active .m-icon,
+#travel-ledger-root .shell-tab.active .shell-icon {
+  color: var(--brass-dark, #99733e);
+}
+#travel-ledger-root .shell-fab-circle svg { color: inherit; }
+#travel-ledger-root .mobile-bottom-tabs .m-tab .m-icon svg { display: block; }

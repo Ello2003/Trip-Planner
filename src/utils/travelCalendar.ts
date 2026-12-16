@@ -621,3 +621,30 @@ export function buildTravelCalendar(
 
   return { events, conflicts, datesWithEvents };
 }
+
+/**
+ * Resolves the initial anchor date for an in-trip calendar view:
+ * 1. The focused trip's explicit startDate when valid.
+ * 2. The earliest scheduled calendar event belonging to that trip.
+ * 3. The provided fallback todayKey.
+ */
+export function resolveTripCalendarAnchorDate(
+  state: AppState,
+  tripId?: string | null,
+  fallbackTodayKey: string = formatLocalDateKey(new Date())
+): string {
+  if (!tripId || tripId === 'all') return fallbackTodayKey;
+  const trip = (state.trips || []).find(t => t.id === tripId);
+  if (trip?.startDate && parseDateKeySafe(trip.startDate)) {
+    return trip.startDate;
+  }
+  const cal = buildTravelCalendar(state, tripId);
+  if (cal.events.length > 0) {
+    const sortedDates = cal.events
+      .map(e => e.date)
+      .filter(d => Boolean(parseDateKeySafe(d)))
+      .sort();
+    if (sortedDates.length > 0) return sortedDates[0];
+  }
+  return fallbackTodayKey;
+}

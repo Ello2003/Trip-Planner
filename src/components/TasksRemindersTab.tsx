@@ -16,7 +16,7 @@ import {
 } from '../utils/tasksReminders';
 import { formatLocalDateKey } from '../utils/dateSafety';
 import { PREPARATION_STAGES } from '../utils/packingIntelligence';
-import { uid } from '../utils/helpers';
+import { formatUserDate, formatUserTime, uid } from '../utils/helpers';
 import type { DashNavTab } from '../utils/uiPrefs';
 import {
   AlertTriangle,
@@ -88,7 +88,8 @@ export const TasksRemindersTab: React.FC<TasksRemindersTabProps> = ({
   const [notes, setNotes] = useState('');
 
   const tasks = state.travelTasks || [];
-  const reminders = useMemo(() => evaluateInAppReminders(state), [state]);
+  const remindersEnabled = state.settings.inAppRemindersEnabled !== false;
+  const reminders = useMemo(() => (remindersEnabled ? evaluateInAppReminders(state) : []), [state, remindersEnabled]);
   const activeReminders = reminders.filter(r => !r.dismissed);
   const reminderRules: ReminderRule[] =
     state.settings.reminderRules && state.settings.reminderRules.length > 0
@@ -254,6 +255,27 @@ export const TasksRemindersTab: React.FC<TasksRemindersTabProps> = ({
     onShowToast('Reminder rule updated');
   };
 
+  const handleConvertReminderToTask = (rem: (typeof activeReminders)[number]) => {
+    const now = Date.now();
+    const created: TravelTask = {
+      id: uid('task'),
+      title: rem.title,
+      description: rem.detail,
+      tripId: rem.tripId || null,
+      category: rem.sourceType === 'wallet_doc' ? 'document_renewal' : 'trip_prep',
+      stage: 'before_departure',
+      dueDate: rem.eventDate || rem.triggerDate || todayKey,
+      dueTime: null,
+      priority: state.settings.reminderDefaultPriority || 'high',
+      completed: false,
+      createdAt: now,
+      updatedAt: now
+    };
+    onUpdateTasks([created, ...tasks]);
+    onDismissReminder(rem.id);
+    onShowToast(`Converted reminder to ${created.priority}-priority task`);
+  };
+
   return (
     <div className="trip-workspace">
       <div className="detail-header" style={{ marginBottom: '18px' }}>
@@ -389,7 +411,9 @@ export const TasksRemindersTab: React.FC<TasksRemindersTabProps> = ({
                           </strong>
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: timing === 'overdue' ? 'var(--red)' : 'var(--ink-soft)' }}>
                             {task.priority} · {task.category.replace(/_/g, ' ')}
-                            {task.dueDate ? ` · Due ${task.dueDate}${task.dueTime ? ` ${task.dueTime}` : ''}` : ' · Unscheduled'}
+                            {task.dueDate
+                              ? ` · Due ${formatUserDate(task.dueDate, state.settings)}${task.dueTime ? ` ${formatUserTime(task.dueTime, state.settings)}` : ''}`
+                              : ' · Unscheduled'}
                             {timing === 'overdue' ? ' · OVERDUE' : ''}
                           </span>
                         </div>
@@ -444,7 +468,15 @@ export const TasksRemindersTab: React.FC<TasksRemindersTabProps> = ({
             )}
           </div>
 
-          {activeReminders.length === 0 ? (
+          {!remindersEnabled ? (
+            <div className="empty-state" style={{ padding: '28px' }}>
+              <Bell size={22} style={{ opacity: 0.4, marginBottom: '6px' }} />
+              <div style={{ marginBottom: '10px' }}>In-app reminders are currently paused in Personalisation & Control Settings.</div>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => onSelectDashTab('settings')}>
+                Configure Notifications in Settings
+              </button>
+            </div>
+          ) : activeReminders.length === 0 ? (
             <div className="empty-state" style={{ padding: '32px' }}>
               <Bell size={22} style={{ opacity: 0.4, marginBottom: '6px' }} />
               <div>No active in-app reminders within the current 14-day horizon.</div>
@@ -479,7 +511,15 @@ export const TasksRemindersTab: React.FC<TasksRemindersTabProps> = ({
                     </div>
                     <div style={{ fontSize: '12.5px', color: 'var(--ink-soft)' }}>{rem.detail}</div>
                   </div>
-                  <div style={{ display: 'flex', gap: '6px' }}>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm"
+                      onClick={() => handleConvertReminderToTask(rem)}
+                      title={`Create travel task (${state.settings.reminderDefaultPriority || 'high'} priority)`}
+                    >
+                      <Plus size={12} /> Task
+                    </button>
                     <button
                       type="button"
                       className="btn-ghost btn-sm"

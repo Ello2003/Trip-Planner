@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { APP_VERSION, CHANGELOG } from '../types';
 import { ModalWrapper } from './Modals';
+import { X } from 'lucide-react';
 
 interface VersionHistoryModalProps {
   isOpen: boolean;
@@ -124,7 +125,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({ isOpen
               fontSize: '13px',
               border: '1px solid var(--paper-edge)',
               borderRadius: '5px',
-              background: '#fff',
+              background: 'var(--paper-raised)',
               color: 'var(--ink)'
             }}
           />
@@ -141,10 +142,13 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({ isOpen
                 border: 'none',
                 padding: '4px 8px',
                 fontSize: '12px',
-                color: 'var(--ink-soft)'
+                color: 'var(--ink-soft)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
-              ✕
+              <X size={13} strokeWidth={1.75} />
             </button>
           )}
         </div>

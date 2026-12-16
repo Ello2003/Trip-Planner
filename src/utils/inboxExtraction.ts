@@ -1,5 +1,4 @@
-import type { InboxItem, ReservationItem } from '../types.ts';
-import { uid } from './helpers.ts';
+import type { InboxItem, ReservationItem, Trip } from '../types.ts';
 
 export interface ExtractionResult {
   supplier: string;
@@ -125,9 +124,100 @@ export function extractBookingFromText(text: string, fileName: string): Extracti
   };
 }
 
-export function detectInboxDuplicates(newItem: InboxItem, existingReservations: ReservationItem[]): ReservationItem | null {
-  const ref = newItem.extractedFields.bookingReference;
-  if (!ref) return null;
-  const found = existingReservations.find(r => r.bookingReference.toLowerCase() === ref.toLowerCase());
-  return found || null;
+export function detectInboxDuplicates(
+  newItem: InboxItem,
+  existingReservations: ReservationItem[],
+  sensitivity: 'strict' | 'balanced' | 'relaxed' = 'balanced'
+): ReservationItem | null {
+  const fields = newItem.extractedFields;
+  const ref = (fields.bookingReference || '').trim().toLowerCase();
+  if (ref) {
+    const exactRef = existingReservations.find(
+      r => (r.bookingReference || '').trim().toLowerCase() === ref
+    );
+    if (exactRef) return exactRef;
+  }
+
+  if (sensitivity === 'strict') return null;
+
+  const supplier = (fields.supplier || '').trim().toLowerCase();
+  const startDate = (fields.startDate || '').trim();
+  if (supplier && startDate) {
+    const sameSupplierDate = existingReservations.find(
+      r =>
+        (r.supplier || '').trim().toLowerCase() === supplier &&
+        (r.startDate || '').trim() === startDate
+    );
+    if (sameSupplierDate) return sameSupplierDate;
+  }
+
+  if (sensitivity === 'relaxed') {
+    const cost = Number(fields.cost || 0);
+    const loc = (fields.location || '').trim().toLowerCase();
+    return (
+      existingReservations.find(r => {
+        const sameDate = startDate && (r.startDate || '').trim() === startDate;
+        const fuzzySupplier =
+          supplier &&
+          ((r.supplier || '').toLowerCase().includes(supplier) ||
+            supplier.includes((r.supplier || '').toLowerCase()));
+        const sameCost = cost > 0 && Math.abs((r.cost || 0) - cost) < 1;
+        const sameLoc = loc && (r.location || '').toLowerCase().includes(loc);
+        return Boolean(sameDate && (fuzzySupplier || (sameCost && sameLoc)));
+      }) || null
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Uncertain extracted confirmations NEVER auto-approve into Reservation Centre.
+ * Manual review is strictly required whenever confidence is below threshold or fields are missing.
+ */
+export function isLowConfidenceReview(
+  item: Pick<InboxItem, 'extractedFields'>,
+  confidenceThreshold = 0.75
+): boolean {
+  const conf = item.extractedFields?.confidence ?? 0;
+  const threshold = Math.max(0.5, Math.min(0.95, confidenceThreshold));
+  return conf < threshold || (item.extractedFields?.missingFields?.length || 0) > 0;
+}
+
+export function formatImportedRecordName(
+  fields: Pick<ExtractionResult, 'supplier' | 'category' | 'bookingReference' | 'location'>,
+  fileName: string,
+  format: 'supplier_dest' | 'category_ref' | 'filename' = 'supplier_dest'
+): string {
+  if (format === 'filename') return fileName || fields.supplier;
+  if (format === 'category_ref') {
+    const refPart = fields.bookingReference ? ` · ${fields.bookingReference}` : '';
+    return `${fields.category.toUpperCase()}${refPart}`;
+  }
+  const destPart = fields.location ? ` · ${fields.location}` : '';
+  return `${fields.supplier}${destPart}`;
+}
+
+export function suggestTripForInboxItem(
+  fields: Pick<ExtractionResult, 'startDate' | 'location'>,
+  trips: Trip[]
+): string | null {
+  const activeTrips = (trips || []).filter(t => !t.isArchived && t.status !== 'cancelled');
+  const startDate = fields.startDate;
+  if (startDate) {
+    const dateMatch = activeTrips.find(
+      t => t.startDate && t.endDate && startDate >= t.startDate && startDate <= t.endDate
+    );
+    if (dateMatch) return dateMatch.id;
+  }
+  const loc = (fields.location || '').trim().toLowerCase();
+  if (loc) {
+    const locMatch = activeTrips.find(
+      t =>
+        (t.country && loc.includes(t.country.toLowerCase())) ||
+        (t.name && loc.includes(t.name.toLowerCase()))
+    );
+    if (locMatch) return locMatch.id;
+  }
+  return null;
 }

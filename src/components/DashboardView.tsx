@@ -1,15 +1,29 @@
 import React, { useState } from 'react';
+import {
+  Archive,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Circle,
+  Luggage,
+  Settings as SettingsIcon,
+  Shirt,
+  ShoppingBag
+} from 'lucide-react';
 import { AppState, Trip, Category, Sheet, Settings } from '../types';
 import {
-  fmt,
   budgetCountedTotal,
   daysUntil,
   shortDate,
   tripDuration,
   countryFlagForTrip,
   dateKeyToLocalDate,
-  addDaysToDateKey
+  addDaysToDateKey,
+  formatUserDate
 } from '../utils/helpers';
+import { formatCurrencyAmount } from '../utils/currency';
+import { getTripBudget, getTripBudgetBreakdown } from '../utils/budget';
+import { resolveTripSettings } from '../utils/settingsRegistry';
 import { evaluateTripReadiness } from '../utils/tripReadinessEngine';
 import {
   buildConsolidatedWarnings,
@@ -99,7 +113,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       filtered.sort((a, b) => a.name.localeCompare(b.name));
       break;
     case 'budget-desc':
-      filtered.sort((a, b) => Number(b.budget) - Number(a.budget));
+      filtered.sort((a, b) => (getTripBudget(b) ?? -1) - (getTripBudget(a) ?? -1));
       break;
     case 'spend-desc':
       filtered.sort((a, b) => budgetCountedTotal(b) - budgetCountedTotal(a));
@@ -137,10 +151,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (!b.startDate) return -1;
     return a.startDate.localeCompare(b.startDate);
   })[0];
-  const overBudgetTrips = trips.filter(t =>
-    t.status !== 'cancelled' && t.status !== 'archived' && !t.isArchived &&
-    Number(t.budget || 0) > 0 && budgetCountedTotal(t) > Number(t.budget)
-  );
+  const overBudgetTrips = trips.filter(t => {
+    if (t.status === 'cancelled' || t.status === 'archived' || t.isArchived) return false;
+    return getTripBudgetBreakdown(t, settings).isOverBudget;
+  });
   const planningGapTrips = commandTrips.filter(t => !t.startDate || !t.planItems?.some(i => i.status !== 'cancelled'));
   const shortlistCount = commandTrips.reduce((sum, t) =>
     sum + (t.research || []).filter(item => item.status === 'shortlisted').length, 0
@@ -206,24 +220,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const getStatusLabel = (t: Trip) => {
     if (t.status === 'archived' || t.isArchived) {
-      return { cls: 'status-archived', text: '📦 Archived' };
+      return { cls: 'status-archived', text: 'Archived', archived: true };
     }
-    const spent = budgetCountedTotal(t);
+    const bd = getTripBudgetBreakdown(t, settings);
     if (t.status === 'cancelled') return { cls: 'status-cancelled', text: 'Cancelled' };
-    if (spent > Number(t.budget || 0)) return { cls: 'status-over', text: 'Over Budget' };
+    if (bd.isOverBudget) return { cls: 'status-over', text: 'Over Budget' };
     if (t.status === 'upcoming') return { cls: 'status-upcoming', text: 'Upcoming' };
     return { cls: 'status-completed', text: 'On Track' };
   };
 
+  const hiddenSections = new Set(settings.dashboardHiddenSections || []);
+  const showSec = (id: string) => !hiddenSections.has(id);
+
   return (
     <main>
+      {showSec('hero') && (
       <section className="command-hero" aria-labelledby="command-title">
         <div className="command-copy">
           <p className="command-eyebrow">TRIP PLANNER · TRAVEL COMMAND CENTRE</p>
           <h1 id="command-title">Every journey, in view.</h1>
           <p className="command-lede">Plan the details, watch the budget, and keep each trip moving from first idea to return home.</p>
           <div className="command-actions">
-            <button className="btn-primary" onClick={onNewTrip}>Create a trip <span aria-hidden="true">↗</span></button>
+            <button className="btn-primary" onClick={onNewTrip} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span>Create a trip</span>
+              <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+            </button>
             <button className="command-link" onClick={() => setActiveDashTab('travel_day')}>Travel Day</button>
             <button className="command-link" onClick={() => setActiveDashTab('calendar')}>Calendar</button>
             <button className="command-link" onClick={() => setActiveDashTab('assistant')}>Ask Assistant</button>
@@ -240,16 +261,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {nextTrip ? <>
             <strong>{nextTrip.name}</strong>
             <span>{nextTrip.startDate ? shortDate(nextTrip.startDate) : 'Dates to be set'}{nextTrip.country ? ` · ${nextTrip.country}` : ''}</span>
-            <span className="next-trip-open">Open trip <span aria-hidden="true">→</span></span>
+            <span className="next-trip-open" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <span>Open trip</span>
+              <ArrowRight size={12} strokeWidth={1.75} aria-hidden="true" />
+            </span>
           </> : <>
             <strong>Your next trip starts here</strong>
             <span>Add a trip to bring plans and progress into view.</span>
           </>}
         </button>
       </section>
+      )}
 
-      <KPIBoard trips={trips} />
+      {showSec('kpi') && <KPIBoard trips={trips} settings={settings} />}
 
+      {showSec('signals') && (
       <section className="planning-signals" aria-labelledby="signals-title">
         <div className="section-heading-row">
           <div>
@@ -282,6 +308,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </button>
         </div>
       </section>
+      )}
 
       {serviceCounts && (serviceCounts.upcomingFlights > 0 || serviceCounts.expiringDocs > 0 || serviceCounts.pendingInbox > 0 || serviceCounts.insightsCount > 0) && (
         <section className="planning-signals" style={{ marginTop: 0 }} aria-label="Traveller Services summary">
@@ -409,7 +436,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Prompt 7: Cross-Application Intelligence, Consolidated Warnings & Automation Proposals */}
-      {appState && settings.showCommandCentreRecommendations !== false && (() => {
+      {appState && showSec('intelligence') && settings.showCommandCentreRecommendations !== false && (() => {
         const consolidatedWarnings = buildConsolidatedWarnings(appState).slice(0, 4);
         const recommendations = rankContextualRecommendations(appState).slice(0, 4);
         const automationProposals = evaluateAutomationRules(appState).slice(0, 3);
@@ -604,6 +631,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         );
       })()}
 
+      {showSec('readiness') && (
       <section className="readiness-section" aria-labelledby="readiness-title">
         <div className="section-heading-row">
           <div>
@@ -645,8 +673,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <ul className="readiness-checks">
                   {checks.map(check => (
-                    <li key={check.label} className={check.ready ? 'complete' : ''}>
-                      <span aria-hidden="true">{check.ready ? '✓' : '○'}</span> {check.label}
+                    <li key={check.label} className={check.ready ? 'complete' : ''} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      {check.ready ? <Check size={11} strokeWidth={2} aria-hidden="true" /> : <Circle size={9} strokeWidth={1.75} aria-hidden="true" />}
+                      <span>{check.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -661,7 +690,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     }
                   }}
                 >
-                  {nextStep ? nextStep.label : warningCount === 0 ? 'All checks ready · View trip' : 'Inspect readiness'} <span aria-hidden="true">→</span>
+                  <span>{nextStep ? nextStep.label : warningCount === 0 ? 'All checks ready · View trip' : 'Inspect readiness'}</span>
+                  <ArrowRight size={12} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </article>
             ))}
@@ -670,6 +700,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="readiness-empty">Create an upcoming trip to see its 12-dimension readiness score here.</div>
         )}
       </section>
+      )}
 
       <div className="tab-bar" role="tablist" aria-label="Dashboard views">
         <button
@@ -772,8 +803,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Categories
               </button>
               {onOpenSettings && (
-                <button type="button" className="btn-ghost" onClick={onOpenSettings} title="Feature Customisation & Global Settings">
-                  ⚙️ Settings
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={onOpenSettings}
+                  title="Feature Customisation & Global Settings"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <SettingsIcon size={14} strokeWidth={1.75} />
+                  <span>Settings</span>
                 </button>
               )}
             </div>
@@ -792,7 +830,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 }}
                 title={showArchived ? 'Hide archived trips from view' : 'Show archived trips on dashboard'}
               >
-                <span>📦 {showArchived ? 'Hide Archived' : 'Show Archived'}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Archive size={14} strokeWidth={1.75} />
+                  <span>{showArchived ? 'Hide Archived' : 'Show Archived'}</span>
+                </span>
                 {archivedCount > 0 && (
                   <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', borderRadius: '10px', background: showArchived ? 'var(--brass)' : 'var(--paper-edge)', color: showArchived ? '#fff' : 'inherit' }}>
                     {archivedCount}
@@ -815,7 +856,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <option value="upcoming">Upcoming</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
-              <option value="archived">📦 Archived ({archivedCount})</option>
+              <option value="archived">Archived ({archivedCount})</option>
             </select>
             <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
               <option value="year-desc">Newest first</option>
@@ -833,29 +874,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ) : (
             <div className="trips-grid">
               {filtered.map(t => {
-                const spent = budgetCountedTotal(t);
-                const budget = Number(t.budget || 0);
-                const diff = budget - spent;
-                const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+                const eff = resolveTripSettings(settings, t);
+                const bd = getTripBudgetBreakdown(t, settings);
+                const diff = bd.remaining ?? 0;
+                const pct = bd.usedPct != null ? Math.min(100, bd.usedPct) : 0;
                 const st = getStatusLabel(t);
-                const fillColor = spent > budget ? 'var(--red)' : 'var(--green)';
-                const perPerson = t.travelers > 1 ? spent / t.travelers : null;
+                const fillColor = bd.isOverBudget ? 'var(--red)' : 'var(--green)';
+                const perPerson = bd.spentPerPerson;
                 let countdown: string | null = null;
                 if (t.status === 'upcoming' && t.startDate) {
                   const d = daysUntil(t.startDate);
                   countdown = d >= 0 ? `In ${d}d` : `${Math.abs(d)}d ago`;
                 }
                 const days = tripDuration(t);
-                let datesLine = '';
-                if (t.startDate) {
-                  datesLine = shortDate(t.startDate) + (t.endDate && t.endDate !== t.startDate ? ' → ' + shortDate(t.endDate) : '');
-                  if (days) datesLine += ` · ${days} day${days !== 1 ? 's' : ''}`;
-                } else if (days) {
-                  datesLine = `${days} day${days !== 1 ? 's' : ''}`;
-                }
                 const flag = countryFlagForTrip(t);
                 const flagTitle = t.countryGuessed ? 'Guessed from trip name — click Edit Trip to confirm' : t.country;
                 const isArchived = t.status === 'archived' || !!t.isArchived;
+                const datesLineEffective =
+                  t.startDate
+                    ? formatUserDate(t.startDate, eff) +
+                      (t.endDate && t.endDate !== t.startDate ? ' → ' + formatUserDate(t.endDate, eff) : '') +
+                      (days ? ` · ${days} day${days !== 1 ? 's' : ''}` : '')
+                    : days
+                    ? `${days} day${days !== 1 ? 's' : ''}`
+                    : '';
+                const tripCur = bd.currency;
                 return (
                   <div
                     className={`pass ${isArchived ? 'pass-archived' : ''}`}
@@ -867,7 +910,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <div className="pass-eyebrow">
                         <span>Boarding Pass</span>
                         <span className="chip-group" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <span className={`status-chip ${st.cls}`}>{st.text}</span>
+                          {settings.tripCardShowStatusChip !== false && (
+                            <span className={`status-chip ${st.cls}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              {st.archived && <Archive size={11} strokeWidth={1.75} />}
+                              <span>{st.text}</span>
+                            </span>
+                          )}
                           {countdown && settings.showCountdownBadge !== false && (
                             <span className="countdown-chip">{countdown}</span>
                           )}
@@ -875,35 +923,66 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             isArchived ? (
                               <button type="button" className="btn-ghost btn-sm" style={{ fontSize: '10px', padding: '1px 7px', background: 'var(--paper-raised)' }} onClick={(e) => { e.stopPropagation(); onUpdateTrip({ ...t, status: 'upcoming', isArchived: false, updatedAt: Date.now() }, { action: 'trip-unarchived', detail: `Restored "${t.name}" from archive` }); }} title="Unarchive and restore to active dashboard">Restore</button>
                             ) : (
-                              <button type="button" className="btn-ghost btn-sm" style={{ fontSize: '10px', padding: '1px 6px', opacity: 0.75 }} onClick={(e) => { e.stopPropagation(); onUpdateTrip({ ...t, status: 'archived', isArchived: true, updatedAt: Date.now() }, { action: 'trip-archived', detail: `Archived trip "${t.name}"` }); }} title="Archive trip to hide from dashboard">📦 Archive</button>
+                              <button type="button" className="btn-ghost btn-sm" style={{ fontSize: '10px', padding: '1px 6px', opacity: 0.75, display: 'inline-flex', alignItems: 'center', gap: '4px' }} onClick={(e) => { e.stopPropagation(); onUpdateTrip({ ...t, status: 'archived', isArchived: true, updatedAt: Date.now() }, { action: 'trip-archived', detail: `Archived trip "${t.name}"` }); }} title="Archive trip to hide from dashboard">
+                                <Archive size={11} strokeWidth={1.75} />
+                                <span>Archive</span>
+                              </button>
                             )
                           )}
                         </span>
                       </div>
                       <div className="pass-name">
-                        {flag && (<span className={`pass-flag ${t.countryGuessed ? 'pass-flag-guessed' : ''}`} title={flagTitle}>{flag}{' '}</span>)}
+                        {settings.tripCardShowCountry !== false && flag && (<span className={`pass-flag ${t.countryGuessed ? 'pass-flag-guessed' : ''}`} title={flagTitle}>{flag}{' '}</span>)}
                         {t.name}
                       </div>
-                      {datesLine && <div className="pass-dates">{datesLine}</div>}
+                      {settings.tripCardShowDates !== false && datesLineEffective && <div className="pass-dates">{datesLineEffective}</div>}
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '4px 0 6px' }}>
                         {settings.showLuggageBadges && t.luggageBags && t.luggageBags.length > 0 && (
-                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.luggageBags.length} luggage bag(s)`}>🧳 {t.luggageBags.length} bag{t.luggageBags.length === 1 ? '' : 's'}</span>
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)', display: 'inline-flex', alignItems: 'center', gap: '4px' }} title={`${t.luggageBags.length} luggage bag(s)`}>
+                            <Luggage size={11} strokeWidth={1.75} />
+                            <span>{t.luggageBags.length} bag{t.luggageBags.length === 1 ? '' : 's'}</span>
+                          </span>
                         )}
                         {settings.showAttireBadges && t.outfits && t.outfits.length > 0 && (
-                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.outfits.length} outfit(s)`}>👔 {t.outfits.length} outfit{t.outfits.length === 1 ? '' : 's'}</span>
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)', display: 'inline-flex', alignItems: 'center', gap: '4px' }} title={`${t.outfits.length} outfit(s)`}>
+                            <Shirt size={11} strokeWidth={1.75} />
+                            <span>{t.outfits.length} outfit{t.outfits.length === 1 ? '' : 's'}</span>
+                          </span>
                         )}
                         {settings.showHaulBadges && t.hauls && t.hauls.length > 0 && (
-                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)' }} title={`${t.hauls.length} haul item(s)`}>🛍️ {t.hauls.length} haul{t.hauls.length === 1 ? '' : 's'}</span>
+                          <span style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', padding: '1px 6px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', borderRadius: '4px', color: 'var(--ink-soft)', display: 'inline-flex', alignItems: 'center', gap: '4px' }} title={`${t.hauls.length} haul item(s)`}>
+                            <ShoppingBag size={11} strokeWidth={1.75} />
+                            <span>{t.hauls.length} haul{t.hauls.length === 1 ? '' : 's'}</span>
+                          </span>
                         )}
                       </div>
-                      <div className="pass-figures">
-                        <span>Budget {fmt(budget)}</span>
-                        <span className={diff < 0 ? 'diff-neg' : 'diff-pos'}>{diff < 0 ? '-' : ''}{fmt(Math.abs(diff))}</span>
-                      </div>
-                      {perPerson != null && (<div className="pass-pp">{fmt(perPerson)} / person ({t.travelers})</div>)}
-                      <div className="pass-track">
-                        <div className="pass-fill" style={{ width: `${pct}%`, background: fillColor }} />
-                      </div>
+                      {settings.tripCardShowBudgetBar !== false && (
+                        <>
+                          <div className="pass-figures tabular-nums">
+                            <span>
+                              Budget {bd.hasExplicitBudget ? formatCurrencyAmount(bd.budgetAmount, tripCur, eff) : 'Not set'}
+                            </span>
+                            <span className={bd.isOverBudget ? 'diff-neg' : 'diff-pos'}>
+                              {bd.hasExplicitBudget ? (
+                                <>
+                                  {bd.isOverBudget ? '-' : ''}
+                                  {formatCurrencyAmount(Math.abs(diff), tripCur, eff)} {bd.isOverBudget ? 'over' : 'left'}
+                                </>
+                              ) : (
+                                `${formatCurrencyAmount(bd.actualSpend, tripCur, eff)} spent`
+                              )}
+                            </span>
+                          </div>
+                          {settings.tripCardShowPerPerson !== false && perPerson != null && (
+                            <div className="pass-pp tabular-nums">
+                              {formatCurrencyAmount(perPerson, tripCur, eff)} spent / person ({t.travelers})
+                            </div>
+                          )}
+                          <div className="pass-track">
+                            <div className="pass-fill" style={{ width: `${pct}%`, background: fillColor }} />
+                          </div>
+                        </>
+                      )}
                     </div>
                     <div className="perforation" />
                     <div className="pass-bottom">
@@ -917,12 +996,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
       ) : (
-        <DashboardCharts trips={trips} categories={categories} />
+        <DashboardCharts trips={trips} categories={categories} settings={settings} />
       )}
       </div>
 
       <MobileShellNav
-        active={activeDashTab === 'charts' ? 'charts' : 'trips'}
+        active={activeDashTab === 'charts' ? 'charts' : activeDashTab === 'settings' ? 'settings' : 'trips'}
         onTrips={() => setActiveDashTab('trips')}
         onCharts={() => setActiveDashTab('charts')}
         onNewTrip={onNewTrip}

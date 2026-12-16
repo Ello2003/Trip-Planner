@@ -1,17 +1,22 @@
 import React from 'react';
-import { Trip, Category } from '../types';
-import { fmt, tripTotal, budgetCountedTotal, expenseAmount } from '../utils/helpers';
+import type { Trip, Category, Settings } from '../types';
+import { expenseAmount } from '../utils/helpers';
 import { resolveExpenseCategory } from '../utils/storage';
+import { getTripBudgetBreakdown } from '../utils/budget';
+import { formatCurrencyAmount } from '../utils/currency';
 
 interface TripChartsTabProps {
   trip: Trip;
   categories: Category[];
+  settings?: Settings;
 }
 
-export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }) => {
-  const spent = tripTotal(trip);
-  const budgetSpent = budgetCountedTotal(trip);
-  const budget = Math.max(0, Number(trip.budget) || 0);
+export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories, settings }) => {
+  const breakdown = getTripBudgetBreakdown(trip, settings);
+  const spent = breakdown.actualSpend;
+  const budgetSpent = breakdown.actualSpend;
+  const budget = breakdown.budgetAmount;
+  const fmtTrip = (n: number) => formatCurrencyAmount(n, breakdown.currency, breakdown.effectiveSettings);
 
   const getCatColor = (name: string) => {
     const c = categories.find(cat => cat.name === name);
@@ -38,18 +43,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
 
   // Estimates
   const estimatedItems = trip.planItems.filter(i => i.cost != null);
-  const totalEstimated =
-    estimatedItems.reduce(
-      (s, i) =>
-        s +
-        (Number(i.estimateQuantity == null ? 1 : i.estimateQuantity) || 0) *
-          (Number(i.cost) || 0),
-      0
-    ) +
-    trip.manualEstimates.reduce(
-      (s, m) => s + (Number(m.quantity) || 0) * (Number(m.unitCost) || 0),
-      0
-    );
+  const totalEstimated = breakdown.estimatedTotal;
 
   const estimateByCategory: Record<string, number> = {};
   estimatedItems.forEach(item => {
@@ -75,7 +69,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
   const budgetChartRows = [
     { label: 'Budget', value: budget, color: 'var(--brass)' },
     { label: 'Estimated', value: totalEstimated, color: 'var(--blue)' },
-    { label: 'Actual', value: budgetSpent, color: budgetSpent > budget ? 'var(--red)' : 'var(--green)' }
+    { label: 'Actual', value: budgetSpent, color: breakdown.isOverBudget ? 'var(--red)' : 'var(--green)' }
   ];
 
   const expenseMax = Math.max(1, ...trip.expenses.map(expenseAmount));
@@ -100,7 +94,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
             <div className="donut-wrap">
               <div className="donut" style={{ background: donutBg }}>
                 <div className="donut-center">
-                  <div className="amt">{fmt(spent)}</div>
+                  <div className="amt">{fmtTrip(spent)}</div>
                   <div className="lbl">spent</div>
                 </div>
               </div>
@@ -108,7 +102,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
                 {activeCats.map(c => (
                   <div key={c}>
                     <span className="swatch" style={{ background: getCatColor(c) }} />
-                    {c} — {fmt(catTotals[c])}
+                    {c} — {fmtTrip(catTotals[c])}
                   </div>
                 ))}
               </div>
@@ -130,18 +124,24 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
                     style={{ width: `${((row.value / budgetMax) * 100).toFixed(1)}%`, background: row.color }}
                   />
                 </div>
-                <div className="trip-chart-value">{fmt(row.value)}</div>
+                <div className="trip-chart-value">{fmtTrip(row.value)}</div>
               </div>
             ))}
           </div>
-          {budget > 0 ? (
+          {!breakdown.hasExplicitBudget ? (
+            <div className="trip-chart-note">No trip budget set yet.</div>
+          ) : budget === 0 ? (
             <div className="trip-chart-note">
-              {budgetSpent > budget
-                ? `Over budget by ${fmt(budgetSpent - budget)}`
-                : `${((budgetSpent / budget) * 100).toFixed(0)}% of budget spent`}
+              {budgetSpent > 0
+                ? `${fmtTrip(budgetSpent)} spent against a ${fmtTrip(0)} budget.`
+                : `Budget set to ${fmtTrip(0)}.`}
             </div>
           ) : (
-            <div className="trip-chart-note">Set a budget to track spending against it.</div>
+            <div className="trip-chart-note">
+              {budgetSpent > budget
+                ? `Over budget by ${fmtTrip(budgetSpent - budget)}`
+                : `${((budgetSpent / budget) * 100).toFixed(0)}% of budget spent`}
+            </div>
           )}
         </div>
       </div>
@@ -165,7 +165,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
                         }}
                       />
                     </div>
-                    <div className="trip-chart-value">{fmt(estimateByCategory[cat] || 0)}</div>
+                    <div className="trip-chart-value">{fmtTrip(estimateByCategory[cat] || 0)}</div>
                   </div>
                   <div className="trip-chart-row">
                     <div className="trip-chart-label">Actual</div>
@@ -178,7 +178,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
                         }}
                       />
                     </div>
-                    <div className="trip-chart-value">{fmt(catTotals[cat] || 0)}</div>
+                    <div className="trip-chart-value">{fmtTrip(catTotals[cat] || 0)}</div>
                   </div>
                 </div>
               ))}
@@ -206,7 +206,7 @@ export const TripChartsTab: React.FC<TripChartsTabProps> = ({ trip, categories }
                       }}
                     />
                   </div>
-                  <div className="trip-chart-value">{fmt(expenseAmount(expense))}</div>
+                  <div className="trip-chart-value">{fmtTrip(expenseAmount(expense))}</div>
                 </div>
               ))}
             </div>

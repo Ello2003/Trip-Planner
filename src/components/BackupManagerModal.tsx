@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppState, BackupSnapshot, HistoryEntry, Trip } from '../types';
 import { useFirebase } from '../context/FirebaseContext';
-import { Cloud, Download, HardDrive, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Cloud, Download, HardDrive, Plus, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import { ModalWrapper } from './Modals';
 import { fmt } from '../utils/helpers';
 import { migrateState } from '../utils/storage';
@@ -436,8 +436,10 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
                             className="btn-primary btn-sm"
                             onClick={() => handleFullRestore(bk)}
                             title="Restore the entire ledger to this snapshot"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                           >
-                            ↺ Full restore
+                            <RotateCcw size={13} strokeWidth={1.75} />
+                            <span>Full restore</span>
                           </button>
                           <button
                             type="button"
@@ -527,6 +529,7 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
                     <button
                       type="button"
                       className="btn-primary btn-sm"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                       onClick={() => {
                         if (!entry.parsedState) {
                           onShowToast('Could not read snapshot');
@@ -542,7 +545,8 @@ export const BackupManagerModal: React.FC<BackupManagerModalProps> = ({
                         }
                       }}
                     >
-                      ↺ Restore
+                      <RotateCcw size={13} strokeWidth={1.75} />
+                      <span>Restore</span>
                     </button>
                   </div>
                 ))

@@ -255,7 +255,8 @@ export function generateTravelInsights(state: AppState, nowDate: Date = new Date
   });
 
   // 3. Flight connection / layover warnings
-  const connections = analyzeFlightConnections(state.flightSegments || []);
+  const bufferMins = state.settings?.connectionBufferWarningMins ?? 90;
+  const connections = analyzeFlightConnections(state.flightSegments || [], bufferMins);
   connections.forEach(conn => {
     if (conn.severity === 'critical' || conn.severity === 'attention') {
       insights.push({
@@ -412,12 +413,19 @@ export function generateTravelInsights(state: AppState, nowDate: Date = new Date
     }
   });
 
+  const sensitivity = state.settings?.assistantWarningSensitivity || 'all';
+  const filtered = insights.filter(ins => {
+    if (sensitivity === 'critical_only') return ins.severity === 'critical';
+    if (sensitivity === 'important_only') return ins.severity !== 'info';
+    return true;
+  });
+
   const order: Record<TravelInsight['severity'], number> = {
     critical: 0,
     attention: 1,
     info: 2
   };
-  return insights.sort((a, b) => order[a.severity] - order[b.severity]);
+  return filtered.sort((a, b) => order[a.severity] - order[b.severity]);
 }
 
 function pickTargetTrip(state: AppState, queryLower: string, contextTripId?: string | null, nowDate: Date = new Date()): Trip | null {

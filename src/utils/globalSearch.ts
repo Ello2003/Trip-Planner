@@ -411,7 +411,7 @@ export function runGlobalSearch(
   }
 
   // Journal Entries
-  if (want('journal')) {
+  if (want('journal') && state.settings?.journalIncludeInGlobalSearch !== false) {
     const destNameById = new Map((state.destinations || []).map(d => [d.id, `${d.name} ${d.country}`]));
     (state.journalEntries || []).forEach(entry => {
       const linkedTripName = entry.tripId ? tripNameById.get(entry.tripId) || '' : '';

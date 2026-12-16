@@ -3,6 +3,7 @@ import type { AppState, AutomationRule, Category, Sheet, Settings, Trip, PlanIte
 import { uid, guessCountryFromName, emptyTripNotes } from './helpers.ts';
 import { slimDocumentsForPersist } from './docStore.ts';
 import { defaultReminderRules } from './tasksReminders.ts';
+import { validateSettings } from './settingsRegistry.ts';
 
 export const STORAGE_KEY = 'trips-data';
 export const HISTORY_KEY = 'trips-data-history';
@@ -133,7 +134,105 @@ export function defaultSettings(): Settings {
     maskSensitiveWalletInUI: true,
     excludePrivateDataFromSearchAndAI: true,
     showCommandCentreRecommendations: true,
-    automationRules: defaultAutomationRules()
+    automationRules: defaultAutomationRules(),
+
+    // Settings & Personalisation Transformation (Areas A–K)
+    activeProfileId: 'balanced',
+    themeMode: 'editorial_light',
+    accentPalette: 'brass',
+    typographyScale: 'standard',
+    fontStyle: 'editorial_serif',
+    uiDensity: 'comfortable',
+    cardStyle: 'elevated',
+    motionPreference: 'full',
+    highContrastMode: false,
+
+    dashboardLayoutPreset: 'standard',
+    dashboardSectionOrder: ['hero', 'kpi', 'signals', 'intelligence', 'readiness', 'trips_grid'],
+    dashboardHiddenSections: [],
+    tripCardShowDates: true,
+    tripCardShowCountry: true,
+    tripCardShowBudgetBar: true,
+    tripCardShowPerPerson: true,
+    tripCardShowStatusChip: true,
+
+    hiddenDashTabs: [],
+    pinnedDashTabs: ['trips', 'calendar', 'reservations'],
+    dashNavOrder: [
+      'trips',
+      'calendar',
+      'inbox',
+      'reservations',
+      'itinerary',
+      'flights_transport',
+      'discover',
+      'atlas',
+      'journal',
+      'archive',
+      'charts',
+      'tasks',
+      'packing',
+      'travellers',
+      'wallet',
+      'requirements',
+      'loyalty',
+      'documents',
+      'assistant',
+      'settings'
+    ],
+    sidebarBehavior: 'remember',
+    defaultLandingTab: 'trips',
+    enableKeyboardShortcuts: true,
+
+    defaultTripStatus: 'upcoming',
+    defaultTripTravelers: 2,
+    defaultTripCategory: 'Leisure',
+    customTripCategories: ['Leisure', 'City Break', 'Business', 'Family'],
+    defaultTimelineMode: 'days',
+    dateFormat: 'DD/MM/YYYY',
+    timeFormat: '24h',
+    preferredTimezone: 'Europe/London',
+    connectionBufferWarningMins: 90,
+
+    defaultReservationCategory: 'accommodation',
+    customReservationCategories: ['Lounge Access', 'Car Rental', 'Fine Dining', 'Private Guide'],
+    defaultReservationStatus: 'confirmed',
+    reservationsDefaultSort: 'date',
+    inboxExtractionConfidenceThreshold: 0.75,
+    inboxDuplicateSensitivity: 'balanced',
+    inboxSuggestTripAssociation: true,
+    inboxAutoNamingFormat: 'supplier_dest',
+
+    currencySymbolPosition: 'before',
+    financeDecimals: 2,
+    financeRoundingMode: 'nearest',
+    financeShowCostBreakdownByCategory: true,
+    financeShowExchangeRateSource: true,
+
+    journalDefaultLayout: 'cards',
+    journalDefaultCategories: ['Highlights', 'Food & Drink', 'Culture & Sights', 'Transit & Logistics'],
+    journalShowGeoPins: true,
+    notesPracticalOrder: 'standard',
+    journalIncludeInGlobalSearch: true,
+    journalPrivacyDefault: 'private_local',
+
+    packingDefaultView: 'checklist',
+    packingDefaultQuantity: 1,
+    packingWeightUnit: 'kg',
+    packingTempUnit: 'C',
+    packingShowCompletionPct: true,
+    packingCustomCategories: ['Clothing', 'Footwear', 'Toiletries', 'Electronics', 'Documents', 'Health'],
+
+    assistantSuggestionMode: 'proactive',
+    assistantWarningSensitivity: 'all',
+    mapDistanceUnit: 'km',
+    mapMarkerClustering: true,
+    mapDefaultLayer: 'roadmap',
+
+    reminderDefaultPriority: 'high',
+    reminderCategoriesEnabled: ['documents', 'reservations', 'tasks', 'calendar', 'readiness'],
+
+    autoBackupReminderDays: 14
   };
 }
 
@@ -287,6 +386,8 @@ export function migrateState(state: any): AppState {
   Object.keys(sDefaults).forEach(k => {
     if ((state.settings as any)[k] === undefined) (state.settings as any)[k] = (sDefaults as any)[k];
   });
+  const { sanitized } = validateSettings(state.settings);
+  state.settings = sanitized;
   if (!Array.isArray(state.settings.tripTabOrder)) {
     state.settings.tripTabOrder = sDefaults.tripTabOrder.slice();
   }
@@ -422,6 +523,7 @@ export function migrateState(state: any): AppState {
     if (!Array.isArray(t.travellerIds)) t.travellerIds = [];
     if (t.categoryBudgets && typeof t.categoryBudgets !== 'object') t.categoryBudgets = {};
     if (t.budgetHistory && !Array.isArray(t.budgetHistory)) t.budgetHistory = [];
+    if (t.settingsOverride && typeof t.settingsOverride !== 'object') t.settingsOverride = undefined;
   });
 
   return state as AppState;

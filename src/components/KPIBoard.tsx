@@ -1,41 +1,47 @@
 import React from 'react';
-import { Trip } from '../types';
-import { fmt, budgetCountedTotal } from '../utils/helpers';
+import type { Settings, Trip } from '../types';
+import { formatCurrencyAmount } from '../utils/currency';
+import { getPortfolioBudgetTotals } from '../utils/budget';
 
 interface KPIBoardProps {
   trips: Trip[];
+  settings?: Settings;
 }
 
-export const KPIBoard: React.FC<KPIBoardProps> = ({ trips }) => {
-  const live = trips.filter(t => t.status !== 'cancelled');
-  const totalBudget = live.reduce((s, t) => s + Math.max(0, Number(t.budget) || 0), 0);
-  const totalSpent = live.reduce((s, t) => s + budgetCountedTotal(t), 0);
-  const variance = totalBudget - totalSpent;
-  const upcoming = trips.filter(t => t.status === 'upcoming').length;
+export const KPIBoard: React.FC<KPIBoardProps> = ({ trips, settings }) => {
+  const { currency, totalBudget, totalSpent, variance, upcomingCount } = getPortfolioBudgetTotals(trips, settings);
 
   return (
     <div className="kpi-board">
       <div className="kpi-cell">
         <div className="label">Total Budgeted</div>
-        <div className="value">{fmt(totalBudget)}</div>
+        <div className="value" style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {formatCurrencyAmount(totalBudget, currency, settings)}
+        </div>
       </div>
       <div className="kpi-cell">
         <div className="label">Total Spent</div>
-        <div className="value">{fmt(totalSpent)}</div>
+        <div className="value" style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {formatCurrencyAmount(totalSpent, currency, settings)}
+        </div>
       </div>
       <div className="kpi-cell">
         <div className="label">Variance</div>
-        <div className={`value ${variance < 0 ? 'over' : 'under'}`} style={{ color: variance < 0 ? '#e0897c' : '#8fd6c3' }}>
-          {variance < 0 ? '-' : ''}{fmt(Math.abs(variance))}
+        <div
+          className={`value ${variance < 0 ? 'over' : 'under'}`}
+          style={{ color: variance < 0 ? '#e0897c' : '#8fd6c3', fontVariantNumeric: 'tabular-nums' }}
+        >
+          {variance < 0 ? '-' : ''}
+          {formatCurrencyAmount(Math.abs(variance), currency, settings)}
         </div>
       </div>
       <div className="kpi-cell">
         <div className="label">Trips Logged</div>
-        <div className="value">{trips.length}</div>
+        <div className="value" style={{ fontVariantNumeric: 'tabular-nums' }}>{trips.length}</div>
       </div>
       <div className="kpi-cell">
         <div className="label">Upcoming</div>
-        <div className="value">{upcoming}</div>
+        <div className="value" style={{ fontVariantNumeric: 'tabular-nums' }}>{upcomingCount}</div>
       </div>
     </div>
   );

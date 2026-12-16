@@ -38,9 +38,12 @@ import {
 import { loadGlobalUi, saveGlobalUi, type DashNavTab } from './utils/uiPrefs';
 import { buildReplacementPreview, replaceLedgerSnapshot, type LedgerSnapshot } from './utils/preservation';
 import { uid, singleLine, fmt, renameSheetsInState, renameExpenseCategoriesInState } from './utils/helpers';
+import { formatCurrencyAmount } from './utils/currency';
+import { resolveTripCurrency } from './utils/budget';
 import { deleteDocBlobsForTrip } from './utils/docStore';
 import { exportZipArchive, inspectZipArchive, restoreZipArchive } from './utils/zipBackup';
 import { sanitizeSettingsForExport } from './utils/security';
+import { resolveTripSettings } from './utils/settingsRegistry';
 import { resolveSyncConflict, type ConflictResolutionStrategy, type SyncConflictRecord } from './utils/cloudSyncEngine';
 import { runDataIntegrityAudit } from './utils/dataIntegrity';
 import { generateTravelInsights, type AssistantActionProposal } from './utils/travelAssistant';
@@ -58,6 +61,7 @@ import {
 } from './utils/githubSync';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { DashboardView } from './components/DashboardView';
 import { TripDetailView } from './components/TripDetailView';
@@ -133,13 +137,26 @@ export const App: React.FC = () => {
   const [activeTripId, setActiveTripId] = useState<string | null>(() => _ui0.activeTripId ?? null);
   const [activeTripTab, setActiveTripTab] = useState<string>(() => _ui0.activeTripTab || 'budget');
   const [activeDashTab, setActiveDashTab] = useState<DashNavTab>(() => (_ui0.activeDashTab as DashNavTab) || 'trips');
+  const [recentDashTabs, setRecentDashTabs] = useState<DashNavTab[]>(() => _ui0.recentDashTabs || []);
+  const [calendarReturnTrip, setCalendarReturnTrip] = useState<{ tripId: string; tripTab: string } | null>(
+    () => _ui0.calendarReturnTrip ?? null
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => Boolean(_ui0.sidebarCollapsed));
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+  const [liveSettingsDraft, setLiveSettingsDraft] = useState<Settings | null>(null);
+  const previousNonSettingsTabRef = useRef<DashNavTab>('trips');
 
   useEffect(() => {
-    saveGlobalUi({ activeTripId, activeTripTab, activeDashTab, sidebarCollapsed });
-  }, [activeTripId, activeTripTab, activeDashTab, sidebarCollapsed]);
+    saveGlobalUi({
+      activeTripId,
+      activeTripTab,
+      activeDashTab,
+      sidebarCollapsed,
+      recentDashTabs,
+      calendarReturnTrip
+    });
+  }, [activeTripId, activeTripTab, activeDashTab, sidebarCollapsed, recentDashTabs, calendarReturnTrip]);
 
   // Undo / Redo
   const [undoStack, setUndoStack] = useState<string[]>([]);
@@ -220,9 +237,9 @@ export const App: React.FC = () => {
       // Trigger debounced github sync if configured
       if (githubConfigured(nextState.settings)) {
         if (githubSyncTimerRef.current) clearTimeout(githubSyncTimerRef.current);
-        setSyncStatus({ kind: 'syncing', text: '☁ sync pending…' });
+        setSyncStatus({ kind: 'syncing', text: 'Sync pending…' });
         githubSyncTimerRef.current = setTimeout(async () => {
-          setSyncStatus({ kind: 'syncing', text: '☁ syncing…' });
+          setSyncStatus({ kind: 'syncing', text: 'Syncing…' });
           try {
             const sha = await githubPushRemote(nextState);
             nextState.settings.githubSha = sha;
@@ -232,11 +249,11 @@ export const App: React.FC = () => {
               hour: '2-digit',
               minute: '2-digit'
             });
-            setSyncStatus({ kind: '', text: `☁ synced ${timeStr}` });
+            setSyncStatus({ kind: '', text: `Synced ${timeStr}` });
           } catch (err: any) {
             setSyncStatus({
               kind: 'error',
-              text: err.message === 'github-auth-failed' ? '☁ sync failed: check token' : '☁ sync failed'
+              text: err.message === 'github-auth-failed' ? 'Sync failed: check token' : 'Sync failed'
             });
           }
         }, 4000);
@@ -257,7 +274,15 @@ export const App: React.FC = () => {
         activityLog: initialState.activityLog
       });
       if (githubConfigured(initialState.settings)) {
-        setSyncStatus({ kind: '', text: '☁ GitHub Sync enabled' });
+        setSyncStatus({ kind: '', text: 'GitHub Sync enabled' });
+      }
+      if (initialState.settings.sidebarBehavior === 'expanded') {
+        setSidebarCollapsed(false);
+      } else if (initialState.settings.sidebarBehavior === 'compact') {
+        setSidebarCollapsed(true);
+      }
+      if (!_ui0.activeTripId && (!_ui0.activeDashTab || _ui0.activeDashTab === 'trips') && initialState.settings.defaultLandingTab) {
+        setActiveDashTab(initialState.settings.defaultLandingTab as DashNavTab);
       }
     });
   }, []);
@@ -779,6 +804,7 @@ export const App: React.FC = () => {
   // Global keyboard shortcuts for Ctrl+Z, Ctrl+Shift+Z, and Ctrl/Cmd+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (state.settings.enableKeyboardShortcuts === false) return;
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
       if (key === 'k') {
@@ -801,7 +827,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, state.settings.enableKeyboardShortcuts]);
 
   // Export & Import JSON + ZIP backup
   const handleExportBackup = () => {
@@ -912,12 +938,12 @@ export const App: React.FC = () => {
   // GitHub sync actions (used from Settings > Data & Sync)
   const handleGithubPush = async () => {
             try {
-              setSyncStatus({ kind: 'syncing', text: '☁ pushing…' });
+              setSyncStatus({ kind: 'syncing', text: 'Pushing…' });
               await githubPushRemote(state);
-              setSyncStatus({ kind: '', text: '☁ pushed successfully' });
+              setSyncStatus({ kind: '', text: 'Pushed successfully' });
               showToast('Pushed to GitHub');
             } catch (err: any) {
-              setSyncStatus({ kind: 'error', text: '☁ push failed' });
+              setSyncStatus({ kind: 'error', text: 'Push failed' });
               showToast('Push failed');
             }
   };
@@ -947,11 +973,11 @@ export const App: React.FC = () => {
 
   const handleGithubPull = async () => {
     try {
-      setSyncStatus({ kind: 'syncing', text: '☁ pulling…' });
+      setSyncStatus({ kind: 'syncing', text: 'Pulling…' });
       const pulled = await pullGithubRemote();
-      if (pulled) setSyncStatus({ kind: '', text: '☁ pulled successfully' });
+      if (pulled) setSyncStatus({ kind: '', text: 'Pulled successfully' });
     } catch (_) {
-      setSyncStatus({ kind: 'error', text: '☁ pull failed' });
+      setSyncStatus({ kind: 'error', text: 'Pull failed' });
       showToast('Pull failed');
     }
   };
@@ -1271,11 +1297,44 @@ export const App: React.FC = () => {
 
   const handleSelectDashTab = (tab: DashNavTab) => {
     setActiveTripId(null);
+    if (tab !== 'calendar') {
+      setCalendarReturnTrip(null);
+    }
+    if (tab !== 'settings') {
+      previousNonSettingsTabRef.current = tab;
+      setRecentDashTabs(prev => [tab, ...prev.filter(x => x !== tab)].slice(0, 5));
+    } else if (activeDashTab !== 'settings') {
+      previousNonSettingsTabRef.current = activeDashTab;
+    }
     setActiveDashTab(tab);
   };
 
+  const handleNavigateFromTrip = (trip: Trip, tripTab: string, targetDashTab: DashNavTab) => {
+    setActiveTripId(null);
+    if (targetDashTab === 'calendar') {
+      setCalendarReturnTrip({ tripId: trip.id, tripTab: tripTab || 'plan' });
+    } else {
+      setCalendarReturnTrip(null);
+    }
+    previousNonSettingsTabRef.current = targetDashTab;
+    setRecentDashTabs(prev => [targetDashTab, ...prev.filter(x => x !== targetDashTab)].slice(0, 5));
+    setActiveDashTab(targetDashTab);
+  };
+
+  const appearanceSettings = liveSettingsDraft || state.settings;
+
   const appContent = (
-    <div id="travel-ledger-root">
+    <div
+      id="travel-ledger-root"
+      data-theme={appearanceSettings.themeMode || 'editorial_light'}
+      data-accent={appearanceSettings.accentPalette || 'brass'}
+      data-font-scale={appearanceSettings.typographyScale || 'standard'}
+      data-font-style={appearanceSettings.fontStyle || 'editorial_serif'}
+      data-density={appearanceSettings.uiDensity || 'comfortable'}
+      data-card-style={appearanceSettings.cardStyle || 'elevated'}
+      data-motion={appearanceSettings.motionPreference || 'full'}
+      data-contrast={appearanceSettings.highContrastMode ? 'true' : 'false'}
+    >
       {quotaExceeded && (
         <div style={{
           background: '#fffbeb',
@@ -1312,7 +1371,7 @@ export const App: React.FC = () => {
           saveFlagVisible={saveFlagVisible}
           syncStatus={syncStatus}
           onOpenChangelog={() => setModalType('changelog')}
-          onOpenSettings={() => setModalType('settings')}
+          onOpenSettings={() => handleSelectDashTab('settings')}
           onHomeClick={() => handleSelectDashTab('trips')}
           onOpenCurrencyConverter={() => setModalType('currencyConverter')}
           onToggleMobileMenu={() => setMobileMenuOpen(v => !v)}
@@ -1345,10 +1404,12 @@ export const App: React.FC = () => {
             collapsed={sidebarCollapsed}
             mobileOpen={mobileMenuOpen}
             counts={sidebarCounts}
+            settings={appearanceSettings}
+            recentDashTabs={recentDashTabs}
             onToggleCollapse={() => setSidebarCollapsed(v => !v)}
             onCloseMobile={() => setMobileMenuOpen(false)}
             onSelectDashTab={handleSelectDashTab}
-            onOpenSettings={() => setModalType('settings')}
+            onOpenSettings={() => handleSelectDashTab('settings')}
             onOpenCommandPalette={() => setCommandPaletteOpen(true)}
             onReturnToActiveTrip={() => {
               if (currentTrip) setActiveTripId(currentTrip.id);
@@ -1363,6 +1424,7 @@ export const App: React.FC = () => {
                     reservations={state.reservations || []}
                     trips={state.trips}
                     travellers={state.travellers || []}
+                    settings={state.settings}
                     onUpdateReservations={handleUpdateReservations}
                     onUpdateTrip={handleUpdateTrip}
                     onShowToast={showToast}
@@ -1372,6 +1434,7 @@ export const App: React.FC = () => {
                     inbox={state.travelInbox || []}
                     trips={state.trips}
                     reservations={state.reservations || []}
+                    settings={state.settings}
                     onUpdateInbox={handleUpdateInbox}
                     onCreateReservation={handleCreateReservation}
                     onUpdateReservations={handleUpdateReservations}
@@ -1392,6 +1455,7 @@ export const App: React.FC = () => {
                     flights={state.flightSegments || []}
                     transports={state.transportSegments || []}
                     travellers={state.travellers || []}
+                    settings={state.settings}
                     onUpdateFlights={handleUpdateFlights}
                     onUpdateTransports={handleUpdateTransports}
                     onShowToast={showToast}
@@ -1468,9 +1532,20 @@ export const App: React.FC = () => {
                     onUpdateTasks={handleUpdateTasks}
                     onSelectDashTab={handleSelectDashTab}
                     onOpenTrip={(id, initialTab) => {
+                      setCalendarReturnTrip(null);
+                      setActiveDashTab('trips');
                       setActiveTripId(id);
                       setActiveTripTab(initialTab || 'plan');
                     }}
+                    focusedTripId={calendarReturnTrip?.tripId ?? null}
+                    returnTripContext={calendarReturnTrip}
+                    onReturnToTrip={(tripId, tripTab) => {
+                      setCalendarReturnTrip(null);
+                      setActiveDashTab('trips');
+                      setActiveTripId(tripId);
+                      setActiveTripTab(tripTab || 'plan');
+                    }}
+                    onClearTripContext={() => setCalendarReturnTrip(null)}
                     onShowToast={showToast}
                   />
                 ) : activeDashTab === 'tasks' ? (
@@ -1585,6 +1660,36 @@ export const App: React.FC = () => {
                     }}
                     onShowToast={showToast}
                   />
+                ) : activeDashTab === 'settings' ? (
+                  <SettingsWorkspace
+                    settings={state.settings}
+                    trips={state.trips}
+                    user={user}
+                    cloudSyncStatus={cloudSyncStatus}
+                    previousTabLabel={previousNonSettingsTabRef.current === 'trips' ? 'Command Centre' : previousNonSettingsTabRef.current.replace(/_/g, ' ')}
+                    onDraftChange={setLiveSettingsDraft}
+                    onBack={() => handleSelectDashTab(previousNonSettingsTabRef.current || 'trips')}
+                    onSaveSettings={newSettings => {
+                      updateState(prev => ({ ...prev, settings: newSettings }));
+                      setLiveSettingsDraft(null);
+                    }}
+                    onUpdateTrip={handleUpdateTrip}
+                    onOpenReorderTabs={() => setModalType('reorderTabs')}
+                    onOpenGithubSync={() => setModalType('githubSync')}
+                    onOpenBackupManager={() => setModalType('backupHistory')}
+                    onOpenMapSettings={() => setModalType('mapSettings')}
+                    onExportBackup={handleExportBackup}
+                    onImportBackup={handleImportBackup}
+                    onExportZipArchive={handleExportZipArchive}
+                    onRestoreZipArchive={handleRestoreZipArchive}
+                    onOpenTrash={() => setModalType('trash')}
+                    onOpenActivityLog={() => setModalType('activityLog')}
+                    onManageCategories={() => setModalType('categories')}
+                    githubConfigured={githubConfigured(state.settings)}
+                    onGithubPush={handleGithubPush}
+                    onGithubPull={handleGithubPull}
+                    onShowToast={showToast}
+                  />
                 ) : (
                   <DashboardView
                     trips={state.trips}
@@ -1601,7 +1706,7 @@ export const App: React.FC = () => {
                     onNewTrip={() => setModalType('newTrip')}
                     onManageCategories={() => setModalType('categories')}
                     onUpdateTrip={handleUpdateTrip}
-                    onOpenSettings={() => setModalType('settings')}
+                    onOpenSettings={() => handleSelectDashTab('settings')}
                     onDismissRecommendation={handleDismissRecommendation}
                     onCreateTask={task => {
                       handleCreateTask(task);
@@ -1638,7 +1743,10 @@ export const App: React.FC = () => {
                 settings={state.settings}
                 activeTripTab={activeTripTab}
                 setActiveTripTab={setActiveTripTab}
-                onBackToDashboard={() => setActiveTripId(null)}
+                onBackToDashboard={() => {
+                  setActiveTripId(null);
+                  setActiveDashTab('trips');
+                }}
                 onUpdateTrip={handleUpdateTrip}
                 onEditTrip={() => {
                   setModalType('editTrip');
@@ -1677,7 +1785,7 @@ export const App: React.FC = () => {
                 onExportPDF={() => handleExportPDF(currentTrip)}
                 onShowToast={showToast}
                 onOpenCurrencyConverter={() => setModalType('currencyConverter')}
-                onNavigateWorkspace={handleSelectDashTab}
+                onNavigateWorkspace={tab => handleNavigateFromTrip(currentTrip, activeTripTab, tab)}
                 onCompleteTrip={() => handleCompleteTrip(currentTrip)}
               />
             )}
@@ -1696,7 +1804,7 @@ export const App: React.FC = () => {
               setActiveTripTab(initialTab || 'budget');
             }}
             onNewTrip={() => setModalType('newTrip')}
-            onOpenSettings={() => setModalType('settings')}
+            onOpenSettings={() => handleSelectDashTab('settings')}
           />
         )}
 
@@ -1711,22 +1819,23 @@ export const App: React.FC = () => {
         {/* Modals */}
         {modalType === 'newTrip' && (
           <TripModal
+            settings={state.settings}
             onClose={() => setModalType(null)}
             onSave={tripData => {
               const newT: Trip = {
                 id: uid('trip'),
                 name: tripData.name!,
                 year: tripData.year!,
-                status: tripData.status!,
-                isArchived: tripData.status === 'archived',
+                status: tripData.status || state.settings.defaultTripStatus || 'upcoming',
+                isArchived: (tripData.status || state.settings.defaultTripStatus) === 'archived',
                 budget: tripData.budget!,
                 startDate: tripData.startDate || null,
                 endDate: tripData.endDate || null,
-                travelers: tripData.travelers || 2,
+                travelers: tripData.travelers || state.settings.defaultTripTravelers || 2,
                 notes: '',
                 expenses: [],
                 planItems: [],
-                timelineMode: 'days',
+                timelineMode: state.settings.defaultTimelineMode || 'days',
                 timelineManualOrder: true,
                 research: [],
                 packingList: [],
@@ -1737,7 +1846,7 @@ export const App: React.FC = () => {
                 country: tripData.country || '',
                 countryGuessed: false,
                 homeCurrency: tripData.homeCurrency || state.settings.homeCurrency || 'GBP',
-                defaultExpenseCurrency: tripData.defaultExpenseCurrency || 'EUR',
+                defaultExpenseCurrency: tripData.defaultExpenseCurrency || undefined,
                 mapEmbedUrl: '',
                 manualEstimates: [],
                 hiddenSheets: [],
@@ -1765,13 +1874,28 @@ export const App: React.FC = () => {
         {modalType === 'editTrip' && modalPayload?.trip && (
           <TripModal
             existing={modalPayload.trip}
+            settings={state.settings}
             onClose={() => setModalType(null)}
             onSave={tripData => {
+              const prevTrip: Trip = modalPayload.trip;
+              const prevBudget = Number(prevTrip.budget) || 0;
+              const nextBudget = tripData.budget ?? prevBudget;
+              const nextHistory = [...(prevTrip.budgetHistory || [])];
+              if (tripData.budget !== undefined && tripData.budget !== prevTrip.budget) {
+                nextHistory.unshift({
+                  id: uid('bhist'),
+                  ts: Date.now(),
+                  previousBudget: prevBudget,
+                  newBudget: nextBudget,
+                  note: 'Updated in Edit Trip Details'
+                });
+              }
               handleUpdateTrip(
                 {
-                  ...modalPayload.trip,
+                  ...prevTrip,
                   ...tripData,
-                  isArchived: tripData.status ? tripData.status === 'archived' : modalPayload.trip.isArchived,
+                  budgetHistory: nextHistory.slice(0, 40),
+                  isArchived: tripData.status ? tripData.status === 'archived' : prevTrip.isArchived,
                   updatedAt: Date.now()
                 },
                 { action: 'trip-edited', detail: `Updated details for "${tripData.name}"` }
@@ -1785,6 +1909,7 @@ export const App: React.FC = () => {
           <ExpenseModal
             trip={currentTrip}
             categories={state.categories}
+            settings={state.settings}
             onClose={() => setModalType(null)}
             onAddNewCategory={(name, color) => {
               updateState(prev => ({
@@ -1804,13 +1929,17 @@ export const App: React.FC = () => {
                 exchangeRate: expData.exchangeRate,
                 homeCurrency: expData.homeCurrency
               };
+              const tripCur = newExp.homeCurrency || resolveTripCurrency(currentTrip, state.settings);
               handleUpdateTrip(
                 {
                   ...currentTrip,
                   expenses: [...currentTrip.expenses, newExp],
                   updatedAt: Date.now()
                 },
-                { action: 'expense-added', detail: `Added "${newExp.description}" (${fmt(newExp.quantity * newExp.unitCost)}) to ${currentTrip.name}` }
+                {
+                  action: 'expense-added',
+                  detail: `Added "${newExp.description}" (${formatCurrencyAmount(newExp.quantity * newExp.unitCost, tripCur, state.settings)}) to ${currentTrip.name}`
+                }
               );
               setModalType(null);
             }}
@@ -1821,6 +1950,7 @@ export const App: React.FC = () => {
           <AddEstimateModal
             trip={currentTrip}
             categories={state.categories}
+            settings={state.settings}
             onClose={() => setModalType(null)}
             onSave={estData => {
               const newEst = {
@@ -1834,13 +1964,17 @@ export const App: React.FC = () => {
                 exchangeRate: estData.exchangeRate,
                 homeCurrency: estData.homeCurrency
               };
+              const tripCur = newEst.homeCurrency || resolveTripCurrency(currentTrip, state.settings);
               handleUpdateTrip(
                 {
                   ...currentTrip,
                   manualEstimates: [...currentTrip.manualEstimates, newEst],
                   updatedAt: Date.now()
                 },
-                { action: 'estimate-added', detail: `Added estimate "${newEst.description}" (${fmt(newEst.quantity * newEst.unitCost)}) to ${currentTrip.name}` }
+                {
+                  action: 'estimate-added',
+                  detail: `Added estimate "${newEst.description}" (${formatCurrencyAmount(newEst.quantity * newEst.unitCost, tripCur, state.settings)}) to ${currentTrip.name}`
+                }
               );
               setModalType(null);
             }}
@@ -2083,6 +2217,7 @@ export const App: React.FC = () => {
         {modalType === 'addPackingItem' && currentTrip && (
           <PackingItemModal
             defaultCategory={modalPayload?.defaultCat}
+            settings={resolveTripSettings(state.settings, currentTrip)}
             onClose={() => setModalType(null)}
             onSave={itemData => {
               const newPack = {
@@ -2378,6 +2513,7 @@ export const App: React.FC = () => {
             githubConfigured={githubConfigured(state.settings)}
             onGithubPush={handleGithubPush}
             onGithubPull={handleGithubPull}
+            onShowToast={showToast}
           />
         )}
       </div>

@@ -1,5 +1,8 @@
 import { SUPPORTED_CURRENCIES } from '../types.ts';
-import type { CurrencyInfo } from '../types.ts';
+import type { CurrencyInfo, Settings } from '../types.ts';
+
+export const EXCHANGE_RATE_SOURCE_DISCLOSURE =
+  'Offline ECB & central-bank reference baseline (cached local static ratios; optional manual overrides supported; live FX APIs inactive in £0 mode).';
 
 export function getCurrencyInfo(code: string | undefined): CurrencyInfo {
   if (!code) return SUPPORTED_CURRENCIES[0]; // GBP
@@ -15,16 +18,35 @@ export function getCurrencyInfo(code: string | undefined): CurrencyInfo {
   };
 }
 
+export function applyFinanceRounding(
+  amount: number,
+  settings?: Partial<Pick<Settings, 'financeDecimals' | 'financeRoundingMode'>>
+): number {
+  const decimals = settings?.financeDecimals === 0 ? 0 : 2;
+  const mode = settings?.financeRoundingMode || 'nearest';
+  const factor = Math.pow(10, decimals);
+  const scaled = amount * factor;
+  if (mode === 'floor') return Math.floor(scaled + 1e-9) / factor;
+  if (mode === 'ceil') return Math.ceil(scaled - 1e-9) / factor;
+  return Math.round(scaled + Number.EPSILON) / factor;
+}
+
 export function formatCurrencyAmount(
   amount: number | null | undefined,
-  currencyCode?: string
+  currencyCode?: string,
+  settings?: Partial<Pick<Settings, 'currencySymbolPosition' | 'financeDecimals' | 'financeRoundingMode'>>
 ): string {
   if (amount == null || !Number.isFinite(amount)) return '—';
   const info = getCurrencyInfo(currencyCode);
-  const formatted = amount.toLocaleString('en-GB', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+  const decimals = settings?.financeDecimals === 0 ? 0 : 2;
+  const rounded = applyFinanceRounding(amount, settings);
+  const formatted = rounded.toLocaleString('en-GB', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
   });
+  if (settings?.currencySymbolPosition === 'after') {
+    return `${formatted} ${info.symbol}`;
+  }
   return `${info.symbol}${formatted}`;
 }
 

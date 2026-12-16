@@ -57,6 +57,8 @@ export const TravelAssistantTab: React.FC<TravelAssistantTabProps> = ({
 
   const showEvidence = state.settings.assistantShowEvidenceDetails !== false;
   const requireConfirm = state.settings.assistantConfirmActions !== false;
+  const isProactive = state.settings.assistantSuggestionMode !== 'on_demand';
+  const [showOnDemandInsights, setShowOnDemandInsights] = useState(false);
   const savedThreads = state.assistantThreads || [];
 
   const insights = useMemo(() => generateTravelInsights(state), [state]);
@@ -764,7 +766,31 @@ export const TravelAssistantTab: React.FC<TravelAssistantTabProps> = ({
       </div>
 
       {/* Live Portfolio Alerts */}
-      {insights.length === 0 ? (
+      {!isProactive && !showOnDemandInsights ? (
+        <div
+          style={{
+            background: 'var(--paper-raised)',
+            border: '1px solid var(--paper-edge)',
+            borderRadius: '10px',
+            padding: '18px 20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <div>
+            <strong style={{ fontSize: '14px' }}>On-Demand Guidance Mode Active</strong>
+            <div style={{ fontSize: '12.5px', color: 'var(--ink-soft)', marginTop: '2px' }}>
+              Proactive alerts are paused ({insights.length} ready for inspection). Ask a question above or reveal alerts on demand.
+            </div>
+          </div>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => setShowOnDemandInsights(true)}>
+            Reveal Portfolio Alerts ({insights.length})
+          </button>
+        </div>
+      ) : insights.length === 0 ? (
         <div
           style={{
             background: 'var(--paper-raised)',

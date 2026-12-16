@@ -1870,10 +1870,11 @@ body {
   border-color: #40516a;
 }
 
-#travel-ledger-root .hdr-btn .ico-brass { color: var(--brass); }
-#travel-ledger-root .hdr-btn .ico-green { color: var(--green); }
-#travel-ledger-root .hdr-btn .ico-blue { color: var(--blue); }
-#travel-ledger-root .hdr-btn .ico-ochre { color: var(--ochre); }
+#travel-ledger-root .hdr-btn svg,
+#travel-ledger-root .hdr-seg svg {
+  color: currentColor;
+  flex-shrink: 0;
+}
 
 /* Segmented control (Undo/Redo, Git Push/Pull) */
 #travel-ledger-root .hdr-seg {

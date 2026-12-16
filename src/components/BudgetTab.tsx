@@ -1,60 +1,107 @@
-import React, { useState } from 'react';
-import { Trip, Category, Expense, PlanItem, ManualEstimate } from '../types';
+import React, { useEffect, useState } from 'react';
+import { Coins, Pencil, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { Trip, Category, Expense, PlanItem, ManualEstimate, Settings } from '../types';
 import {
-  fmt,
   numVal,
   parseQty,
   parseMoney,
   lineTotal,
   singleLine,
   extractMapEmbedUrl,
-  tripTotal,
-  budgetCountedTotal
+  uid
 } from '../utils/helpers';
 import { removeBlankActual, resolveExpenseCategory } from '../utils/storage';
-import { formatCurrencyAmount } from '../utils/currency';
+import { formatCurrencyAmount, getCurrencyInfo } from '../utils/currency';
+import {
+  formatBudgetInputValue,
+  getTripBudgetBreakdown,
+  parseBudgetInput
+} from '../utils/budget';
 import { TripDocumentsPanel } from './TripDocumentsPanel';
 
 interface BudgetTabProps {
   trip: Trip;
   categories: Category[];
+  settings?: Settings;
   onUpdateTrip: (updated: Trip, logAction?: { action: string; detail: string }) => void;
   onOpenAddExpenseModal: () => void;
   onOpenAddEstimateModal: () => void;
   onOpenCurrencyConverter?: () => void;
+  onEditTrip?: () => void;
 }
 
 export const BudgetTab: React.FC<BudgetTabProps> = ({
   trip,
   categories,
+  settings,
   onUpdateTrip,
   onOpenAddExpenseModal,
   onOpenAddEstimateModal,
-  onOpenCurrencyConverter
+  onOpenCurrencyConverter,
+  onEditTrip
 }) => {
   const [mapEditMode, setMapEditMode] = useState(false);
   const [mapInputUrl, setMapInputUrl] = useState(trip.mapEmbedUrl || '');
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState(() => formatBudgetInputValue(trip));
+  const [budgetNoteDraft, setBudgetNoteDraft] = useState('');
+  const [budgetError, setBudgetError] = useState<string | null>(null);
 
-  const spent = tripTotal(trip);
-  const budgetSpent = budgetCountedTotal(trip);
+  useEffect(() => {
+    setBudgetDraft(formatBudgetInputValue(trip));
+    setBudgetError(null);
+  }, [trip.id, trip.budget]);
+
+  const breakdown = getTripBudgetBreakdown(trip, settings);
+  const spent = breakdown.actualSpend;
+  const totalEstimated = breakdown.estimatedTotal;
+  const tripCurrency = breakdown.currency;
+  const currencySymbol = getCurrencyInfo(tripCurrency).symbol;
+  const fmtTrip = (n: number | null | undefined) =>
+    n == null ? 'Not set' : formatCurrencyAmount(n, tripCurrency, breakdown.effectiveSettings);
 
   // Filter planned items with estimated cost
   const estimatedItems = trip.planItems
     .filter(i => i.cost != null)
     .sort((a, b) => a.sheet.localeCompare(b.sheet));
 
-  const totalEstimated =
-    estimatedItems.reduce(
-      (s, i) =>
-        s +
-        (Number(i.estimateQuantity == null ? 1 : i.estimateQuantity) || 0) *
-          (Number(i.cost) || 0),
-      0
-    ) +
-    trip.manualEstimates.reduce(
-      (s, m) => s + (Number(m.quantity) || 0) * (Number(m.unitCost) || 0),
-      0
+  const handleSaveInlineBudget = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseBudgetInput(budgetDraft, { allowEmpty: false });
+    if (!parsed.valid || parsed.value == null) {
+      setBudgetError(parsed.error || 'Enter a valid budget amount.');
+      return;
+    }
+
+    const prevBudget = breakdown.budget ?? 0;
+    const nextBudget = parsed.value;
+    const nextHistory = [...(trip.budgetHistory || [])];
+    if (nextBudget !== prevBudget || budgetNoteDraft.trim() || !breakdown.hasExplicitBudget) {
+      nextHistory.unshift({
+        id: uid('bhist'),
+        ts: Date.now(),
+        previousBudget: prevBudget,
+        newBudget: nextBudget,
+        note: budgetNoteDraft.trim() || 'Updated in Trip Budget'
+      });
+    }
+
+    onUpdateTrip(
+      {
+        ...trip,
+        budget: nextBudget,
+        budgetHistory: nextHistory.slice(0, 40),
+        updatedAt: Date.now()
+      },
+      {
+        action: 'trip-budget-updated',
+        detail: `Updated budget for "${trip.name}" to ${fmtTrip(nextBudget)}`
+      }
     );
+    setEditingBudget(false);
+    setBudgetNoteDraft('');
+    setBudgetError(null);
+  };
 
   // Handlers for Estimated Costs
   const handlePlannedEstimateChange = (
@@ -198,7 +245,10 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
         expenses: updatedExpenses,
         updatedAt: Date.now()
       },
-      { action: 'expense-deleted', detail: `Removed "${exp.description}" (${fmt(exp.quantity * (exp.unitCost || 0))}) from ${trip.name}` }
+      {
+        action: 'expense-deleted',
+        detail: `Removed "${exp.description}" (${fmtTrip(exp.quantity * (exp.unitCost || 0))}) from ${trip.name}`
+      }
     );
   };
 
@@ -228,8 +278,207 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
     setMapEditMode(false);
   };
 
+  const draftParsed = parseBudgetInput(budgetDraft, { allowEmpty: true });
+  const draftPerPerson =
+    breakdown.travelers > 1 && draftParsed.valid && draftParsed.value != null
+      ? draftParsed.value / breakdown.travelers
+      : null;
+
   return (
     <div>
+      {/* Authoritative Trip Budget & Allocation Card */}
+      <div className="chart-card" style={{ marginBottom: '18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Trip Budget &amp; Allocation ({tripCurrency})</h3>
+            <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--ink-soft)' }}>
+              Total allowance for {breakdown.travelers} {breakdown.travelers === 1 ? 'traveller' : 'travellers'} — confirmed spend is tracked separately from estimates.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={editingBudget ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}
+              onClick={() => {
+                setBudgetDraft(formatBudgetInputValue(trip));
+                setBudgetError(null);
+                setEditingBudget(prev => !prev);
+              }}
+            >
+              <Pencil size={13} strokeWidth={1.75} />
+              <span>{editingBudget ? 'Close Editor' : breakdown.hasExplicitBudget ? 'Edit Budget' : 'Set Budget'}</span>
+            </button>
+            {onEditTrip && (
+              <button type="button" className="btn-ghost btn-sm" onClick={onEditTrip}>
+                <SlidersHorizontal size={13} strokeWidth={1.75} />
+                <span>Trip Details</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: '12px',
+            marginTop: '14px'
+          }}
+        >
+          <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--paper)', border: '1px solid var(--paper-edge)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--ink-soft)' }}>
+              Total Budget
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '18px', fontWeight: 700, color: 'var(--ink)', marginTop: '4px', fontVariantNumeric: 'tabular-nums' }}>
+              {breakdown.hasExplicitBudget ? fmtTrip(breakdown.budget) : 'Not set'}
+            </div>
+            {breakdown.budgetPerPerson != null && (
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
+                {fmtTrip(breakdown.budgetPerPerson)} / person
+              </div>
+            )}
+          </div>
+
+          <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--paper)', border: '1px solid var(--paper-edge)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--ink-soft)' }}>
+              Confirmed Spend
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '18px', fontWeight: 700, color: 'var(--ink)', marginTop: '4px', fontVariantNumeric: 'tabular-nums' }}>
+              {fmtTrip(spent)}
+            </div>
+            {breakdown.spentPerPerson != null && (
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
+                {fmtTrip(breakdown.spentPerPerson)} / person
+              </div>
+            )}
+          </div>
+
+          <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--paper)', border: '1px solid var(--paper-edge)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--ink-soft)' }}>
+              Planned Estimates
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '18px', fontWeight: 700, color: 'var(--blue)', marginTop: '4px', fontVariantNumeric: 'tabular-nums' }}>
+              {fmtTrip(totalEstimated)}
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)', marginTop: '2px' }}>
+              Excludes actual spend
+            </div>
+          </div>
+
+          <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--paper)', border: '1px solid var(--paper-edge)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--ink-soft)' }}>
+              {breakdown.isOverBudget ? 'Over Budget' : 'Remaining'}
+            </div>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '18px',
+                fontWeight: 700,
+                color: breakdown.remaining == null ? 'var(--ink-soft)' : breakdown.remaining < 0 ? 'var(--red)' : 'var(--green)',
+                marginTop: '4px',
+                fontVariantNumeric: 'tabular-nums'
+              }}
+            >
+              {breakdown.remaining == null
+                ? '—'
+                : breakdown.remaining < 0
+                ? fmtTrip(Math.abs(breakdown.remaining))
+                : fmtTrip(breakdown.remaining)}
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
+              {breakdown.usedPct != null
+                ? `${breakdown.usedPct}% of budget used`
+                : breakdown.hasExplicitBudget
+                ? 'Zero-budget trip'
+                : 'Set a budget to track'}
+            </div>
+          </div>
+        </div>
+
+        {breakdown.hasExplicitBudget && breakdown.budgetAmount > 0 && (
+          <div style={{ marginTop: '12px' }}>
+            <div className="pass-track" style={{ height: '7px' }}>
+              <div
+                className="pass-fill"
+                style={{
+                  width: `${Math.min(100, (spent / breakdown.budgetAmount) * 100)}%`,
+                  background: breakdown.isOverBudget ? 'var(--red)' : 'var(--green)'
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {editingBudget && (
+          <form
+            onSubmit={handleSaveInlineBudget}
+            style={{
+              marginTop: '14px',
+              paddingTop: '14px',
+              borderTop: '1px solid var(--paper-edge)',
+              display: 'grid',
+              gap: '10px'
+            }}
+          >
+            <div className="field-row">
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor={`inline-budget-${trip.id}`}>
+                  Total Trip Budget ({tripCurrency} {currencySymbol})
+                </label>
+                <input
+                  id={`inline-budget-${trip.id}`}
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="Enter amount (0 for zero budget)"
+                  value={budgetDraft}
+                  onChange={e => {
+                    setBudgetDraft(e.target.value);
+                    if (budgetError) setBudgetError(null);
+                  }}
+                />
+                {draftPerPerson != null && (
+                  <div style={{ fontSize: '11px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
+                    Per person ({breakdown.travelers}): {fmtTrip(draftPerPerson)}
+                  </div>
+                )}
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor={`inline-budget-note-${trip.id}`}>Revision Note (optional)</label>
+                <input
+                  id={`inline-budget-note-${trip.id}`}
+                  type="text"
+                  placeholder="e.g. Adjusted accommodation budget"
+                  value={budgetNoteDraft}
+                  onChange={e => setBudgetNoteDraft(e.target.value)}
+                />
+              </div>
+            </div>
+            {budgetError && (
+              <div style={{ fontSize: '12px', color: 'var(--red)', fontWeight: 600 }}>
+                {budgetError}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => {
+                  setEditingBudget(false);
+                  setBudgetDraft(formatBudgetInputValue(trip));
+                  setBudgetError(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn-primary btn-sm">
+                Save Budget
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
       <div className="budget-layout">
         {/* Estimated Costs Card */}
         <div className="chart-card budget-fixed-card">
@@ -295,13 +544,13 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                               style={{ textAlign: 'right' }}
                               onChange={e => handlePlannedEstimateChange(i, 'unit', e.target.value)}
                             />
-                            {i.currency && i.currency !== (trip.homeCurrency || 'GBP') && i.originalCost != null && (
+                            {i.currency && i.currency !== tripCurrency && i.originalCost != null && (
                               <div style={{ fontSize: '10px', color: 'var(--brass)', fontFamily: 'var(--font-mono)', textAlign: 'right', lineHeight: 1.1, marginTop: '2px' }} title={`Converted from ${i.currency} @ ${i.exchangeRate || '—'}`}>
                                 {formatCurrencyAmount(i.originalCost, i.currency)} (@{i.exchangeRate})
                               </div>
                             )}
                           </td>
-                          <td className="num">{fmt(lineTotal(qty, unit))}</td>
+                          <td className="num">{fmtTrip(lineTotal(qty, unit))}</td>
                           <td>
                             <button
                               className="btn-ghost estimate-reset"
@@ -309,7 +558,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                               title="Reset this row to its Plan values"
                               aria-label="Reset this row to its Plan values"
                             >
-                              ↺
+                              <RotateCcw size={13} strokeWidth={1.75} />
                             </button>
                           </td>
                         </tr>
@@ -356,13 +605,13 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                             style={{ textAlign: 'right' }}
                             onChange={e => handleManualEstimateChange(m, 'unit', e.target.value)}
                           />
-                          {m.currency && m.currency !== (trip.homeCurrency || 'GBP') && m.originalCost != null && (
+                          {m.currency && m.currency !== tripCurrency && m.originalCost != null && (
                             <div style={{ fontSize: '10px', color: 'var(--brass)', fontFamily: 'var(--font-mono)', textAlign: 'right', lineHeight: 1.1, marginTop: '2px' }} title={`Converted from ${m.currency} @ ${m.exchangeRate || '—'}`}>
                               {formatCurrencyAmount(m.originalCost, m.currency)} (@{m.exchangeRate})
                             </div>
                           )}
                         </td>
-                        <td className="num">{fmt(lineTotal(m.quantity, m.unitCost))}</td>
+                        <td className="num">{fmtTrip(lineTotal(m.quantity, m.unitCost))}</td>
                         <td>
                           <button
                             className="exp-del"
@@ -370,7 +619,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                             aria-label="Delete estimate"
                             title="Delete"
                           >
-                            ✕
+                            <X size={14} strokeWidth={1.75} />
                           </button>
                         </td>
                       </tr>
@@ -387,7 +636,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
               <tfoot>
                 <tr className="exp-foot">
                   <td colSpan={4}>Total Estimated</td>
-                  <td className="num">{fmt(totalEstimated)}</td>
+                  <td className="num">{fmtTrip(totalEstimated)}</td>
                   <td></td>
                 </tr>
               </tfoot>
@@ -395,15 +644,15 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
           </div>
 
           <p style={{ fontSize: '11.5px', color: 'var(--ink-soft)', margin: '10px 0 0' }}>
-            Actual spend so far:{' '}
-            <strong style={{ color: 'var(--ink)' }}>{fmt(spent)}</strong> —{' '}
+            Confirmed actual spend so far:{' '}
+            <strong style={{ color: 'var(--ink)' }}>{fmtTrip(spent)}</strong> —{' '}
             {spent > totalEstimated ? (
               <span style={{ color: 'var(--red)' }}>
-                {fmt(spent - totalEstimated)} over estimate
+                {fmtTrip(spent - totalEstimated)} over estimate
               </span>
             ) : (
               <span style={{ color: 'var(--green)' }}>
-                {fmt(totalEstimated - spent)} under estimate
+                {fmtTrip(totalEstimated - spent)} under estimate
               </span>
             )}
           </p>
@@ -415,11 +664,12 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
             {onOpenCurrencyConverter && (
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-ghost"
                 onClick={onOpenCurrencyConverter}
                 title="Open Currency Converter"
               >
-                💱 Currency Converter
+                <Coins size={14} strokeWidth={1.75} />
+                <span>Currency Converter</span>
               </button>
             )}
           </div>
@@ -427,7 +677,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
 
         {/* Actual Expenses Card */}
         <div className="chart-card budget-fixed-card">
-          <h3>Actual Expenses</h3>
+          <h3>Confirmed Expenses</h3>
           <div className="table-scroll budget-fixed-scroll">
             <table className="exp-table budget-exp-table">
               <thead>
@@ -501,7 +751,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                             style={{ textAlign: 'right' }}
                             onChange={ev => handleExpenseChange(e, 'cost', ev.target.value)}
                           />
-                          {e.currency && e.currency !== (trip.homeCurrency || 'GBP') && e.originalCost != null && (
+                          {e.currency && e.currency !== tripCurrency && e.originalCost != null && (
                             <div
                               style={{
                                 fontSize: '10px',
@@ -511,14 +761,14 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                                 textAlign: 'right',
                                 whiteSpace: 'nowrap'
                               }}
-                              title={`Converted from ${formatCurrencyAmount(e.originalCost, e.currency)} at rate 1 ${e.currency} = ${e.exchangeRate || '?'} ${trip.homeCurrency || 'GBP'}`}
+                              title={`Converted from ${formatCurrencyAmount(e.originalCost, e.currency)} at rate 1 ${e.currency} = ${e.exchangeRate || '?'} ${tripCurrency}`}
                             >
                               {formatCurrencyAmount(e.originalCost, e.currency)} {e.exchangeRate ? `(@${e.exchangeRate})` : ''}
                             </div>
                           )}
                         </td>
                         <td className="num" style={{ color: 'var(--ink-soft)' }}>
-                          {planned != null ? fmt(planned) : '—'}
+                          {planned != null ? fmtTrip(planned) : '—'}
                         </td>
                         <td className="num">
                           <input
@@ -542,7 +792,7 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
                             aria-label="Delete expense row"
                             title="Delete row"
                           >
-                            ✕
+                            <X size={14} strokeWidth={1.75} />
                           </button>
                         </td>
                       </tr>
@@ -558,8 +808,8 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
               </tbody>
               <tfoot>
                 <tr className="exp-foot">
-                  <td colSpan={5}>Total Expenses</td>
-                  <td className="num">{fmt(spent)}</td>
+                  <td colSpan={5}>Total Confirmed Spend</td>
+                  <td className="num">{fmtTrip(spent)}</td>
                   <td></td>
                 </tr>
               </tfoot>
@@ -573,11 +823,12 @@ export const BudgetTab: React.FC<BudgetTabProps> = ({
             {onOpenCurrencyConverter && (
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-ghost"
                 onClick={onOpenCurrencyConverter}
                 title="Open Currency Converter"
               >
-                💱 Currency Converter
+                <Coins size={14} strokeWidth={1.75} />
+                <span>Currency Converter</span>
               </button>
             )}
           </div>

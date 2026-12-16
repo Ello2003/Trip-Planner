@@ -3,6 +3,18 @@
 All notable changes to the **Travel Ledger** project are documented here.
 
 ---
+## [1.32.2] - 2026-12-15
+
+### Changed
+- Monochrome UI icon scheme: mobile tabs use Lucide stroke icons (ink/brass); decorative emoji removed site-wide from dashboard, trip chrome, modals, maps, and actions; currency/country flags and star ratings retained; mono-icons.css enforces currentColor strokes.
+
+
+## [1.32.1] - 2026-12-15
+
+### Changed
+- Monochrome UI icon scheme: mobile tabs use Lucide stroke icons (ink/brass); decorative emoji removed site-wide from dashboard, trip chrome, modals, maps, and actions; currency/country flags and star ratings retained; mono-icons.css enforces currentColor strokes.
+
+
 
 ## [1.24.2] - 2026-12-09
 

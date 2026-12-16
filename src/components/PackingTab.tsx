@@ -1,10 +1,11 @@
-import React from 'react';
-import { Trip, PackingItem, PACKING_CATEGORIES, PACKING_ESSENTIALS } from '../types';
+import React, { useMemo } from 'react';
+import { Trip, PackingItem, PACKING_CATEGORIES, PACKING_ESSENTIALS, Settings } from '../types';
 import { singleLine, uid } from '../utils/helpers';
 import { SortableList, SortableRow, DragHandle } from './Sortable';
 
 interface PackingTabProps {
   trip: Trip;
+  settings?: Settings;
   onUpdateTrip: (updated: Trip, logAction?: { action: string; detail: string }) => void;
   onOpenAddPackingModal: (defaultCat?: string) => void;
   onShowToast: (msg: string) => void;
@@ -12,10 +13,19 @@ interface PackingTabProps {
 
 export const PackingTab: React.FC<PackingTabProps> = ({
   trip,
+  settings,
   onUpdateTrip,
   onOpenAddPackingModal,
   onShowToast
 }) => {
+  const showCompletionPct = settings?.packingShowCompletionPct !== false;
+  const allCategories = useMemo(() => {
+    const baseKeys = new Set(PACKING_CATEGORIES.map(c => c.key));
+    const extras = (settings?.packingCustomCategories || [])
+      .filter(k => k.trim() && !baseKeys.has(k))
+      .map(key => ({ key, color: 'var(--slate)' }));
+    return [...PACKING_CATEGORIES, ...extras];
+  }, [settings?.packingCustomCategories]);
   const total = trip.packingList.length;
   const packed = trip.packingList.filter(p => p.packed).length;
   const pct = total ? Math.round((packed / total) * 100) : 0;
@@ -94,12 +104,13 @@ export const PackingTab: React.FC<PackingTabProps> = ({
           + Essentials
         </button>
         <div style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--ink-soft)' }}>
-          {packed}/{total} packed ({pct}%)
+          {packed}/{total} packed{showCompletionPct ? ` (${pct}%)` : ''}
+          {settings?.packingWeightUnit ? ` · ${settings.packingWeightUnit}` : ''}
         </div>
       </div>
 
       <div>
-        {PACKING_CATEGORIES.map(c => {
+        {allCategories.map(c => {
           const items = trip.packingList.filter(i => i.category === c.key);
           return (
             <div className={`sheet-section ${items.length ? '' : 'is-empty'}`} key={c.key}>

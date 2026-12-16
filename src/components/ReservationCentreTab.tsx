@@ -5,10 +5,13 @@ import {
   ReservationCategory,
   ReservationItem,
   ReservationStatus,
+  Settings,
   TravellerProfile,
   Trip
 } from '../types';
-import { uid } from '../utils/helpers';
+import { uid, formatUserDate, formatUserTime } from '../utils/helpers';
+import { formatCurrencyAmount } from '../utils/currency';
+import { resolveTripSettings } from '../utils/settingsRegistry';
 import {
   Plane,
   Hotel,
@@ -29,6 +32,7 @@ interface ReservationCentreTabProps {
   reservations: ReservationItem[];
   trips: Trip[];
   travellers: TravellerProfile[];
+  settings?: Settings;
   onUpdateReservations: (res: ReservationItem[]) => void;
   onUpdateTrip: (updated: Trip, logAction?: { action: string; detail: string }) => void;
   onShowToast: (msg: string) => void;
@@ -50,6 +54,7 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
   reservations,
   trips,
   travellers,
+  settings,
   onUpdateReservations,
   onUpdateTrip,
   onShowToast
@@ -63,11 +68,11 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
 
   // Reservation form state
   const [fTripId, setFTripId] = useState(trips[0]?.id || '');
-  const [fCategory, setFCategory] = useState<ReservationCategory>('air');
+  const [fCategory, setFCategory] = useState<ReservationCategory>(settings?.defaultReservationCategory || 'air');
   const [fCustomCat, setFCustomCat] = useState('');
   const [fSupplier, setFSupplier] = useState('');
   const [fRef, setFRef] = useState('');
-  const [fStatus, setFStatus] = useState<ReservationStatus>('confirmed');
+  const [fStatus, setFStatus] = useState<ReservationStatus>(settings?.defaultReservationStatus || 'confirmed');
   const [fPaymentStatus, setFPaymentStatus] = useState<PaymentStatus>('paid');
   const [fStartDate, setFStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [fStartTime, setFStartTime] = useState('09:00');
@@ -75,7 +80,7 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
   const [fEndTime, setFEndTime] = useState('12:00');
   const [fLocation, setFLocation] = useState('');
   const [fCost, setFCost] = useState<string>('0');
-  const [fCurrency, setFCurrency] = useState('GBP');
+  const [fCurrency, setFCurrency] = useState(settings?.homeCurrency || 'GBP');
   const [fAmountPaid, setFAmountPaid] = useState<string>('');
   const [fRefundAmount, setFRefundAmount] = useState<string>('');
   const [fCancelCharge, setFCancelCharge] = useState<string>('');
@@ -86,11 +91,11 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
   const openNewModal = () => {
     setEditingRes(null);
     setFTripId(trips[0]?.id || '');
-    setFCategory('air');
+    setFCategory(settings?.defaultReservationCategory || 'accommodation');
     setFCustomCat('');
     setFSupplier('');
     setFRef('');
-    setFStatus('confirmed');
+    setFStatus(settings?.defaultReservationStatus || 'confirmed');
     setFPaymentStatus('paid');
     setFStartDate(trips[0]?.startDate || new Date().toISOString().slice(0, 10));
     setFStartTime('09:00');
@@ -98,7 +103,7 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
     setFEndTime('12:00');
     setFLocation('');
     setFCost('0');
-    setFCurrency('GBP');
+    setFCurrency(settings?.homeCurrency || 'GBP');
     setFAmountPaid('');
     setFRefundAmount('');
     setFCancelCharge('');
@@ -261,20 +266,27 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
     onShowToast(`Linked "${res.supplier}" to ${trip.name} Budget (no duplicates)`);
   };
 
-  const filtered = reservations.filter(r => {
-    if (activeCategory !== 'all' && r.category !== activeCategory) return false;
-    if (selectedTripFilter !== 'all' && r.tripId !== selectedTripFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        r.supplier.toLowerCase().includes(q) ||
-        r.bookingReference.toLowerCase().includes(q) ||
-        (r.location && r.location.toLowerCase().includes(q)) ||
-        (r.customCategoryLabel && r.customCategoryLabel.toLowerCase().includes(q))
-      );
-    }
-    return true;
-  });
+  const sortMode = settings?.reservationsDefaultSort || 'date';
+  const filtered = reservations
+    .filter(r => {
+      if (activeCategory !== 'all' && r.category !== activeCategory) return false;
+      if (selectedTripFilter !== 'all' && r.tripId !== selectedTripFilter) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        return (
+          r.supplier.toLowerCase().includes(q) ||
+          r.bookingReference.toLowerCase().includes(q) ||
+          (r.location && r.location.toLowerCase().includes(q)) ||
+          (r.customCategoryLabel && r.customCategoryLabel.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortMode === 'supplier') return (a.supplier || '').localeCompare(b.supplier || '');
+      if (sortMode === 'category') return (a.category || '').localeCompare(b.category || '');
+      return `${a.startDate || '9999-12-31'} ${a.startTime || ''}`.localeCompare(`${b.startDate || '9999-12-31'} ${b.startTime || ''}`);
+    });
 
   const getCategoryIcon = (cat: string) => {
     switch (cat) {
@@ -367,6 +379,7 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
             <tbody>
               {filtered.map(res => {
                 const trip = trips.find(t => t.id === res.tripId);
+                const eff = settings ? resolveTripSettings(settings, trip) : undefined;
                 const isLinkedToBudget = Boolean(res.linkedExpenseId && trip?.expenses.some(e => e.id === res.linkedExpenseId));
                 return (
                   <tr key={res.id} style={{ cursor: 'pointer' }} onClick={() => setActiveReservation(res)}>
@@ -383,11 +396,11 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
                       </div>
                     </td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{res.bookingReference}</td>
-                    <td>{res.startDate || '—'}</td>
+                    <td>{res.startDate ? formatUserDate(res.startDate, eff) : '—'}</td>
                     <td>{trip?.name || 'General'}</td>
                     <td>
                       <div style={{ fontWeight: 600 }}>
-                        {res.cost != null ? `${res.currency || 'GBP'} ${res.cost.toFixed(2)}` : '—'}
+                        {res.cost != null ? formatCurrencyAmount(res.cost, res.currency || eff?.homeCurrency || 'GBP', eff) : '—'}
                       </div>
                       <div style={{ fontSize: '11px', color: 'var(--ink-soft)', textTransform: 'capitalize' }}>
                         {res.paymentStatus.replace(/_/g, ' ')}
@@ -443,7 +456,20 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
                 {fCategory === 'other' ? (
                   <div className="field">
                     <label>Custom Category Label</label>
-                    <input type="text" placeholder="e.g. Airport Lounge / Theatre" value={fCustomCat} onChange={e => setFCustomCat(e.target.value)} />
+                    <input
+                      type="text"
+                      list="custom-res-cat-list"
+                      placeholder="e.g. Airport Lounge / Theatre"
+                      value={fCustomCat}
+                      onChange={e => setFCustomCat(e.target.value)}
+                    />
+                    {(settings?.customReservationCategories?.length || 0) > 0 && (
+                      <datalist id="custom-res-cat-list">
+                        {settings!.customReservationCategories!.map(lbl => (
+                          <option key={lbl} value={lbl} />
+                        ))}
+                      </datalist>
+                    )}
                   </div>
                 ) : (
                   <div className="field">
@@ -576,17 +602,20 @@ export const ReservationCentreTab: React.FC<ReservationCentreTabProps> = ({
               <div style={{ padding: '12px', background: 'var(--paper-raised)', borderRadius: '8px' }}>
                 <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>Cost & Payment</div>
                 <div style={{ fontWeight: 600 }}>
-                  {activeReservation.cost != null ? `${activeReservation.currency || 'GBP'} ${activeReservation.cost.toFixed(2)}` : '—'} ({activeReservation.paymentStatus.replace(/_/g, ' ')})
+                  {activeReservation.cost != null ? formatCurrencyAmount(activeReservation.cost, activeReservation.currency || settings?.homeCurrency || 'GBP', settings) : '—'} ({activeReservation.paymentStatus.replace(/_/g, ' ')})
                 </div>
               </div>
               <div style={{ padding: '12px', background: 'var(--paper-raised)', borderRadius: '8px' }}>
                 <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>Dates</div>
-                <div style={{ fontWeight: 600 }}>{activeReservation.startDate || '—'} {activeReservation.startTime || ''}</div>
+                <div style={{ fontWeight: 600 }}>
+                  {activeReservation.startDate ? formatUserDate(activeReservation.startDate, settings) : '—'}{' '}
+                  {activeReservation.startTime ? formatUserTime(activeReservation.startTime, settings) : ''}
+                </div>
               </div>
               {activeReservation.cancellationDeadline && (
                 <div style={{ padding: '12px', background: 'var(--paper-raised)', borderRadius: '8px' }}>
                   <div style={{ fontSize: '11px', color: 'var(--ink-soft)' }}>Cancellation Deadline</div>
-                  <div style={{ fontWeight: 600 }}>{activeReservation.cancellationDeadline}</div>
+                  <div style={{ fontWeight: 600 }}>{formatUserDate(activeReservation.cancellationDeadline, settings)}</div>
                 </div>
               )}
             </div>

@@ -10,17 +10,19 @@ import {
   formatDocSize
 } from '../utils/docStore';
 
+import { FileText, Image as ImageIcon, Table2, Paperclip, X } from 'lucide-react';
+
 const ACCEPT =
   '.pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.rtf,.pages,.heic';
 
-function iconFor(mime: string, name: string): string {
+function iconFor(mime: string, name: string): React.ReactNode {
   const m = (mime || '').toLowerCase();
   const n = name.toLowerCase();
-  if (m.includes('pdf') || n.endsWith('.pdf')) return '📄';
-  if (m.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic)$/.test(n)) return '🖼️';
-  if (m.includes('sheet') || m.includes('excel') || /\.(xlsx?|csv)$/.test(n)) return '📊';
-  if (m.includes('word') || /\.(docx?|rtf|pages)$/.test(n)) return '📝';
-  return '📎';
+  if (m.includes('pdf') || n.endsWith('.pdf')) return <FileText size={17} strokeWidth={1.75} />;
+  if (m.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic)$/.test(n)) return <ImageIcon size={17} strokeWidth={1.75} />;
+  if (m.includes('sheet') || m.includes('excel') || /\.(xlsx?|csv)$/.test(n)) return <Table2 size={17} strokeWidth={1.75} />;
+  if (m.includes('word') || /\.(docx?|rtf|pages)$/.test(n)) return <FileText size={17} strokeWidth={1.75} />;
+  return <Paperclip size={17} strokeWidth={1.75} />;
 }
 
 function isPdf(doc: TripDoc): boolean {
@@ -280,7 +282,7 @@ export const TripDocumentsPanel: React.FC<TripDocumentsPanelProps> = ({
                   borderRadius: '8px'
                 }}
               >
-                <span style={{ fontSize: '18px' }} aria-hidden>
+                <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--ink-soft)' }} aria-hidden>
                   {iconFor(d.mimeType, d.name)}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -316,8 +318,8 @@ export const TripDocumentsPanel: React.FC<TripDocumentsPanelProps> = ({
                 >
                   Download
                 </button>
-                <button type="button" className="exp-del" title="Remove" onClick={() => handleRemove(d.id)}>
-                  ✕
+                <button type="button" className="exp-del" title="Remove" aria-label={`Remove ${d.name}`} onClick={() => handleRemove(d.id)}>
+                  <X size={13} strokeWidth={1.75} />
                 </button>
               </li>
             ))}

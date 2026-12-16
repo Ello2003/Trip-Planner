@@ -435,8 +435,25 @@ export function evaluateInAppReminders(
     });
   });
 
+  const enabledCategories = Array.isArray(state.settings?.reminderCategoriesEnabled)
+    ? new Set(state.settings!.reminderCategoriesEnabled)
+    : null;
+
+  const filteredReminders = enabledCategories
+    ? reminders.filter(r => {
+        if (r.sourceType === 'wallet_doc') return enabledCategories.has('documents');
+        if (r.sourceType === 'reservation') return enabledCategories.has('reservations');
+        if (r.sourceType === 'task') return enabledCategories.has('tasks');
+        if (r.sourceType === 'plan_item') return enabledCategories.has('calendar');
+        if (r.sourceType === 'flight' || r.sourceType === 'transport') {
+          return enabledCategories.has('reservations') || enabledCategories.has('calendar');
+        }
+        return true;
+      })
+    : reminders;
+
   const sevRank: Record<InAppReminder['severity'], number> = { critical: 0, attention: 1, info: 2 };
-  return reminders.sort(
+  return filteredReminders.sort(
     (a, b) =>
       Number(a.dismissed) - Number(b.dismissed) ||
       sevRank[a.severity] - sevRank[b.severity] ||

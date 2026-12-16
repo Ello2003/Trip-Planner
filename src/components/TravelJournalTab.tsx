@@ -15,7 +15,8 @@ import {
   ArrowUpRight,
   Tag,
   FileText,
-  X
+  X,
+  MapPin
 } from 'lucide-react';
 import type { AppState, JournalEntry, MediaAsset, Trip } from '../types';
 import type { DashNavTab } from '../utils/uiPrefs';
@@ -25,7 +26,7 @@ import {
   type GroundedRetrospective
 } from '../utils/travelJournal';
 import { DOC_MAX_BYTES, getDocBlob, putDocBlob } from '../utils/docStore';
-import { uid } from '../utils/helpers';
+import { uid, formatUserDate, formatUserTime } from '../utils/helpers';
 
 interface TravelJournalTabProps {
   state: AppState;
@@ -94,7 +95,11 @@ export const TravelJournalTab: React.FC<TravelJournalTabProps> = ({
   onNavigateWorkspace,
   onShowToast
 }) => {
-  const [subTab, setSubTab] = useState<JournalSubTab>('entries');
+  const defaultLayout = state.settings.journalDefaultLayout || 'cards';
+  const showGeoPins = state.settings.journalShowGeoPins !== false;
+  const preferredTags = state.settings.journalDefaultCategories || [];
+  const privacyPosture = state.settings.journalPrivacyDefault || 'private_local';
+  const [subTab, setSubTab] = useState<JournalSubTab>(() => (defaultLayout === 'timeline' ? 'timeline' : 'entries'));
   const [search, setSearch] = useState('');
   const [tripFilter, setTripFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
@@ -436,7 +441,13 @@ export const TravelJournalTab: React.FC<TravelJournalTabProps> = ({
               </button>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: defaultLayout === 'compact_list' ? '1fr' : 'repeat(auto-fit, minmax(340px, 1fr))',
+                gap: defaultLayout === 'compact_list' ? '10px' : '16px'
+              }}
+            >
               {filteredEntries.map(entry => {
                 const linkedTrip = entry.tripId ? tripMap.get(entry.tripId) : undefined;
                 const linkedDest = entry.destinationId ? destMap.get(entry.destinationId) : undefined;
@@ -451,26 +462,30 @@ export const TravelJournalTab: React.FC<TravelJournalTabProps> = ({
                       background: 'var(--paper)',
                       border: '1px solid var(--paper-edge)',
                       borderRadius: '10px',
-                      padding: '18px',
+                      padding: defaultLayout === 'compact_list' ? '12px 16px' : '18px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '12px'
+                      gap: defaultLayout === 'compact_list' ? '8px' : '12px'
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>
-                          <span>{entry.date}{entry.time ? ` · ${entry.time}` : ''}</span>
+                          <span>
+                            {formatUserDate(entry.date, state.settings)}
+                            {entry.time ? ` · ${formatUserTime(entry.time, state.settings)}` : ''}
+                          </span>
                           <span style={{ color: entry.status === 'draft' ? '#8A6320' : '#256B54', fontWeight: 600 }}>
                             {entry.status.toUpperCase()}
                           </span>
+                          <span>{privacyPosture === 'shareable' ? 'SHAREABLE' : 'PRIVATE'}</span>
                           {entry.rating != null && <span>★ {entry.rating}/5</span>}
                         </div>
                         <h3 style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontSize: '19px', color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                           {entry.title}
                           {entry.favourite && <Heart size={14} fill="#9C7A3C" color="#9C7A3C" />}
                         </h3>
-                        {(linkedTrip || linkedDest || entry.destinationLabel) && (
+                        {(linkedTrip || (showGeoPins && (linkedDest || entry.destinationLabel))) && (
                           <div style={{ fontSize: '12px', color: 'var(--ink-soft)', marginTop: '3px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                             {linkedTrip && (
                               <button
@@ -481,13 +496,14 @@ export const TravelJournalTab: React.FC<TravelJournalTabProps> = ({
                                 {linkedTrip.name}
                               </button>
                             )}
-                            {(linkedDest || entry.destinationLabel) && (
+                            {showGeoPins && (linkedDest || entry.destinationLabel) && (
                               <button
                                 type="button"
-                                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--brass-dark)', textDecoration: 'underline', cursor: 'pointer', fontSize: '12px' }}
+                                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--brass-dark)', textDecoration: 'underline', cursor: 'pointer', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                                 onClick={() => onNavigateWorkspace('atlas')}
                               >
-                                {linkedDest?.name || entry.destinationLabel}
+                                <MapPin size={11} strokeWidth={1.75} />
+                                <span>{linkedDest?.name || entry.destinationLabel}</span>
                               </button>
                             )}
                           </div>
@@ -874,6 +890,24 @@ export const TravelJournalTab: React.FC<TravelJournalTabProps> = ({
                     onChange={e => setTagsInput(e.target.value)}
                     placeholder="Tags (comma-separated, e.g. food, architecture)"
                   />
+                  {preferredTags.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+                      {preferredTags.map(tag => (
+                        <button
+                          key={tag}
+                          type="button"
+                          className="btn-ghost btn-sm"
+                          style={{ fontSize: '10.5px', padding: '2px 6px' }}
+                          onClick={() => {
+                            const cur = tagsInput.split(',').map(x => x.trim()).filter(Boolean);
+                            if (!cur.includes(tag)) setTagsInput([...cur, tag].join(', '));
+                          }}
+                        >
+                          + {tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -971,8 +1005,9 @@ export const TravelJournalTab: React.FC<TravelJournalTabProps> = ({
                                 <ImageIcon size={14} color="var(--ink-soft)" />
                               )}
                             </div>
-                            <div style={{ fontSize: '9.5px', color: 'var(--ink)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {attached ? '✓ ' : ''}{asset.caption || asset.fileName}
+                            <div style={{ fontSize: '9.5px', color: 'var(--ink)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                              {attached && <Check size={10} strokeWidth={2} style={{ flexShrink: 0 }} />}
+                              <span>{asset.caption || asset.fileName}</span>
                             </div>
                           </button>
                         );

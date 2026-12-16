@@ -10,9 +10,11 @@ import {
   APILoadingStatus
 } from '@vis.gl/react-google-maps';
 import { Trip, PlanItem, Sheet, Category, Settings } from '../types';
-import { formatDateKey, fmt } from '../utils/helpers';
+import { formatDateKey, formatUserTime } from '../utils/helpers';
+import { formatCurrencyAmount } from '../utils/currency';
 import { buildPlaceQueries, searchPlaceLatLng } from '../utils/geocodePlace';
 import { getGoogleMapsApiKey } from '../utils/mapsHelper';
+import { Map as MapIcon, Settings as SettingsIcon, MapPin, Check } from 'lucide-react';
 
 interface TripMapProps {
   trip: Trip;
@@ -183,11 +185,17 @@ export const TripMap: React.FC<TripMapProps> = ({
   const [selectedSheet, setSelectedSheet] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<PlottedItem | null>(null);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const resolveLayer = (layer?: Settings['mapDefaultLayer']) =>
+    layer === 'satellite' ? 'hybrid' : layer || 'roadmap';
   const [fitCounter, setFitCounter] = useState<number>(0);
-  const [mapType, setMapType] = useState<string>('roadmap');
+  const [mapType, setMapType] = useState<string>(() => resolveLayer(settings.mapDefaultLayer));
   const [dynamicCoords, setDynamicCoords] = useState<Record<string, { lat: number; lng: number }>>({});
   const apiStatus = useApiLoadingStatus();
   const [sdkLoadFailed, setSdkLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setMapType(resolveLayer(settings.mapDefaultLayer));
+  }, [settings.mapDefaultLayer]);
 
   // Determine effective API key
   const effectiveApiKey = getGoogleMapsApiKey(settings);
@@ -398,7 +406,7 @@ export const TripMap: React.FC<TripMapProps> = ({
   if (!effectiveApiKey) {
     return (
       <div className="card" style={{ padding: '24px', textAlign: 'center', margin: '20px 0' }}>
-        <div style={{ fontSize: '28px', marginBottom: '8px' }}>🗺️</div>
+        <div style={{ marginBottom: '8px', display: 'inline-flex', color: 'var(--ink-soft)' }}><MapIcon size={28} strokeWidth={1.5} /></div>
         <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)' }}>Itinerary Map View</h3>
         <p style={{ color: 'var(--ink-soft)', maxWidth: '460px', margin: '0 auto 16px', fontSize: '13px', lineHeight: 1.5 }}>
           Explore your itinerary, booked stays, and dining stops geographically. Configure your Google Maps API Key to render interactive maps.
@@ -436,7 +444,7 @@ export const TripMap: React.FC<TripMapProps> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '16px' }}>🗺️</span>
+          <MapIcon size={16} strokeWidth={1.75} />
           <span style={{ fontWeight: 600, fontSize: '14px', fontFamily: 'var(--font-display)', letterSpacing: '0.2px' }}>
             Itinerary Route Map
           </span>
@@ -451,7 +459,8 @@ export const TripMap: React.FC<TripMapProps> = ({
               color: 'var(--ink-soft)'
             }}
           >
-            {filteredItems.length} stop{filteredItems.length !== 1 ? 's' : ''}
+            {filteredItems.length} stop{filteredItems.length !== 1 ? 's' : ''} · {settings.mapDistanceUnit || 'km'}
+            {settings.mapMarkerClustering !== false ? ' · cluster-ready' : ''}
           </span>
         </div>
 
@@ -498,9 +507,10 @@ export const TripMap: React.FC<TripMapProps> = ({
             className="btn-ghost btn-sm"
             onClick={onOpenMapSettings}
             title="Map key & settings"
-            style={{ fontSize: '12px', padding: '4px 8px' }}
+            style={{ fontSize: '12px', padding: '4px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
           >
-            ⚙️ Key
+            <SettingsIcon size={12} strokeWidth={1.75} />
+            <span>Key</span>
           </button>
         </div>
       </div>
@@ -619,7 +629,7 @@ export const TripMap: React.FC<TripMapProps> = ({
       <div style={{ position: 'relative', width: '100%', height: isMapError ? 'auto' : (isExpanded ? '580px' : '390px') }}>
         {isMapError ? (
           <div style={{ padding: '28px 20px', textAlign: 'center', background: 'var(--paper)' }}>
-            <div style={{ fontSize: '24px', marginBottom: '8px' }}>🗺️</div>
+            <div style={{ marginBottom: '8px', display: 'inline-flex', color: 'var(--ink-soft)' }}><MapIcon size={24} strokeWidth={1.5} /></div>
             <h4 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '15px' }}>
               Google Maps Temporarily Unavailable
             </h4>
@@ -729,7 +739,7 @@ export const TripMap: React.FC<TripMapProps> = ({
                     </span>
                     <span style={{ fontSize: '11px', color: '#666', fontFamily: 'var(--font-mono)' }}>
                       {selectedItem.dayLabel}
-                      {selectedItem.item.time ? ` · ${selectedItem.item.time}` : ''}
+                      {selectedItem.item.time ? ` · ${formatUserTime(selectedItem.item.time, settings)}` : ''}
                     </span>
                   </div>
 
@@ -738,14 +748,15 @@ export const TripMap: React.FC<TripMapProps> = ({
                   </h4>
 
                   {selectedItem.item.location && (
-                    <div style={{ fontSize: '12px', color: '#555', marginBottom: '6px', lineHeight: 1.3 }}>
-                      📍 {selectedItem.item.location}
+                    <div style={{ fontSize: '12px', color: '#555', marginBottom: '6px', lineHeight: 1.3, display: 'flex', alignItems: 'flex-start', gap: '4px' }}>
+                      <MapPin size={12} strokeWidth={1.75} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <span>{selectedItem.item.location}</span>
                     </div>
                   )}
 
                   {selectedItem.item.cost != null && (
                     <div style={{ fontSize: '12px', fontWeight: 600, color: '#35695c', marginBottom: '6px' }}>
-                      Est. {fmt(selectedItem.item.cost)}
+                      Est. {formatCurrencyAmount(selectedItem.item.cost, trip.homeCurrency || settings.homeCurrency || 'GBP', settings)}
                     </div>
                   )}
 
@@ -768,10 +779,15 @@ export const TripMap: React.FC<TripMapProps> = ({
                           padding: '4px 8px',
                           fontSize: '11px',
                           cursor: 'pointer',
-                          fontWeight: 500
+                          fontWeight: 500,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
                         }}
                       >
-                        {selectedItem.item.visited ? '✓ Visited' : 'Mark Visited'}
+                        {selectedItem.item.visited ? (
+                          <><Check size={11} strokeWidth={2} /><span>Visited</span></>
+                        ) : 'Mark Visited'}
                       </button>
                     ) : (
                       <span style={{ fontSize: '11px', color: '#888' }}>
@@ -846,7 +862,7 @@ export const TripMap: React.FC<TripMapProps> = ({
                     {plotted.item.name}
                   </div>
                   <div style={{ fontSize: '10px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
-                    {plotted.dayLabel} {plotted.item.time ? `· ${plotted.item.time}` : ''}
+                    {plotted.dayLabel} {plotted.item.time ? `· ${formatUserTime(plotted.item.time, settings)}` : ''}
                   </div>
                 </div>
               </button>

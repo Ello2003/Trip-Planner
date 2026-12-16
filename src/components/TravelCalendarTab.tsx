@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
   CalendarViewMode,
+  TRIP_TAB_LABELS,
   TravelTask,
   TravelTaskCategory,
   TravelTaskPriority
@@ -9,7 +10,8 @@ import {
 import {
   buildTravelCalendar,
   CalendarEvent,
-  CalendarEventCategory
+  CalendarEventCategory,
+  resolveTripCalendarAnchorDate
 } from '../utils/travelCalendar';
 import {
   addCalendarDays,
@@ -18,13 +20,19 @@ import {
   formatLocalDateKey,
   formatLocalTimeContext,
   formatMonthTitle,
-  formatReadableDate,
   parseDateKeySafe
 } from '../utils/dateSafety';
-import { uid } from '../utils/helpers';
+import {
+  countryFlagForTrip,
+  formatUserDate,
+  formatUserTime,
+  uid
+} from '../utils/helpers';
+import { resolveTripSettings } from '../utils/settingsRegistry';
 import type { DashNavTab } from '../utils/uiPrefs';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Calendar as CalendarIcon,
   CheckCircle2,
@@ -49,6 +57,10 @@ interface TravelCalendarTabProps {
   onSelectDashTab: (tab: DashNavTab) => void;
   onOpenTrip: (tripId: string, initialTab?: string) => void;
   onShowToast: (msg: string) => void;
+  focusedTripId?: string | null;
+  returnTripContext?: { tripId: string; tripTab: string } | null;
+  onReturnToTrip?: (tripId: string, tripTab: string) => void;
+  onClearTripContext?: () => void;
 }
 
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -72,22 +84,59 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
   onUpdateTasks,
   onSelectDashTab,
   onOpenTrip,
-  onShowToast
+  onShowToast,
+  focusedTripId = null,
+  returnTripContext = null,
+  onReturnToTrip,
+  onClearTripContext
 }) => {
   const todayKey = useMemo(() => formatLocalDateKey(new Date()), []);
-  const [viewMode, setViewMode] = useState<CalendarViewMode>(
-    state.settings.defaultCalendarView || 'month'
+  const [tripFilter, setTripFilter] = useState<string>(() => focusedTripId || 'all');
+  const effectiveTripId = tripFilter !== 'all' ? tripFilter : focusedTripId;
+
+  const activeFocusedTrip = useMemo(
+    () => (effectiveTripId ? (state.trips || []).find(t => t.id === effectiveTripId) || null : null),
+    [state.trips, effectiveTripId]
   );
-  const [tripFilter, setTripFilter] = useState<string>('all');
+  const returnTrip = useMemo(
+    () => (returnTripContext?.tripId ? (state.trips || []).find(t => t.id === returnTripContext.tripId) || null : null),
+    [state.trips, returnTripContext?.tripId]
+  );
+  const effSettings = useMemo(
+    () => resolveTripSettings(state.settings, activeFocusedTrip || returnTrip),
+    [state.settings, activeFocusedTrip, returnTrip]
+  );
+
+  const [viewMode, setViewMode] = useState<CalendarViewMode>(
+    effSettings.defaultCalendarView || state.settings.defaultCalendarView || 'month'
+  );
   const [categoryFilter, setCategoryFilter] = useState<'all' | CalendarEventCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [anchorDate, setAnchorDate] = useState<string>(() => {
+    if (focusedTripId) {
+      return resolveTripCalendarAnchorDate(state, focusedTripId, todayKey);
+    }
     const upcoming = (state.trips || [])
       .filter(t => t.status === 'upcoming' && !t.isArchived && t.startDate)
       .sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))[0];
     return upcoming?.startDate && upcoming.startDate >= todayKey ? upcoming.startDate : todayKey;
   });
+
+  // Sync focus & anchor date when entered from a trip or once state hydrates after a reload
+  const hydratedFocusRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusedTripId) {
+      hydratedFocusRef.current = null;
+      return;
+    }
+    setTripFilter(focusedTripId);
+    const hasLoadedTrip = (state.trips || []).some(t => t.id === focusedTripId);
+    if (hasLoadedTrip && hydratedFocusRef.current !== focusedTripId) {
+      hydratedFocusRef.current = focusedTripId;
+      setAnchorDate(resolveTripCalendarAnchorDate(state, focusedTripId, todayKey));
+    }
+  }, [focusedTripId, state.trips, todayKey]);
 
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
@@ -96,7 +145,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDate, setNewTaskDate] = useState(anchorDate);
   const [newTaskTime, setNewTaskTime] = useState('');
-  const [newTaskTripId, setNewTaskTripId] = useState<string>('');
+  const [newTaskTripId, setNewTaskTripId] = useState<string>(() => focusedTripId || '');
   const [newTaskCategory, setNewTaskCategory] = useState<TravelTaskCategory>('personal');
   const [newTaskPriority, setNewTaskPriority] = useState<TravelTaskPriority>(
     state.settings.defaultTaskPriority || 'medium'
@@ -113,6 +162,19 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
     () => buildTravelCalendar(state, tripFilter === 'all' ? null : tripFilter),
     [state, tripFilter]
   );
+
+  const formatCalendarDateLabel = (dateKey: string) => {
+    const p = parseDateKeySafe(dateKey);
+    if (!p) return formatUserDate(dateKey, effSettings);
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dow = new Date(Date.UTC(p.year, p.month - 1, p.day, 12, 0, 0)).getUTCDay();
+    return `${weekdays[dow]}, ${formatUserDate(dateKey, effSettings)}`;
+  };
+
+  const formatEventTimeLabel = (timeStr?: string | null) => {
+    if (!timeStr) return null;
+    return formatUserTime(timeStr, effSettings);
+  };
 
   const filteredEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -237,7 +299,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
   };
 
   const navigateToSource = (ev: CalendarEvent) => {
-    if (ev.sourceType === 'plan_item' && ev.tripId) {
+    if (ev.tripId && (ev.sourceType === 'plan_item' || ev.targetTripTab)) {
       onOpenTrip(ev.tripId, ev.targetTripTab || 'plan');
     } else {
       onSelectDashTab(ev.targetTab);
@@ -271,28 +333,131 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
     [filteredEvents, todayKey]
   );
 
+  const bannerTrip = returnTrip || (tripFilter !== 'all' ? activeFocusedTrip : null);
+
   return (
     <div className="trip-workspace">
+      {bannerTrip && (
+        <div
+          role="region"
+          aria-label="In-trip calendar context"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+            marginBottom: '14px',
+            padding: '12px 16px',
+            background: 'var(--paper-raised)',
+            border: '1px solid var(--brass)',
+            borderRadius: '10px'
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--brass-dark)', fontWeight: 700 }}>
+                In-Trip Calendar
+              </span>
+              <span style={{ fontSize: '14.5px', fontWeight: 700, fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>
+                {countryFlagForTrip(bannerTrip) ? `${countryFlagForTrip(bannerTrip)} ` : ''}
+                {bannerTrip.name}
+              </span>
+              {tripFilter === 'all' && returnTrip && (
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', padding: '1px 6px', borderRadius: '4px', background: 'var(--paper)', border: '1px solid var(--paper-edge)', color: 'var(--ink-soft)' }}>
+                  Showing all trips
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
+              {bannerTrip.startDate
+                ? `${formatUserDate(bannerTrip.startDate, effSettings)}${bannerTrip.endDate ? ` → ${formatUserDate(bannerTrip.endDate, effSettings)}` : ''}`
+                : 'Dates to be set'}
+              {' · '}
+              {filteredEvents.length} scheduled item{filteredEvents.length === 1 ? '' : 's'}
+              {effSettings.preferredTimezone ? ` · ${effSettings.preferredTimezone}` : ''}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            {tripFilter !== 'all' ? (
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => setTripFilter('all')}
+              >
+                Show All Trips
+              </button>
+            ) : returnTrip ? (
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => {
+                  setTripFilter(returnTrip.id);
+                  setAnchorDate(resolveTripCalendarAnchorDate(state, returnTrip.id, todayKey));
+                }}
+              >
+                Focus {returnTrip.name}
+              </button>
+            ) : null}
+
+            {returnTrip && onReturnToTrip ? (
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                onClick={() => onReturnToTrip(returnTrip.id, returnTripContext?.tripTab || 'plan')}
+              >
+                <ArrowLeft size={14} strokeWidth={1.75} />
+                <span>
+                  Back to {returnTrip.name}
+                  {returnTripContext?.tripTab && returnTripContext.tripTab !== 'plan'
+                    ? ` (${TRIP_TAB_LABELS[returnTripContext.tripTab] || returnTripContext.tripTab})`
+                    : ''}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                onClick={() => onOpenTrip(bannerTrip.id, 'plan')}
+              >
+                <ArrowLeft size={14} strokeWidth={1.75} />
+                <span>Open {bannerTrip.name}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="detail-header" style={{ marginBottom: '18px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', width: '100%', flexWrap: 'wrap', gap: '12px' }}>
           <div>
-            <div className="workspace-kicker">Unified Schedule · Single Source of Truth</div>
-            <h1 className="detail-title">Travel Calendar</h1>
+            <div className="workspace-kicker">
+              {activeFocusedTrip ? `${activeFocusedTrip.name} · Trip Schedule` : 'Unified Schedule · Single Source of Truth'}
+            </div>
+            <h1 className="detail-title">
+              {activeFocusedTrip ? `${activeFocusedTrip.name} Calendar` : 'Travel Calendar'}
+            </h1>
             <p className="detail-sub">
-              Flights, transport, check-ins, dining, activities, document expiries, and personal preparation tasks—projected directly from authoritative records in local event time.
+              Flights, transport, check-ins, dining, activities, document expiries, and personal preparation tasks—projected directly from authoritative records in local event time
+              {effSettings.preferredTimezone ? ` (${effSettings.preferredTimezone})` : ''}.
             </p>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <button
               type="button"
               className="btn-primary btn-sm"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               onClick={() => {
                 setNewTaskDate(anchorDate);
-                setNewTaskTripId(tripFilter !== 'all' ? tripFilter : '');
+                setNewTaskTripId(tripFilter !== 'all' ? tripFilter : (focusedTripId || ''));
                 setShowAddTaskModal(true);
               }}
             >
-              <Plus size={14} /> Add Travel Task
+              <Plus size={14} strokeWidth={1.75} />
+              <span>Add Travel Task</span>
             </button>
           </div>
         </div>
@@ -329,8 +494,9 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
               const val = e.target.value;
               setTripFilter(val);
               if (val !== 'all') {
-                const chosen = state.trips.find(t => t.id === val);
-                if (chosen?.startDate) setAnchorDate(chosen.startDate);
+                setAnchorDate(resolveTripCalendarAnchorDate(state, val, todayKey));
+              } else if (!returnTrip && onClearTripContext) {
+                onClearTripContext();
               }
             }}
             style={{ padding: '7px 10px', fontSize: '12px' }}
@@ -375,8 +541,8 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
             {viewMode === 'month'
               ? formatMonthTitle(anchorParts.year, anchorParts.month)
               : viewMode === 'week'
-              ? `Week of ${formatReadableDate(weekDays[0])}`
-              : formatReadableDate(anchorDate)}
+              ? `Week of ${formatUserDate(weekDays[0], effSettings)}`
+              : formatCalendarDateLabel(anchorDate)}
           </strong>
           <button type="button" className="btn-ghost btn-sm" onClick={() => stepPeriod(1)} aria-label="Next period">
             <ChevronRight size={14} />
@@ -459,7 +625,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
                       setViewMode('day');
                     }}
                   >
-                    Jump to {conf.date}
+                    Jump to {formatUserDate(conf.date, effSettings)}
                   </button>
                   <button
                     type="button"
@@ -549,9 +715,9 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap'
                         }}
-                        title={`${ev.startTime ? `${ev.startTime} ` : ''}${ev.title}`}
+                        title={`${ev.startTime ? `${formatEventTimeLabel(ev.startTime)} ` : ''}${ev.title}`}
                       >
-                        {ev.startTime ? `${ev.startTime} ` : ''}
+                        {ev.startTime ? `${formatEventTimeLabel(ev.startTime)} ` : ''}
                         {ev.title}
                       </button>
                     ))}
@@ -592,7 +758,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', paddingBottom: '6px', borderBottom: '1px solid var(--line)' }}>
-                  <strong style={{ fontSize: '12.5px' }}>{formatReadableDate(dateKey)}</strong>
+                  <strong style={{ fontSize: '12.5px' }}>{formatCalendarDateLabel(dateKey)}</strong>
                   <button
                     type="button"
                     className="btn-ghost btn-sm"
@@ -626,7 +792,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-soft)' }}>
                           {renderCategoryIcon(ev.category)}
-                          <span>{ev.startTime || 'All day'}</span>
+                          <span>{formatEventTimeLabel(ev.startTime) || 'All day'}</span>
                         </div>
                         <div style={{ fontSize: '12px', fontWeight: 600, marginTop: '2px', textDecoration: ev.completed ? 'line-through' : 'none' }}>
                           {ev.title}
@@ -645,9 +811,10 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
         <div style={{ background: 'var(--paper-raised)', border: '1px solid var(--paper-edge)', borderRadius: '10px', padding: '18px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
             <div>
-              <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '20px' }}>{formatReadableDate(anchorDate)}</h2>
+              <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '20px' }}>{formatCalendarDateLabel(anchorDate)}</h2>
               <div style={{ fontSize: '12px', color: 'var(--ink-soft)' }}>
                 {(eventsByDate.get(anchorDate) || []).length} scheduled item(s) · times shown in local event time
+                {effSettings.preferredTimezone ? ` (${effSettings.preferredTimezone})` : ''}
               </div>
             </div>
             <button
@@ -663,7 +830,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
           </div>
           {(eventsByDate.get(anchorDate) || []).length === 0 ? (
             <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-soft)', fontSize: '13px' }}>
-              No commitments or tasks scheduled on {anchorDate}.
+              No commitments or tasks scheduled on {formatUserDate(anchorDate, effSettings)}.
             </div>
           ) : (
             <div style={{ display: 'grid', gap: '10px' }}>
@@ -685,7 +852,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
                   <div style={{ flex: '1 1 280px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)', marginBottom: '4px' }}>
                       {renderCategoryIcon(ev.category)}
-                      <span>{formatLocalTimeContext(ev.startTime, ev.timezone)}</span>
+                      <span>{formatLocalTimeContext(formatEventTimeLabel(ev.startTime), ev.timezone || effSettings.preferredTimezone)}</span>
                       {ev.tripName && <span>· {ev.tripName}</span>}
                       {ev.reference && <span>· Ref {ev.reference}</span>}
                     </div>
@@ -748,8 +915,8 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
                 <div style={{ flex: '1 1 300px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)', flexWrap: 'wrap' }}>
                     <Clock size={12} />
-                    <span>{ev.date}</span>
-                    <span>· {formatLocalTimeContext(ev.startTime, ev.timezone)}</span>
+                    <span>{formatUserDate(ev.date, effSettings)}</span>
+                    <span>· {formatLocalTimeContext(formatEventTimeLabel(ev.startTime), ev.timezone || effSettings.preferredTimezone)}</span>
                     <span>· {ev.category.replace(/_/g, ' ')}</span>
                     {ev.tripName && <span>· {ev.tripName}</span>}
                     {ev.reference && <span>· Ref {ev.reference}</span>}
@@ -806,7 +973,7 @@ export const TravelCalendarTab: React.FC<TravelCalendarTabProps> = ({
             </div>
 
             <div style={{ fontSize: '13px', color: 'var(--ink-soft)', display: 'grid', gap: '6px', marginBottom: '14px' }}>
-              <div><strong>Date & Local Time:</strong> {formatReadableDate(selectedEvent.date)} · {formatLocalTimeContext(selectedEvent.startTime, selectedEvent.timezone)}</div>
+              <div><strong>Date & Local Time:</strong> {formatCalendarDateLabel(selectedEvent.date)} · {formatLocalTimeContext(formatEventTimeLabel(selectedEvent.startTime), selectedEvent.timezone || effSettings.preferredTimezone)}</div>
               {selectedEvent.tripName && <div><strong>Trip:</strong> {selectedEvent.tripName}</div>}
               {selectedEvent.location && <div><strong>Location:</strong> {selectedEvent.location}</div>}
               {selectedEvent.reference && <div><strong>Reference:</strong> {selectedEvent.reference}</div>}

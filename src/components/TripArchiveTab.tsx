@@ -510,8 +510,9 @@ export const TripArchiveTab: React.FC<TripArchiveTabProps> = ({
                   ) : (
                     <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12.5px', color: 'var(--ink)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       {selectedRecord.trip.planItems.slice(0, 5).map(p => (
-                        <li key={p.id}>
-                          {p.name} {p.visited ? '✓' : ''}
+                        <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span>{p.name}</span>
+                          {p.visited && <Check size={12} strokeWidth={2} aria-label="Visited" />}
                         </li>
                       ))}
                     </ul>

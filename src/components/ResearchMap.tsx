@@ -10,10 +10,11 @@ import {
   APILoadingStatus
 } from '@vis.gl/react-google-maps';
 import { Trip, ResearchItem, Sheet, Category, Settings } from '../types';
-import { fmt } from '../utils/helpers';
+import { formatCurrencyAmount } from '../utils/currency';
 import { buildPlaceQueries, searchPlaceLatLng } from '../utils/geocodePlace';
 import { getGoogleMapsApiKey } from '../utils/mapsHelper';
 import { sanitizeExternalUrl } from '../utils/security';
+import { Map as MapIcon, Settings as SettingsIcon, Search, Star, MapPin, Plane, Pencil, X } from 'lucide-react';
 
 interface ResearchMapProps {
   trip: Trip;
@@ -191,11 +192,17 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<PlottedResearchItem | null>(null);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const resolveLayer = (layer?: Settings['mapDefaultLayer']) =>
+    layer === 'satellite' ? 'hybrid' : layer || 'roadmap';
   const [fitCounter, setFitCounter] = useState<number>(0);
-  const [mapType, setMapType] = useState<string>('roadmap');
+  const [mapType, setMapType] = useState<string>(() => resolveLayer(settings.mapDefaultLayer));
   const [dynamicCoords, setDynamicCoords] = useState<Record<string, { lat: number; lng: number }>>({});
   const apiStatus = useApiLoadingStatus();
   const [sdkLoadFailed, setSdkLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setMapType(resolveLayer(settings.mapDefaultLayer));
+  }, [settings.mapDefaultLayer]);
 
   const effectiveApiKey = getGoogleMapsApiKey(settings);
 
@@ -384,7 +391,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
   if (!effectiveApiKey) {
     return (
       <div className="card" style={{ padding: '24px', textAlign: 'center', margin: '14px 0' }}>
-        <div style={{ fontSize: '28px', marginBottom: '8px' }}>🗺️</div>
+        <div style={{ marginBottom: '8px', display: 'inline-flex', color: 'var(--ink-soft)' }}><MapIcon size={28} strokeWidth={1.5} /></div>
         <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)' }}>Researched Places Map</h3>
         <p style={{ color: 'var(--ink-soft)', fontSize: '13px', maxWidth: '440px', margin: '0 auto 16px' }}>
           Connect a Google Maps Platform API key in Settings to view all your researched hotels, restaurants, sights, and hidden gems plotted on an interactive map with category badges.
@@ -433,7 +440,8 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               gap: '6px'
             }}
           >
-            <span>🗺️</span> Researched Places Map
+            <MapIcon size={16} strokeWidth={1.75} />
+            <span>Researched Places Map</span>
           </h3>
           <span
             style={{
@@ -505,9 +513,10 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
             className="btn-ghost btn-sm"
             onClick={onOpenMapSettings}
             title="Map key & settings"
-            style={{ fontSize: '12px', padding: '4px 8px' }}
+            style={{ fontSize: '12px', padding: '4px 8px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
           >
-            ⚙️ Key
+            <SettingsIcon size={12} strokeWidth={1.75} />
+            <span>Key</span>
           </button>
         </div>
       </div>
@@ -628,10 +637,14 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               padding: '2px 7px',
               fontSize: '10.5px',
               background: selectedStatus === 'shortlisted' ? 'var(--brass)' : 'transparent',
-              color: selectedStatus === 'shortlisted' ? '#fff' : 'inherit'
+              color: selectedStatus === 'shortlisted' ? '#fff' : 'inherit',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
             }}
           >
-            ⭐ Shortlisted
+            <Star size={11} strokeWidth={1.75} />
+            <span>Shortlisted</span>
           </button>
           <button
             type="button"
@@ -641,10 +654,14 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
               padding: '2px 7px',
               fontSize: '10.5px',
               background: selectedStatus === 'researching' ? 'var(--brass)' : 'transparent',
-              color: selectedStatus === 'researching' ? '#fff' : 'inherit'
+              color: selectedStatus === 'researching' ? '#fff' : 'inherit',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
             }}
           >
-            🔍 Researching
+            <Search size={11} strokeWidth={1.75} />
+            <span>Researching</span>
           </button>
         </div>
 
@@ -697,7 +714,7 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
       <div style={{ position: 'relative', width: '100%', height: isMapError ? 'auto' : (isExpanded ? '580px' : '410px') }}>
         {isMapError ? (
           <div style={{ padding: '28px 20px', textAlign: 'center', background: 'var(--paper)' }}>
-            <div style={{ fontSize: '24px', marginBottom: '8px' }}>🗺️</div>
+            <div style={{ marginBottom: '8px', display: 'inline-flex', color: 'var(--ink-soft)' }}><MapIcon size={24} strokeWidth={1.5} /></div>
             <h4 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '15px' }}>
               Google Maps Temporarily Unavailable
             </h4>
@@ -829,15 +846,16 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
 
                   {/* Address */}
                   {selectedItem.item.address && (
-                    <div style={{ fontSize: '12px', color: '#555', marginBottom: '6px', lineHeight: 1.3 }}>
-                      📍 {selectedItem.item.address}
+                    <div style={{ fontSize: '12px', color: '#555', marginBottom: '6px', lineHeight: 1.3, display: 'flex', alignItems: 'flex-start', gap: '4px' }}>
+                      <MapPin size={12} strokeWidth={1.75} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <span>{selectedItem.item.address}</span>
                     </div>
                   )}
 
                   {/* Estimated Cost */}
                   {selectedItem.item.estCost != null && selectedItem.item.estCost > 0 && (
                     <div style={{ fontSize: '12px', fontWeight: 600, color: '#35695c', marginBottom: '6px' }}>
-                      Est. {fmt(selectedItem.item.estCost)}
+                      Est. {formatCurrencyAmount(selectedItem.item.estCost, trip.homeCurrency || settings.homeCurrency || 'GBP', settings)}
                     </div>
                   )}
 
@@ -898,11 +916,15 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                             padding: '3px 7px',
                             fontSize: '11px',
                             cursor: 'pointer',
-                            fontWeight: 600
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px'
                           }}
                           title="Add to Itinerary Plan"
                         >
-                          ✈️ Promote
+                          <Plane size={11} strokeWidth={1.75} />
+                          <span>Promote</span>
                         </button>
                       )}
 
@@ -938,11 +960,14 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                             borderRadius: '4px',
                             padding: '3px 6px',
                             fontSize: '11px',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center'
                           }}
                           title="Edit place details"
+                          aria-label="Edit place details"
                         >
-                          ✎
+                          <Pencil size={11} strokeWidth={1.75} />
                         </button>
                       )}
 
@@ -962,11 +987,14 @@ export const ResearchMap: React.FC<ResearchMapProps> = ({
                             borderRadius: '4px',
                             padding: '3px 5px',
                             fontSize: '11px',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center'
                           }}
                           title="Delete research item"
+                          aria-label="Delete research item"
                         >
-                          ✕
+                          <X size={11} strokeWidth={1.75} />
                         </button>
                       )}
                     </div>

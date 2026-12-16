@@ -14,6 +14,7 @@ import {
 import { ensureActualExpense, removeBlankActual } from '../utils/storage';
 import { formatCurrencyAmount } from '../utils/currency';
 import { sanitizeExternalUrl } from '../utils/security';
+import { Coins, ChevronRight, ChevronDown, Check, Undo2, Pencil, X } from 'lucide-react';
 
 interface PlanTabProps {
   onRenameSheet?: (from: string, to: string) => string | null;
@@ -341,8 +342,9 @@ export const PlanTab: React.FC<PlanTabProps> = ({
             Manage Categories
           </button>
           {onOpenCurrencyConverter && (
-            <button className="btn-ghost" onClick={onOpenCurrencyConverter} title="Open Currency Converter">
-              💱 Currency
+            <button className="btn-ghost" onClick={onOpenCurrencyConverter} title="Open Currency Converter" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Coins size={14} strokeWidth={1.75} />
+              <span>Currency</span>
             </button>
           )}
           <button className="btn-ghost" onClick={onExportPDF}>
@@ -469,8 +471,9 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                               className="exp-del"
                               onClick={() => handleDeleteItem(item)}
                               title="Delete"
+                              aria-label={`Delete ${item.name}`}
                             >
-                              ✕
+                              <X size={13} strokeWidth={1.75} />
                             </button>
                           </div>
                         </SortableRow>
@@ -543,7 +546,9 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                     onClick={() => toggleSheet(s.key)}
                   >
                     {onReorderSheets ? <DragHandle /> : null}
-                    <span>{isCollapsed ? '▸' : '▾'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      {isCollapsed ? <ChevronRight size={13} strokeWidth={1.75} /> : <ChevronDown size={13} strokeWidth={1.75} />}
+                    </span>
                     {onRecolorSheet ? (
                       <InlineColor color={s.color} onCommit={c => onRecolorSheet(s.key, c)} />
                     ) : (
@@ -671,7 +676,12 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                                   {formatWhen(i)}
                                 </td>
                                  <td className="num">
-                                  {i.cost != null ? fmt(i.cost) + (i.linkedExpenseId ? ' ✓' : '') : '—'}
+                                  {i.cost != null ? (
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', justifyContent: 'flex-end' }}>
+                                      <span>{fmt(i.cost)}</span>
+                                      {i.linkedExpenseId && <Check size={11} strokeWidth={2} aria-label="Linked to expense" />}
+                                    </span>
+                                  ) : '—'}
                                   {i.currency && i.currency !== (trip.homeCurrency || 'GBP') && i.originalCost != null && (
                                     <div
                                       style={{
@@ -692,30 +702,34 @@ export const PlanTab: React.FC<PlanTabProps> = ({
                                     className="exp-del"
                                     onClick={() => handleToggleVisited(i)}
                                     title={i.visited ? 'Unmark as visited' : 'Mark as visited'}
+                                    aria-label={i.visited ? `Unmark ${i.name} as visited` : `Mark ${i.name} as visited`}
                                     style={{ color: i.visited ? 'var(--green)' : undefined }}
                                   >
-                                    ✓
+                                    <Check size={13} strokeWidth={1.9} />
                                   </button>
                                   <button
                                     className="exp-del"
                                     onClick={() => onMoveToResearch(i)}
                                     title="Move to Research"
+                                    aria-label={`Move ${i.name} to Research`}
                                   >
-                                    ↩
+                                    <Undo2 size={13} strokeWidth={1.75} />
                                   </button>
                                   <button
                                     className="exp-del"
                                     onClick={() => onOpenEditPlanModal(i)}
                                     title="Edit item"
+                                    aria-label={`Edit ${i.name}`}
                                   >
-                                    ✎
+                                    <Pencil size={13} strokeWidth={1.75} />
                                   </button>
                                   <button
                                     className="exp-del"
                                     onClick={() => handleDeleteItem(i)}
                                     title="Delete item"
+                                    aria-label={`Delete ${i.name}`}
                                   >
-                                    ✕
+                                    <X size={13} strokeWidth={1.75} />
                                   </button>
                                 </td>
                               </tr>

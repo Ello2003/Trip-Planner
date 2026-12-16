@@ -314,6 +314,8 @@ export interface Trip {
   completedAt?: number | null;
   archiveRetrospective?: string;
   clonedFromTripId?: string | null;
+  // Settings & Personalisation Transformation — per-trip preference overrides (inherit global defaults when omitted)
+  settingsOverride?: TripSettingsOverride;
   createdAt: number;
   updatedAt: number;
 }
@@ -391,7 +393,106 @@ export interface Settings {
   excludePrivateDataFromSearchAndAI?: boolean;
   showCommandCentreRecommendations?: boolean;
   automationRules?: AutomationRule[];
+
+  // Settings & Personalisation Transformation (Areas A–K)
+  activeProfileId?: string;
+  // A. Personalisation & Appearance
+  themeMode?: 'editorial_light' | 'editorial_dark' | 'high_contrast';
+  accentPalette?: 'brass' | 'slate_blue' | 'forest' | 'plum';
+  typographyScale?: 'compact' | 'standard' | 'comfortable';
+  fontStyle?: 'editorial_serif' | 'clean_sans';
+  uiDensity?: 'compact' | 'comfortable' | 'spacious';
+  cardStyle?: 'elevated' | 'bordered' | 'flat';
+  motionPreference?: 'full' | 'reduced' | 'none';
+  highContrastMode?: boolean;
+  // B. Dashboard & Home
+  dashboardLayoutPreset?: 'standard' | 'compact' | 'planner';
+  dashboardSectionOrder?: string[];
+  dashboardHiddenSections?: string[];
+  tripCardShowDates?: boolean;
+  tripCardShowCountry?: boolean;
+  tripCardShowBudgetBar?: boolean;
+  tripCardShowPerPerson?: boolean;
+  tripCardShowStatusChip?: boolean;
+  // C. Navigation & Workspace
+  hiddenDashTabs?: string[];
+  pinnedDashTabs?: string[];
+  dashNavOrder?: string[];
+  sidebarBehavior?: 'expanded' | 'compact' | 'remember';
+  defaultLandingTab?: string;
+  enableKeyboardShortcuts?: boolean;
+  // D. Trips & Planning
+  defaultTripStatus?: 'upcoming' | 'completed';
+  defaultTripTravelers?: number;
+  defaultTripCategory?: string;
+  customTripCategories?: string[];
+  defaultTimelineMode?: 'days' | 'dates';
+  dateFormat?: 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MMM D, YYYY';
+  timeFormat?: '24h' | '12h';
+  preferredTimezone?: string;
+  connectionBufferWarningMins?: number;
+  // E. Travel Inbox & Reservations
+  defaultReservationCategory?: ReservationCategory;
+  customReservationCategories?: string[];
+  defaultReservationStatus?: ReservationStatus;
+  reservationsDefaultSort?: 'date' | 'supplier' | 'category';
+  inboxExtractionConfidenceThreshold?: number;
+  inboxDuplicateSensitivity?: 'strict' | 'balanced' | 'relaxed';
+  inboxSuggestTripAssociation?: boolean;
+  inboxAutoNamingFormat?: 'supplier_dest' | 'category_ref' | 'filename';
+  // F. Travel Finance
+  currencySymbolPosition?: 'before' | 'after';
+  financeDecimals?: 0 | 2;
+  financeRoundingMode?: 'nearest' | 'floor' | 'ceil';
+  financeShowCostBreakdownByCategory?: boolean;
+  financeShowExchangeRateSource?: boolean;
+  // G. Journal & Knowledge
+  journalDefaultLayout?: 'cards' | 'timeline' | 'compact_list';
+  journalDefaultCategories?: string[];
+  journalShowGeoPins?: boolean;
+  notesPracticalOrder?: 'standard' | 'emergency_first';
+  journalIncludeInGlobalSearch?: boolean;
+  journalPrivacyDefault?: 'private_local' | 'shareable';
+  // H. Packing & Preparation
+  packingDefaultView?: 'checklist' | 'by_category' | 'by_stage';
+  packingDefaultQuantity?: number;
+  packingWeightUnit?: 'kg' | 'lb';
+  packingTempUnit?: 'C' | 'F';
+  packingShowCompletionPct?: boolean;
+  packingCustomCategories?: string[];
+  // I. Travel Intelligence & Maps
+  assistantSuggestionMode?: 'proactive' | 'on_demand';
+  assistantWarningSensitivity?: 'all' | 'important_only' | 'critical_only';
+  mapDistanceUnit?: 'km' | 'mi';
+  mapMarkerClustering?: boolean;
+  mapDefaultLayer?: 'roadmap' | 'terrain' | 'satellite';
+  // J. Notifications & Reminders
+  reminderDefaultPriority?: TravelTaskPriority;
+  reminderCategoriesEnabled?: string[];
+  // K. Data, Privacy & Integrations
+  autoBackupReminderDays?: number;
 }
+
+export type TripOverridableSettingKey =
+  | 'homeCurrency'
+  | 'financeWarningThresholdPct'
+  | 'financeDecimals'
+  | 'financeRoundingMode'
+  | 'defaultTimelineMode'
+  | 'dateFormat'
+  | 'timeFormat'
+  | 'preferredTimezone'
+  | 'connectionBufferWarningMins'
+  | 'packingWeightUnit'
+  | 'packingTempUnit'
+  | 'packingDefaultQuantity'
+  | 'assistantWarningSensitivity'
+  | 'showItineraryMap'
+  | 'showResearchMap'
+  | 'readinessShowOptionalDimensions'
+  | 'mapDistanceUnit';
+
+export type TripSettingsOverride = Partial<Pick<Settings, TripOverridableSettingKey>>;
 
 export interface TripSummary {
   id: string;
@@ -1122,7 +1223,7 @@ export interface HistoryEntry {
 }
 
 export const CUR = '£';
-export const APP_VERSION = '1.32.0';
+export const APP_VERSION = '1.33.0';
 
 export const SHEET_TO_CAT: Record<string, string> = {
   'Hotels': 'Hotels',
@@ -1188,6 +1289,7 @@ export const TRIP_TAB_LABELS: Record<string, string> = {
 };
 
 export const CHANGELOG: Record<string, string> = {
+  '1.33.0': 'Functional Niggles, Defect Resolution, Data Integrity & Initial Consistency Programme (Prompt 1): verified authoritative trip budget calculations and editing, in-trip calendar contextual continuity and return navigation, research-to-planning promotion integrity, document attachments, icon/typography consistency, and comprehensive automated test suites.',
   '1.32.0': 'Final Programme Completion & Release Acceptance: hardened offline-capable Cloud Synchronisation engine with persistent pending-write queue, truthful 7-state sync status, optimistic concurrency detection, and interactive Sync Conflict Resolution Modal (Keep Local, Use Cloud, Keep Both); strict external URL protocol sanitization across all 7 user-link surfaces; credential stripping on JSON, ZIP, GitHub, and Firestore backup/sync exports; pre-restore read-only ZIP archive validation and 17-domain Data Integrity Audit; Editorial-command React ErrorBoundary with credential-safe emergency export; memoised cross-workspace selectors; and full 48-requirement programme verification.',
   '1.31.0': 'Personal Travel Intelligence, Discover & Research, Travel Profile & Wallet, and Cross-Application Intelligence: structured Traveller Preferences with explicit vs inferred separation and zero silent promotion; Personal Travel Insights analytics with small-sample disclosures; unified Travel Wallet integrating documents, loyalty memberships, insurance/emergency contacts, and contextual Trip Wallet with strict privacy masking; Discover & Research library with 13 domains, collections, folders, saved searches, evidence/source quality tracking, lifecycle workflow, side-by-side comparison matrix, and research-to-trip promotion without fabricating reservations; 6-tier evidence-classified Travel Assistant with confirmation-gated multi-workspace actions and persisted threads; Cross-Application Intelligence Engine with deduplicated consolidated warnings and user-controlled rule-based automation; enhanced Command Centre, category-filtered privacy-safe Global Search & Command Palette; and ZIP v6 full backup/restore.',
   '1.30.0': 'Travel Atlas, Finance Intelligence, Travel Journal & Memories, and Trip Archive: interactive Travel Atlas with visited/booked/planned/researched separation, reusable destination intelligence profiles, travel statistics, and resilient Google Maps + offline SVG map fallback; unified Travel Finance Intelligence workspace distinguishing actual, committed, estimated, budgeted, outstanding, and refunded expenditure with multi-currency historical rate preservation, category budgets, daily targets, threshold warnings, and multi-dimensional reporting; Travel Journal & Memories with draft/published entries, IndexedDB photo library reuse, chronological Memory Timeline, and grounded Trip Retrospectives; and Trip Archive with non-destructive trip completion, retrospective notes, and independent trip cloning from historical references.',

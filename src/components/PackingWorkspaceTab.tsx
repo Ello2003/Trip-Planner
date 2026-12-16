@@ -17,6 +17,7 @@ import {
 } from '../utils/packingIntelligence';
 import { uid } from '../utils/helpers';
 import { formatLocalDateKey } from '../utils/dateSafety';
+import { resolveTripSettings } from '../utils/settingsRegistry';
 import {
   ArrowRight,
   BookmarkPlus,
@@ -52,24 +53,41 @@ export const PackingWorkspaceTab: React.FC<PackingWorkspaceTabProps> = ({
     [state.trips]
   );
 
+  const showCompletionPct = state.settings.packingShowCompletionPct !== false;
+  const allPackingCategories = useMemo(() => {
+    const base = PACKING_CATEGORIES.map(c => c.key);
+    const custom = (state.settings.packingCustomCategories || []).filter(c => c.trim() && !base.includes(c));
+    return [...base, ...custom];
+  }, [state.settings.packingCustomCategories]);
+
   const [selectedTripId, setSelectedTripId] = useState<string>(() => activeTrips[0]?.id || '');
-  const [workspaceTab, setWorkspaceTab] = useState<'checklist' | 'templates' | 'workflow'>('checklist');
+  const [workspaceTab, setWorkspaceTab] = useState<'checklist' | 'templates' | 'workflow'>(() =>
+    state.settings.packingDefaultView === 'by_stage' ? 'workflow' : 'checklist'
+  );
+  const [groupByCategory, setGroupByCategory] = useState<boolean>(
+    () => state.settings.packingDefaultView === 'by_category'
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const selectedTrip = activeTrips.find(t => t.id === selectedTripId) || activeTrips[0] || null;
+  const effSettings = useMemo(() => resolveTripSettings(state.settings, selectedTrip), [state.settings, selectedTrip]);
+  const defaultQty = Math.max(1, Number(effSettings.packingDefaultQuantity) || 1);
+  const weightUnit = effSettings.packingWeightUnit || 'kg';
+  const tempUnit = effSettings.packingTempUnit || 'C';
+
   const [newItemName, setNewItemName] = useState('');
   const [newItemCategory, setNewItemCategory] = useState<string>('Clothing');
-  const [newItemQty, setNewItemQty] = useState<number>(1);
+  const [newItemQty, setNewItemQty] = useState<number>(defaultQty);
   const [newItemNotes, setNewItemNotes] = useState('');
   const [copySourceTripId, setCopySourceTripId] = useState<string>('');
   const [templateName, setTemplateName] = useState('');
   const [newStageTaskTitle, setNewStageTaskTitle] = useState('');
   const [newStageId, setNewStageId] = useState<PreparationStage>('before_departure');
 
-  const selectedTrip = activeTrips.find(t => t.id === selectedTripId) || activeTrips[0] || null;
   const templates = state.packingTemplates || [];
 
   const suggestionPreview = useMemo(
-    () => (selectedTrip ? generatePackingSuggestions(selectedTrip, state) : null),
-    [selectedTrip, state]
+    () => (selectedTrip ? generatePackingSuggestions(selectedTrip, { ...state, settings: effSettings }) : null),
+    [selectedTrip, state, effSettings]
   );
 
   const handleAddItem = (e: React.FormEvent) => {
@@ -90,7 +108,7 @@ export const PackingWorkspaceTab: React.FC<PackingWorkspaceTabProps> = ({
       { action: 'packing-item-added', detail: `Added "${item.name}" to ${selectedTrip.name} packing list` }
     );
     setNewItemName('');
-    setNewItemQty(1);
+    setNewItemQty(defaultQty);
     setNewItemNotes('');
     onShowToast('Item added to packing list');
   };
@@ -273,7 +291,7 @@ export const PackingWorkspaceTab: React.FC<PackingWorkspaceTabProps> = ({
                   <Luggage size={16} /> {selectedTrip.name}
                 </strong>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--ink-soft)', marginLeft: '10px' }}>
-                  {packedItems}/{totalItems} packed ({pct}%)
+                  {packedItems}/{totalItems} packed{showCompletionPct ? ` (${pct}%)` : ''} · {weightUnit.toUpperCase()} · °{tempUnit}
                 </span>
               </div>
               <button type="button" className="btn-ghost btn-sm" onClick={() => onOpenTrip(selectedTrip.id, 'packing')}>
@@ -352,8 +370,8 @@ export const PackingWorkspaceTab: React.FC<PackingWorkspaceTabProps> = ({
                   style={{ flex: '2 1 180px', padding: '7px 10px', fontSize: '13px' }}
                 />
                 <select value={newItemCategory} onChange={e => setNewItemCategory(e.target.value)} style={{ padding: '7px 10px', fontSize: '12.5px' }} aria-label="Item category">
-                  {PACKING_CATEGORIES.map(c => (
-                    <option key={c.key} value={c.key}>{c.key}</option>
+                  {allPackingCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </select>
                 <input
@@ -386,22 +404,25 @@ export const PackingWorkspaceTab: React.FC<PackingWorkspaceTabProps> = ({
                   >
                     All ({totalItems})
                   </button>
-                  {PACKING_CATEGORIES.map(c => {
-                    const cCount = selectedTrip.packingList.filter(i => i.category === c.key).length;
-                    if (cCount === 0 && selectedCategory !== c.key) return null;
+                  {allPackingCategories.map(cat => {
+                    const cCount = selectedTrip.packingList.filter(i => i.category === cat).length;
+                    if (cCount === 0 && selectedCategory !== cat) return null;
                     return (
                       <button
-                        key={c.key}
+                        key={cat}
                         type="button"
-                        className={`btn-sm ${selectedCategory === c.key ? 'btn-primary' : 'btn-ghost'}`}
-                        onClick={() => setSelectedCategory(c.key)}
+                        className={`btn-sm ${selectedCategory === cat ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() => setSelectedCategory(cat)}
                       >
-                        {c.key} ({cCount})
+                        {cat} ({cCount})
                       </button>
                     );
                   })}
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => setGroupByCategory(v => !v)}>
+                    {groupByCategory ? 'Flat Checklist' : 'Group by Category'}
+                  </button>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => handleBulkPack(true)} disabled={totalItems === 0}>
                     <CheckSquare size={12} /> Mark All Packed
                   </button>
@@ -415,6 +436,91 @@ export const PackingWorkspaceTab: React.FC<PackingWorkspaceTabProps> = ({
               {totalItems === 0 ? (
                 <div className="empty-state" style={{ padding: '28px' }}>
                   No items on {selectedTrip.name}’s packing list yet. Add custom items, generate contextual suggestions above, or apply a saved template.
+                </div>
+              ) : groupByCategory && selectedCategory === 'all' ? (
+                <div style={{ display: 'grid', gap: '14px' }}>
+                  {Array.from(
+                    new Set([
+                      ...allPackingCategories,
+                      ...selectedTrip.packingList.map(i => i.category)
+                    ])
+                  )
+                    .map(cat => ({
+                      cat,
+                      items: selectedTrip.packingList.filter(i => i.category === cat)
+                    }))
+                    .filter(g => g.items.length > 0)
+                    .map(group => {
+                      const groupPacked = group.items.filter(i => i.packed).length;
+                      return (
+                        <div
+                          key={group.cat}
+                          style={{
+                            border: '1px solid var(--paper-edge)',
+                            borderRadius: '10px',
+                            padding: '12px 14px',
+                            background: 'var(--paper)'
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                            <strong style={{ fontSize: '13.5px', fontFamily: 'var(--font-display)' }}>{group.cat}</strong>
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)' }}>
+                              {groupPacked}/{group.items.length} packed
+                            </span>
+                          </div>
+                          <div style={{ display: 'grid', gap: '8px' }}>
+                            {group.items.map(item => (
+                              <div
+                                key={item.id}
+                                style={{
+                                  background: 'var(--paper-raised)',
+                                  border: '1px solid var(--paper-edge)',
+                                  borderRadius: '8px',
+                                  padding: '10px 14px',
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: '10px',
+                                  flexWrap: 'wrap'
+                                }}
+                              >
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 260px', cursor: 'pointer', margin: 0 }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={item.packed}
+                                    onChange={() => handleToggleItem(item.id)}
+                                    style={{ width: 'auto' }}
+                                  />
+                                  <div>
+                                    <span style={{ fontSize: '13.5px', fontWeight: 600, textDecoration: item.packed ? 'line-through' : 'none', color: item.packed ? 'var(--ink-soft)' : 'var(--ink)' }}>
+                                      {item.name}
+                                    </span>
+                                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-soft)' }}>
+                                      {item.category}
+                                      {item.isSuggested ? ` · Suggested (${item.suggestionReason || 'contextual'})` : ''}
+                                      {item.notes || item.brandOrNote ? ` · ${item.notes || item.brandOrNote}` : ''}
+                                    </div>
+                                  </div>
+                                </label>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={item.qty}
+                                    onChange={e => handleUpdateQty(item.id, Number(e.target.value))}
+                                    style={{ width: '60px', padding: '4px 6px', fontSize: '12px', fontFamily: 'var(--font-mono)', textAlign: 'right' }}
+                                    aria-label={`Quantity for ${item.name}`}
+                                  />
+                                  <button type="button" className="btn-ghost btn-sm" onClick={() => handleDeleteItem(item)} aria-label={`Remove ${item.name}`}>
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               ) : (
                 <div style={{ display: 'grid', gap: '8px' }}>

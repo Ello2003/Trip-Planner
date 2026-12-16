@@ -1,6 +1,7 @@
 import type { AppState, Expense, ReservationItem, Trip } from '../types.ts';
 import { convertCurrency } from './currency.ts';
 import { tripDuration } from './helpers.ts';
+import { getTripBudget, resolveTripCurrency } from './budget.ts';
 
 export interface FinanceWarning {
   id: string;
@@ -213,8 +214,8 @@ export function buildFinanceIntelligence(state: AppState): FinanceIntelligenceRe
   (state.trips || []).forEach(trip => {
     if (trip.status === 'cancelled') return;
 
-    const tripHome = (trip.homeCurrency || baseCurrency).toUpperCase();
-    const tripBudgetRaw = Number(trip.budget || 0);
+    const tripHome = resolveTripCurrency(trip, state.settings);
+    const tripBudgetRaw = getTripBudget(trip) ?? 0;
     const budgetConv =
       tripHome === baseCurrency ? { converted: tripBudgetRaw } : convertCurrency(tripBudgetRaw, tripHome, baseCurrency);
     const tripBudget = round2(budgetConv.converted);
@@ -331,13 +332,27 @@ export function buildFinanceIntelligence(state: AppState): FinanceIntelligenceRe
     const budgetUsedPct = tripBudget > 0 ? Math.round((committedAndActual / tripBudget) * 100) : 0;
     const days = tripDuration(trip);
     const dailyActualAvg = days && days > 0 ? round2(netActual / days) : null;
-    const dailySpendTarget = trip.dailySpendTarget != null && trip.dailySpendTarget > 0 ? trip.dailySpendTarget : null;
+    const dailyTargetRaw = trip.dailySpendTarget != null && trip.dailySpendTarget > 0 ? trip.dailySpendTarget : null;
+    const dailySpendTarget =
+      dailyTargetRaw != null
+        ? round2(
+            tripHome === baseCurrency
+              ? dailyTargetRaw
+              : convertCurrency(dailyTargetRaw, tripHome, baseCurrency).converted
+          )
+        : null;
 
-    // Category budget checks
-    const categoryBudgets = trip.categoryBudgets || {};
+    // Category budget checks (converted from trip home currency to portfolio base currency)
+    const rawCatBudgets = trip.categoryBudgets || {};
+    const categoryBudgets: Record<string, number> = {};
     const categoryOverruns: TripFinanceSummary['categoryOverruns'] = [];
-    Object.entries(categoryBudgets).forEach(([cat, target]) => {
-      if (!target || target <= 0) return;
+    Object.entries(rawCatBudgets).forEach(([cat, rawTarget]) => {
+      if (!rawTarget || rawTarget <= 0) return;
+      const target =
+        tripHome === baseCurrency
+          ? round2(rawTarget)
+          : round2(convertCurrency(rawTarget, tripHome, baseCurrency).converted);
+      categoryBudgets[cat] = target;
       const actual = categoryActuals[cat] || 0;
       const pct = Math.round((actual / target) * 100);
       if (pct >= warningThresholdPct) {

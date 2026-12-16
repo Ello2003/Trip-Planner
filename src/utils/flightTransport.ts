@@ -62,7 +62,13 @@ export function formatLayoverDuration(mins: number | null): string {
  * Explicitly evaluates terminal changes, airport switches, overnight gaps, timezone uncertainty,
  * and incomplete timing rather than assuming any fixed minute rule guarantees a safe connection.
  */
-export function analyzeFlightConnections(segments: FlightSegment[]): FlightConnectionAnalysis[] {
+export function analyzeFlightConnections(
+  segments: FlightSegment[],
+  connectionBufferWarningMins = 90
+): FlightConnectionAnalysis[] {
+  const safeBufferMins = Number.isFinite(connectionBufferWarningMins)
+    ? Math.max(15, Math.min(480, connectionBufferWarningMins))
+    : 90;
   const byJourney = new Map<string, FlightSegment[]>();
   segments.forEach(seg => {
     if (seg.status === 'cancelled') return;
@@ -165,8 +171,8 @@ export function analyzeFlightConnections(segments: FlightSegment[]): FlightConne
           layoverMinutes,
           layoverLabel: formatLayoverDuration(layoverMinutes),
           kind: 'terminal_change',
-          severity: layoverMinutes < 90 ? 'critical' : 'attention',
-          explanation: `Terminal transfer at ${arrCode} (T${arrTerm} → T${depTerm}) with ${formatLayoverDuration(layoverMinutes)} scheduled. Transfer security and immigration rules vary by ticket.`
+          severity: layoverMinutes < safeBufferMins ? 'critical' : 'attention',
+          explanation: `Terminal transfer at ${arrCode} (T${arrTerm} → T${depTerm}) with ${formatLayoverDuration(layoverMinutes)} scheduled (configured threshold ${safeBufferMins}m). Transfer security and immigration rules vary by ticket.`
         });
         continue;
       }
@@ -189,8 +195,8 @@ export function analyzeFlightConnections(segments: FlightSegment[]): FlightConne
 
       const tzNote = tzDiffers ? ' Note: recorded arrival/departure timezones differ.' : '';
       const shortWarning =
-        layoverMinutes < 60
-          ? 'Tight turn-around — check whether baggage is checked through and airline minimum connection time applies.'
+        layoverMinutes < safeBufferMins
+          ? `Below ${safeBufferMins}m connection buffer — check whether baggage is checked through and airline minimum connection time applies.`
           : 'Same airport transfer; confirm gate/security requirements with operating carrier.';
 
       results.push({
@@ -202,7 +208,7 @@ export function analyzeFlightConnections(segments: FlightSegment[]): FlightConne
         layoverMinutes,
         layoverLabel: formatLayoverDuration(layoverMinutes),
         kind: 'same_airport',
-        severity: layoverMinutes < 60 ? 'attention' : 'info',
+        severity: layoverMinutes < safeBufferMins ? 'attention' : 'info',
         explanation: `${formatLayoverDuration(layoverMinutes)} at ${arrCode}. ${shortWarning}${tzNote}`
       });
     }

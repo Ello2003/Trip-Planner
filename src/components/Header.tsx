@@ -10,7 +10,8 @@ import {
   Redo2,
   ChevronDown,
   Search,
-  Menu
+  Menu,
+  Check
 } from 'lucide-react';
 import { CloudSyncStatus } from '../context/FirebaseContext';
 import { User } from 'firebase/auth';
@@ -153,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenCommandPalette}
               title="Search across all trips, flights, wallet & reservations (Ctrl+K)"
             >
-              <Search size={14} className="ico-brass" />
+              <Search size={14} strokeWidth={1.75} />
               <span>Search</span>
             </button>
           )}
@@ -170,7 +171,7 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <span className="hdr-avatar">{displayName.charAt(0).toUpperCase()}</span>
                 <span className="hdr-name">{displayName}</span>
-                <ChevronDown size={13} className="ico-ochre" />
+                <ChevronDown size={13} strokeWidth={1.75} />
               </button>
 
               {showUserMenu && (
@@ -179,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="hdr-menu-name">{user.displayName || 'Travel Explorer'}</div>
                   <div className="hdr-menu-email">{user.email}</div>
                   <div className="hdr-menu-status" style={{ color: syncInfo.color }}>
-                    <Cloud size={14} />
+                    <Cloud size={14} strokeWidth={1.75} />
                     <span>{syncInfo.text}</span>
                   </div>
                   <button
@@ -191,7 +192,7 @@ export const Header: React.FC<HeaderProps> = ({
                       onSignOut();
                     }}
                   >
-                    <LogOut size={13} /> Sign out
+                    <LogOut size={13} strokeWidth={1.75} /> Sign out
                   </button>
                 </div>
               )}
@@ -203,7 +204,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onSignInGoogle}
               title="Connect Google. Sign-in alone will not overwrite cloud trips."
             >
-              <Cloud size={14} className="ico-brass" />
+              <Cloud size={14} strokeWidth={1.75} />
               <span>Cloud Login</span>
             </button>
           )}
@@ -211,16 +212,16 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Undo / Redo */}
           <div className="hdr-seg" role="group" aria-label="History">
             <button type="button" disabled={!canUndo} onClick={onUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
-              <Undo2 size={14} />
+              <Undo2 size={14} strokeWidth={1.75} />
             </button>
             <button type="button" disabled={!canRedo} onClick={onRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
-              <Redo2 size={14} />
+              <Redo2 size={14} strokeWidth={1.75} />
             </button>
           </div>
 
           {onOpenCurrencyConverter && (
-            <button type="button" className="hdr-btn" onClick={onOpenCurrencyConverter} title="Currency converter & calculator">
-              <Coins size={14} className="ico-ochre" />
+            <button type="button" className="hdr-btn hdr-currency" onClick={onOpenCurrencyConverter} title="Currency converter & calculator">
+              <Coins size={14} strokeWidth={1.75} />
               <span>Currency</span>
             </button>
           )}
@@ -231,7 +232,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {onOpenSettings && (
             <button type="button" className="hdr-btn settings" onClick={onOpenSettings} title="Settings: preferences, backups, GitHub sync, trash & activity log">
-              <SettingsIcon size={14} className="ico-blue" />
+              <SettingsIcon size={14} strokeWidth={1.75} />
               <span>Settings</span>
             </button>
           )}
@@ -268,7 +269,9 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           )}
           <span className="sep">·</span>
-          <span className={saveFlagVisible ? 'ok' : ''}>{saveFlagVisible ? '✓ Saved' : 'Auto-saved'}</span>
+          <span className={saveFlagVisible ? 'ok' : ''} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+            {saveFlagVisible ? <><Check size={11} strokeWidth={2} /><span>Saved</span></> : 'Auto-saved'}
+          </span>
           {syncStatus?.text && (
             <>
               <span className="sep">·</span>

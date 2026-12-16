@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { Settings as SettingsIcon } from 'lucide-react';
 
 interface FooterProps {
   onExportBackup: () => void;
@@ -71,8 +72,9 @@ export const Footer: React.FC<FooterProps> = ({
       {onOpenSettings && (
         <>
           <span className="footer-sep">·</span>
-          <button className="footer-link" onClick={onOpenSettings}>
-            ⚙️ Settings
+          <button className="footer-link" onClick={onOpenSettings} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <SettingsIcon size={12} strokeWidth={1.75} />
+            <span>Settings</span>
           </button>
         </>
       )}

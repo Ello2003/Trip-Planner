@@ -3,17 +3,20 @@ import {
   FlightSegment,
   FlightStatus,
   ReservationItem,
+  Settings,
   TransportMode,
   TransportSegment,
   TravellerProfile,
   Trip
 } from '../types';
-import { uid } from '../utils/helpers';
+import { uid, formatUserDate, formatUserTime } from '../utils/helpers';
 import {
   analyzeFlightConnections,
   buildMultimodalMovements,
   ManualFlightStatusBoundary
 } from '../utils/flightTransport';
+import { resolveTripSettings } from '../utils/settingsRegistry';
+import { formatCurrencyAmount } from '../utils/currency';
 import {
   PlaneTakeoff,
   Train,
@@ -33,6 +36,7 @@ interface FlightsTransportTabProps {
   flights: FlightSegment[];
   transports: TransportSegment[];
   travellers: TravellerProfile[];
+  settings?: Settings;
   onUpdateFlights: (next: FlightSegment[]) => void;
   onUpdateTransports: (next: TransportSegment[]) => void;
   onShowToast: (msg: string) => void;
@@ -70,6 +74,7 @@ export const FlightsTransportTab: React.FC<FlightsTransportTabProps> = ({
   flights,
   transports,
   travellers,
+  settings,
   onUpdateFlights,
   onUpdateTransports,
   onShowToast
@@ -467,10 +472,26 @@ export const FlightsTransportTab: React.FC<FlightsTransportTabProps> = ({
       .sort((a, b) => `${a.departureDate} ${a.departureTime}`.localeCompare(`${b.departureDate} ${b.departureTime}`));
   }, [flights, tripFilter, scopeFilter, searchQuery, todayIso]);
 
-  const connections = useMemo(
-    () => analyzeFlightConnections(filteredFlights),
-    [filteredFlights]
-  );
+  const getTripEffSettings = (tripId: string): Settings | undefined => {
+    if (!settings) return undefined;
+    const t = trips.find(x => x.id === tripId);
+    return resolveTripSettings(settings, t);
+  };
+
+  const connections = useMemo(() => {
+    const byTrip = new Map<string, FlightSegment[]>();
+    filteredFlights.forEach(f => {
+      const list = byTrip.get(f.tripId) || [];
+      list.push(f);
+      byTrip.set(f.tripId, list);
+    });
+    const merged: ReturnType<typeof analyzeFlightConnections> = [];
+    byTrip.forEach((segs, tripId) => {
+      const eff = settings ? resolveTripSettings(settings, trips.find(t => t.id === tripId)) : undefined;
+      merged.push(...analyzeFlightConnections(segs, eff?.connectionBufferWarningMins ?? 90));
+    });
+    return merged;
+  }, [filteredFlights, settings, trips]);
 
   const filteredTransports = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -615,8 +636,15 @@ export const FlightsTransportTab: React.FC<FlightsTransportTabProps> = ({
                       </div>
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', fontSize: '12px', color: 'var(--ink-soft)' }}>
-                        <span><Clock size={12} style={{ display: 'inline', verticalAlign: '-2px' }} /> Dep: {seg.departureDate} {seg.departureTime}</span>
-                        <span>Arr: {seg.arrivalDate} {seg.arrivalTime}</span>
+                        <span>
+                          <Clock size={12} style={{ display: 'inline', verticalAlign: '-2px' }} /> Dep:{' '}
+                          {formatUserDate(seg.departureDate, getTripEffSettings(seg.tripId))}{' '}
+                          {formatUserTime(seg.departureTime, getTripEffSettings(seg.tripId))}
+                        </span>
+                        <span>
+                          Arr: {formatUserDate(seg.arrivalDate, getTripEffSettings(seg.tripId))}{' '}
+                          {formatUserTime(seg.arrivalTime, getTripEffSettings(seg.tripId))}
+                        </span>
                         {seg.seat && <span>Seat: <strong>{seg.seat}</strong></span>}
                         {seg.cabinClass && <span>Cabin: {seg.cabinClass}</span>}
                         {seg.baggageAllowance && <span>Baggage: {seg.baggageAllowance}</span>}
@@ -723,11 +751,21 @@ export const FlightsTransportTab: React.FC<FlightsTransportTabProps> = ({
                       {tr.departurePoint} → {tr.arrivalPoint}
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--ink-soft)', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                      <span>Dep: {tr.departureDate} {tr.departureTime}</span>
-                      <span>Arr: {tr.arrivalDate} {tr.arrivalTime}</span>
+                      <span>
+                        Dep: {formatUserDate(tr.departureDate, getTripEffSettings(tr.tripId))}{' '}
+                        {formatUserTime(tr.departureTime, getTripEffSettings(tr.tripId))}
+                      </span>
+                      <span>
+                        Arr: {formatUserDate(tr.arrivalDate, getTripEffSettings(tr.tripId))}{' '}
+                        {formatUserTime(tr.arrivalTime, getTripEffSettings(tr.tripId))}
+                      </span>
                       {tr.ticketReference && <span style={{ fontFamily: 'var(--font-mono)' }}>Ref: {tr.ticketReference}</span>}
                       {tr.seatOrCarriage && <span>Seat/Carriage: {tr.seatOrCarriage}</span>}
-                      {tr.cost != null && <span>Cost: £{tr.cost.toFixed(2)}</span>}
+                      {tr.cost != null && (
+                        <span>
+                          Cost: {formatCurrencyAmount(tr.cost, tr.currency || getTripEffSettings(tr.tripId)?.homeCurrency || 'GBP', getTripEffSettings(tr.tripId))}
+                        </span>
+                      )}
                     </div>
                     {tr.collectionInstructions && (
                       <div style={{ fontSize: '12px', marginTop: '6px', color: 'var(--ink)' }}>
@@ -779,7 +817,9 @@ export const FlightsTransportTab: React.FC<FlightsTransportTabProps> = ({
               <tbody>
                 {multimodal.map(m => (
                   <tr key={m.id}>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>{m.departureDate} {m.departureTime}</td>
+                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+                      {formatUserDate(m.departureDate, getTripEffSettings(m.tripId))} {formatUserTime(m.departureTime, getTripEffSettings(m.tripId))}
+                    </td>
                     <td style={{ textTransform: 'capitalize', fontSize: '12px' }}>{m.modeLabel}</td>
                     <td><strong>{m.title}</strong></td>
                     <td>{m.origin} → {m.destination}</td>

@@ -1,5 +1,5 @@
 import { COUNTRIES, CITY_TO_COUNTRY, CUR, SHEET_TO_CAT } from '../types.ts';
-import type { Trip, Expense, PlanItem, Category, TripNotesData, AppState } from '../types.ts';
+import type { Trip, Expense, PlanItem, Category, TripNotesData, AppState, Settings } from '../types.ts';
 
 let uidCounter = 0;
 export function uid(prefix: string): string {
@@ -123,6 +123,49 @@ export function daysUntil(dateStr: string | null | undefined): number {
 
 export function shortDate(dateStr: string | null | undefined): string {
   return formatDateKey(dateStr, { day: 'numeric', month: 'short' });
+}
+
+export function formatUserDate(
+  dateKey: string | null | undefined,
+  settings?: Partial<Pick<Settings, 'dateFormat'>>
+): string {
+  const parts = dateKeyParts(dateKey);
+  if (!parts) return dateKey ? String(dateKey) : '—';
+  const fmtMode = settings?.dateFormat || 'DD/MM/YYYY';
+  const dd = String(parts.day).padStart(2, '0');
+  const mm = String(parts.month).padStart(2, '0');
+  if (fmtMode === 'YYYY-MM-DD') return `${parts.year}-${mm}-${dd}`;
+  if (fmtMode === 'MMM D, YYYY') {
+    return new Date(parts.timestamp).toLocaleDateString('en-US', {
+      timeZone: 'UTC',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  }
+  return `${dd}/${mm}/${parts.year}`;
+}
+
+export function formatUserTime(
+  timeStr: string | null | undefined,
+  settings?: Partial<Pick<Settings, 'timeFormat'>>
+): string {
+  if (!timeStr) return '—';
+  const raw = String(timeStr).trim();
+  const match = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(raw);
+  if (!match) return raw;
+  let h = Number(match[1]);
+  const m = Number(match[2]);
+  const ampm = match[3]?.toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  if (h < 0 || h > 23 || m < 0 || m > 59) return raw;
+  if (settings?.timeFormat === '12h') {
+    const suffix = h >= 12 ? 'PM' : 'AM';
+    const hour12 = h % 12 === 0 ? 12 : h % 12;
+    return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
+  }
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export function tripDuration(t: Trip): number | null {
