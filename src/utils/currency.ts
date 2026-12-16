@@ -13,7 +13,7 @@ export function getCurrencyInfo(code: string | undefined): CurrencyInfo {
     code: upper,
     symbol: upper,
     name: upper,
-    flag: '🌐',
+    flag: '',
     rateToGbp: 1.0
   };
 }

@@ -1,0 +1,40 @@
+name: Fix GitHub push error messages
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/fix_github_push_errors.py'
+      - '.github/workflows/fix-github-push-errors.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run fix script
+        run: |
+          set -euo pipefail
+          python3 scripts/fix_github_push_errors.py
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add src/App.tsx
+          git commit -m "fix: surface real GitHub push/pull errors in toast and status" || echo nochange
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true

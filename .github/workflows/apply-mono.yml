@@ -1,0 +1,188 @@
+name: Apply monochrome emoji strip
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apply-mono.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strip decorative emoji (keep flags in types.ts)
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          from pathlib import Path
+          REPLACEMENTS = [
+            ('⚙️ Settings', 'Settings'),
+            ('⚙️ Key', 'Key'),
+            ('⚙️ Maps Key', 'Maps Key'),
+            ('⚙️ Tabs', 'Tabs'),
+            ('⚙ Settings', 'Settings'),
+            ('💱 Convert from Foreign Currency', 'Convert from Foreign Currency'),
+            ('💱 Currency Converter', 'Currency Converter'),
+            ('💱 Currency', 'Currency'),
+            ('🗺️ Map Only', 'Map Only'),
+            ('🗺️ Map & Timeline', 'Map & Timeline'),
+            ('📋 Timeline Only', 'Timeline Only'),
+            ('🔀 Map & Timeline', 'Map & Timeline'),
+            ('📦 Archived', 'Archived'),
+            ('📦 Archive', 'Archive'),
+            ('⭐ Shortlisted', 'Shortlisted'),
+            ('🔍 Researching', 'Researching'),
+            ('🔍 Find Address', 'Find Address'),
+            ('📍 Find Address', 'Find Address'),
+            ('📍 Locate', 'Locate'),
+            ('↺ Full restore', 'Full restore'),
+            ('↺ Restore Snapshot', 'Restore Snapshot'),
+            ('↺ Restore', 'Restore'),
+            ("return '📄'", "return 'PDF'"),
+            ("return '🖼️'", "return 'IMG'"),
+            ("return '🖼'", "return 'IMG'"),
+            ("return '📊'", "return 'XLS'"),
+            ("return '📝'", "return 'DOC'"),
+            ("return '📎'", "return 'FILE'"),
+            ("'📄'", "'PDF'"),
+            ("'🖼️'", "'IMG'"),
+            ("'🖼'", "'IMG'"),
+            ("'📊'", "'XLS'"),
+            ("'📝'", "'DOC'"),
+            ("'📎'", "'FILE'"),
+            ('⚙️', ''),
+            ('⚙', ''),
+            ('💱', ''),
+            ('🗺️', ''),
+            ('🗺', ''),
+            ('📍 ', ''),
+            ('📍', ''),
+            ('🔍 ', ''),
+            ('🔍', ''),
+            ('📋 ', ''),
+            ('📋', ''),
+            ('🔀 ', ''),
+            ('🔀', ''),
+            ('📦 ', ''),
+            ('📦', ''),
+            ('🧳 ', ''),
+            ('🧳', ''),
+            ('👔 ', ''),
+            ('👔', ''),
+            ('🛍️ ', ''),
+            ('🛍️', ''),
+            ('🛍 ', ''),
+            ('🛍', ''),
+            ('☁️', ''),
+            ('☁', ''),
+            ('💾', ''),
+            ('🛡️ ', ''),
+            ('🛡️', ''),
+            ('🛡 ', ''),
+            ('🛡', ''),
+            ('🔄 ', ''),
+            ('🔄', ''),
+            ('✨ ', ''),
+            ('✨', ''),
+            ('🎫 ', ''),
+            ('🎫', ''),
+            ('🏷️ ', ''),
+            ('🏷️', ''),
+            ('🏷 ', ''),
+            ('🏷', ''),
+            ('🐙 ', ''),
+            ('🐙', ''),
+            ('💳 ', ''),
+            ('💳', ''),
+            ('💼 ', ''),
+            ('💼', ''),
+            ('📅 ', ''),
+            ('📅', ''),
+            ('📌 ', ''),
+            ('📌', ''),
+            ('📜 ', ''),
+            ('📜', ''),
+            ('📤 ', ''),
+            ('📤', ''),
+            ('📥 ', ''),
+            ('📥', ''),
+            ('🗄 ', ''),
+            ('🗄', ''),
+            ('🗑 ', ''),
+            ('🗑', ''),
+            ('🗜 ', ''),
+            ('🗜', ''),
+            ('🧪 ', ''),
+            ('🧪', ''),
+            ('🧭 ', ''),
+            ('🧭', ''),
+            ('✈️ ', ''),
+            ('✈️', ''),
+            ('✈ ', ''),
+            ('✈', ''),
+            ('⚠️ ', ''),
+            ('⚠️', ''),
+            ('⚠ ', ''),
+            ('⚠', ''),
+            ('✅ ', ''),
+            ('✅', ''),
+            ('🌐', ''),
+            ('✎', 'Edit'),
+            ('✕', '×'),
+            ('✗', '×'),
+          ]
+          skip = {'types.ts'}
+          root = Path('src')
+          changed = []
+          for p in list(root.rglob('*.tsx')) + list(root.rglob('*.ts')):
+              if p.name in skip:
+                  continue
+              text = p.read_text(encoding='utf-8')
+              orig = text
+              for a, b in REPLACEMENTS:
+                  text = text.replace(a, b)
+              # tidy App sync status strings left with leading space after cloud removal
+              if p.name == 'App.tsx':
+                  text = text.replace("' sync pending…'", "'Sync pending…'")
+                  text = text.replace("' syncing…'", "'Syncing…'")
+                  text = text.replace("` synced ${timeStr}`", "`Synced ${timeStr}`")
+                  text = text.replace("' sync failed: check token'", "'Sync failed: check token'")
+                  text = text.replace("' sync failed'", "'Sync failed'")
+                  text = text.replace("' GitHub Sync enabled'", "'GitHub Sync enabled'")
+                  text = text.replace("' pushing…'", "'Pushing…'")
+                  text = text.replace("' pushed successfully'", "'Pushed successfully'")
+                  text = text.replace("' push failed'", "'Push failed'")
+                  text = text.replace("' pulling…'", "'Pulling…'")
+                  text = text.replace("' pulled successfully'", "'Pulled successfully'")
+                  text = text.replace("' pull failed'", "'Pull failed'")
+              if text != orig:
+                  p.write_text(text)
+                  changed.append(str(p))
+          print('changed', len(changed))
+          for c in changed:
+              print(' ', c)
+          PY
+          git config user.name "Ello2003"
+          git config user.email "graeme.crazydiamond@gmail.com"
+          git add -A
+          git status --short | head -30
+          git commit -m "style: monochrome — strip decorative emoji site-wide (flags kept)" || echo nochange
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install
+      - run: npm run build
+        env:
+          GITHUB_ACTIONS: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+      - run: touch dist/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean: true
+          force: true

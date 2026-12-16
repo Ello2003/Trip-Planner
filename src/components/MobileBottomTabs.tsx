@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Calendar,
+  CalendarDays,
   Wallet,
   Search,
-  Luggage,
+  Backpack,
   BarChart3,
   Check,
   FileText,
@@ -14,10 +14,10 @@ import {
 } from 'lucide-react';
 
 const TAB_META: Record<string, { label: string; Icon: LucideIcon }> = {
-  plan:     { label: 'Plan',     Icon: Calendar },
+  plan:     { label: 'Plan',     Icon: CalendarDays },
   budget:   { label: 'Budget',   Icon: Wallet },
   research: { label: 'Research', Icon: Search },
-  packing:  { label: 'Packing',  Icon: Luggage },
+  packing:  { label: 'Packing',  Icon: Backpack },
   charts:   { label: 'Charts',   Icon: BarChart3 },
   posttrip: { label: 'Visited',  Icon: Check },
   notes:    { label: 'Notes',    Icon: FileText },
@@ -38,11 +38,8 @@ export const MobileBottomTabs: React.FC<MobileBottomTabsProps> = ({ tabs, active
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY || document.documentElement.scrollTop;
-      if (y > lastY.current + 10 && y > 60) {
-        setHidden(true);
-      } else if (y < lastY.current - 8) {
-        setHidden(false);
-      }
+      if (y > lastY.current + 10 && y > 60) setHidden(true);
+      else if (y < lastY.current - 8) setHidden(false);
       lastY.current = y;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -52,10 +49,7 @@ export const MobileBottomTabs: React.FC<MobileBottomTabsProps> = ({ tabs, active
   if (!tabs.length) return null;
 
   return (
-    <nav
-      className={`mobile-bottom-tabs ${hidden ? 'is-hidden' : ''}`}
-      aria-label="Trip sections"
-    >
+    <nav className={`mobile-bottom-tabs ${hidden ? 'is-hidden' : ''}`} aria-label="Trip sections">
       {tabs.map(key => {
         const meta = TAB_META[key] || { label: key, Icon: Circle };
         const Icon = meta.Icon;
