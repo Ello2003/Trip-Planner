@@ -1,6 +1,6 @@
 {
   "appVersion": "1.37.0",
-  "exportedAt": "2026-12-20T23:02:16.610Z",
+  "exportedAt": "2026-12-20T23:02:32.985Z",
   "categories": [
     {
       "name": "Flights",
@@ -2482,7 +2482,9 @@
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "lat": 51.2111303,
+          "lng": 3.2243527
         },
         {
           "id": "plan_mwbh1gju_a_dyrwe",
@@ -2527,7 +2529,9 @@
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "lat": 51.209329800000006,
+          "lng": 3.2236027999999997
         },
         {
           "id": "plan_mwbh1hwc_d_c55w1",
@@ -2572,7 +2576,9 @@
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "lat": 51.2094637,
+          "lng": 3.2260896
         },
         {
           "id": "plan_mwbh5c62_j_nuki7",
@@ -2617,7 +2623,9 @@
           "currency": "GBP",
           "originalCost": null,
           "exchangeRate": 1,
-          "homeCurrency": "GBP"
+          "homeCurrency": "GBP",
+          "lat": 51.2074419,
+          "lng": 3.228262
         },
         {
           "id": "plan_mwbhm110_9_0gk2d",
@@ -5478,7 +5486,7 @@
         }
       ],
       "createdAt": 1785532924169,
-      "updatedAt": 1797807732593,
+      "updatedAt": 1797807748973,
       "packingList": [],
       "country": "Belgium",
       "countryGuessed": false,
