@@ -1,6 +1,6 @@
 {
   "appVersion": "1.37.0",
-  "exportedAt": "2026-12-20T23:01:22.886Z",
+  "exportedAt": "2026-12-20T23:02:16.610Z",
   "categories": [
     {
       "name": "Flights",
@@ -2394,7 +2394,9 @@
             "cost": null
           },
           "actualNotes": "",
-          "actualRating": null
+          "actualRating": null,
+          "lat": 51.2068096,
+          "lng": 3.2201052
         },
         {
           "id": "plan_mwbg3qqe_10_2osdu",
@@ -5476,7 +5478,7 @@
         }
       ],
       "createdAt": 1785532924169,
-      "updatedAt": 1797807678870,
+      "updatedAt": 1797807732593,
       "packingList": [],
       "country": "Belgium",
       "countryGuessed": false,
